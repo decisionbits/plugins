@@ -1298,3 +1298,46 @@ Left for the verification on screen: sizes and colours; that the five dot shapes
 **Third round of Juanjo's comments (2026-12-04, after seeing the second build).** Eight changes he approved («Sí»): the root's method version under the board's title, in amber when it is older than the plugin; «Mantenimiento y uso» is called «Mantenimiento y actividad», with its sections «Actividad por persona» and «Actividad por área»; a project's header has a status pill with the shape and colour of its dot in the index, and «Responsable» and «Última sesión» on a smaller line of their own; a document's title opens a card with what it contributes, its state, date and file, and «Construido sobre» and «Lo usan» only when they have something; the index keeps the «Desarrollo» tab when going from one development project to another; the content goes up to about 1300px, with the paragraphs of a section cut at about 90 characters (this replaces F14B's 75ch, and `P59_f13_reading` checks it); the plan shows every piece, the delivered ones in green, and a complete phase carries a green ✓ with its title quieter; and the search box's text is smaller and lighter. `P60_only_the_administrator` and `P60_activity_28_days` look for the new names.
 
 **The memory's boxes (Juanjo's yes, 2026-12-04).** The boxes that bring what comes from the folder are headed «Decisionbits · <qué es>», with no count: «Decisionbits · avisos», «Decisionbits · mantenimiento · <fecha>». P62's scenario 6 note and the translation of the RESPONSE line that names the warnings box say so.
+
+## P87 · The opening without what it does not read
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 5 December 2026, in `decisionbits-product/plugin/taller/escenarios-F15-P87-P89.md` (decision decisionbits-product/plugin#2026-12-05-5, version chosen in #2026-12-05-9). One file, `P87_opening_reads_less.py`, with its own small root: `ventas/portal` (development project, with the kit's files and `decisiones-2026.md`), `ventas/campana`, `compras/proveedores` (live, with `decisiones-2026.md` and a decision whose «Afecta a:» names `ventas/portal`), `compras/_ARCHIVO/licitacion` (closed) and the area `viejo`, archived in `guia.md` and kept in `_ARCHIVO/viejo/`. The copy's rounds are the session's: the project and its `entregables/` listed one level deep and noted with `mirror.py listado`; each round, what exists is copied and what does not is left out, without `mirror.py falta`, as the session repeats a refused staging call without the missing file.
+
+| Title it prints | Must happen |
+|---|---|
+| S1 · The repository waits for code | `open.py`'s RESPONSE neither asks to connect `muestra/portal` nor to check the kit in the clone |
+| S2 · The kit is not checked at opening | `rutas` never asks for `taller/prototipo.html`; WARNINGS has no «Desarrollo:» line; `follow_up.py` still says it stops when a kit file is not in the copy |
+| S3 · An archived area costs nothing | nothing of `viejo/` or `_ARCHIVO/viejo/` is asked for |
+| S4 · A closed project costs nothing more | nothing of `compras/_ARCHIVO/licitacion/`, and `compras/licitacion/decisiones.md` at most once |
+| S5 · Other projects' archives are not read | `compras/proveedores/decisiones-2026.md` never; `compras/proveedores/decisiones.md` and `ventas/portal/decisiones-2026.md`, yes |
+| S6 · One round after the minimal opening | with `guia.md`, `metodo.md` and the `area.md` files already in the copy, one round, then COMPLETE |
+| S7 · The project listed one level deep | step 1 of `session/SKILL.md` asks for a non-recursive listing and one of `entregables/`; DELIVERABLES carries `nota-suelta.md` |
+| S8 · What stays | WARNINGS carries `compras/proveedores`'s decision |
+
+## P88 · The short close
+
+Same approval. One file, `P88_short_close.py`, on `P66_who_else_works.py`'s sample root, which is also the copy, with `close.py --sin-fechas --abierto` and no `--listado` nor `--comprobar`.
+
+| Title it prints | Must happen |
+|---|---|
+| S1 · One call | it writes `sesiones.md` and `proyecto.md` and returns `entrada`, the first line of which is in `sesiones.md` |
+| S2 · No listing | `session/close.md` names the short close, one `close.py` call and no listing |
+| S3 · An unnamed document, said after | `taller/nota.md`, returned with `mirror.py hecho`, is in `sin_nombrar` and in `respuesta`; `taller/otra.md`, not returned, is not |
+| S4 · With decisions, two calls | `session/close.md` keeps `--comprobar` first for a close with decisions |
+| S5 · The board's mark stays | `respuesta` carries the board's mark |
+| S6 · The date guard protects | `session/close.md` still sends back for `mtime-drift` in «Back to the folder» |
+
+## P89 · The texts for threads
+
+Same approval. One file, `P89_texts_for_threads.py`, reading the notice `start.sh` prints with a `HOME` whose `mnt/` holds a root, and the texts of the session skill and of `conventions/setup.md`. S5 looks at the notice and the session skill only: the scheduled tasks' prompts (`board-task`, the maintenance) run where that tool is the one that exists and keep its name.
+
+| Title it prints | Must happen |
+|---|---|
+| S1 · Line 6 stays | `minimal.md` carries line 6 word for word and the notice carries it |
+| S2 · The coordinator does not open | the notice: without the folder's tools, a thread with the root and the project, no opening |
+| S3 · One opening in a thread | the notice: a thread given the root and the project opens the full session directly, the box once, without the minimal opening |
+| S4 · PLUGIN from the latest notice | the notice says it |
+| S5 · The reply tool by what it does | no «SendUserMessage» in the notice, `SKILL.md`, `minimal.md` or `close.md`; «the tool that sends the reply to the person» |
+| S6 · No computer:/// in a thread | the notice: in a thread, attached or by path, never `computer:///`; outside a thread the link stays |
+| S7 · A thread proposes its close | `close.md` and `SKILL.md` say it, before it is resolved |
+| S8 · Pointers only | `setup.md`'s block: the project's memory keeps only pointers about the tool |
