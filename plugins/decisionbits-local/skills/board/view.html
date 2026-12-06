@@ -142,7 +142,9 @@ section{color:var(--ink-soft);font-size:14.5px;background:var(--card);border:1px
 .row.done .t{text-decoration:line-through;color:var(--soft)}
 .sub-h{font-weight:600;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)}
 .pill{display:inline-block;font:500 12px var(--body);padding:2px 7px;border-radius:999px;white-space:nowrap}
-.pill.late{background:var(--late-soft);color:var(--late)} .pill.soon{background:var(--warn-soft);color:var(--warn)}
+.pill.late{background:var(--late-soft);color:var(--late)}
+.venc-f{color:var(--late);font-weight:600} .sub-h.venc-h{color:var(--late)} .sub-h.venc-h .pill{margin-left:4px;font-size:11px;padding:1px 7px}
+button.pill.a-venc{cursor:pointer;font:inherit;font-size:inherit} button.pill.a-venc:hover{text-decoration:underline} .pill.soon{background:var(--warn-soft);color:var(--warn)}
 .pill.dec{background:var(--accent-soft);color:var(--accent)} .pill.esp{background:var(--paper);color:var(--soft);border:1px solid var(--line)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;font-size:13px}
@@ -439,6 +441,11 @@ function teToca(D){
 }
 
 // los botones de una tarea: «hecho» y «fecha»; la que habla de decidir, «Decidir con Claude»
+// las tareas abiertas de un proyecto cuya fecha ya pasó, con la misma regla que «En riesgo» (estadoProyecto): sus índices en p.pasos
+function vencidasDe(D, p){
+  if(!D || !D.hoy) return [];
+  return (p.pasos || []).map((s, i) => i).filter(i => { const s = p.pasos[i]; if(esEncabezado(s.texto) || hecho(D, p, s)) return false; const f = fechaDe(D, p, s); return f && diasEntre(f, D.hoy) > 0; });
+}
 function marcas(D, p, s, i){
   const k = `${esc(p.id)}|${i}`, f = fechaDe(D, p, s);
   if(hablaDeDecidir(s.texto)) return `<div class="acts"><button type="button" class="chip" data-copia="${esc(frasePaso(p))}">Decidir con Claude</button><button type="button" class="chip" data-marca="fecha" data-k="${k}">${f ? "Nueva fecha" : "Poner fecha"}</button></div>`;
@@ -553,7 +560,7 @@ function paginaProyecto(D, id, ver){
   // el objetivo, y debajo, más pequeña y separada, la línea del estado (la etiqueta, con la forma de su punto del lateral), quién
   // responde y la última sesión (2026-12-04, comentarios de Juanjo)
   const est = estadoProyecto(p, D.hoy, D);
-  h += `<div class="meta obj">${inline(p.objetivo || "")}</div><div class="meta2"><span class="pill est-p ${est.cls}" data-estado-cabecera="${esc(est.k)}" data-tip="${esc(est.tip)}"><i class="dot ${est.cls}" aria-hidden="true"></i>${esc(est.k.charAt(0).toUpperCase() + est.k.slice(1))}</span>${p.dueno ? `<span>Responsable <b>${esc(p.dueno)}</b></span>` : ""}${p.ultima_sesion ? `<span>Última sesión <b>${fmtD(p.ultima_sesion)}</b></span>` : ""}</div>`;
+  h += `<div class="meta obj">${inline(p.objetivo || "")}</div><div class="meta2">${(() => { const nV = vencidasDe(D, p).length, txt = `<i class="dot ${est.cls}" aria-hidden="true"></i>${esc(est.k.charAt(0).toUpperCase() + est.k.slice(1))}`; return nV && !p.cerrado ? `<button type="button" class="pill est-p ${est.cls} a-venc" data-estado-cabecera="${esc(est.k)}" data-ir-vencidas data-tip="${esc(est.tip + " Pulsa para ir a las vencidas.")}">${txt}</button>` : `<span class="pill est-p ${est.cls}" data-estado-cabecera="${esc(est.k)}" data-tip="${esc(est.tip)}">${txt}</span>`; })()}${p.dueno ? `<span>Responsable <b>${esc(p.dueno)}</b></span>` : ""}${p.ultima_sesion ? `<span>Última sesión <b>${fmtD(p.ultima_sesion)}</b></span>` : ""}</div>`;
   // un proyecto de desarrollo, en dos pestañas: «Proyecto» (su seguimiento) y «Desarrollo» (lo que es, su alcance y su plan)
   if(p.desarrollo){
     const dev = ver.tab === "desarrollo", pid = esc(p.id);
@@ -570,14 +577,19 @@ function paginaProyecto(D, id, ver){
   pasos.forEach((s, i) => { if(esEncabezado(s.texto)) grupos.push({h: s.texto.replace(/:$/, ""), is: []}); else { if(!grupos.length) grupos.push({h: null, is: []}); grupos[grupos.length - 1].is.push(i); } });
   const k = grupos.findIndex(g => g.h && /^ahora\b/i.test(g.h.trim()));
   if(k > 0) grupos.unshift(grupos.splice(k, 1)[0]);
-  const nTareas = grupos.reduce((n, g) => n + g.is.length, 0), lim = ver.pasos ? nTareas : A_LA_VISTA_LISTA;
+  // 2.0.1 (Juanjo, 2026-12-06): las vencidas, en un grupo propio arriba de todo y siempre enteras, con su fecha en rojo; el
+  // resto sigue igual, con 7 a la vista
+  const venc = p.cerrado ? [] : vencidasDe(D, p), enVenc = new Set(venc);
+  grupos.forEach(g => { g.is = g.is.filter(i => !enVenc.has(i)); });
+  if(venc.length){ grupos.forEach(g => { if(!g.h) g.h = "Lo demás"; }); grupos.unshift({h: "Vencidas", id: "vencidas", todas: true, is: venc}); }   // sin encabezado, el resto quedaría bajo «Vencidas»
+  const nTareas = grupos.reduce((n, g) => n + g.is.length, 0), lim = ver.pasos ? nTareas : A_LA_VISTA_LISTA + venc.length;
   let vistas = 0;
   for(const g of grupos){
-    const is = g.is.slice(0, Math.max(0, lim - vistas)); vistas += is.length;
+    const is = g.todas ? g.is : g.is.slice(0, Math.max(0, lim - vistas)); vistas += is.length;
     if(!is.length) continue;
-    if(g.h) h += `<p class="sub-h">${esc(g.h)}</p>`;
+    if(g.h) h += `<p class="sub-h${g.id ? " venc-h" : ""}"${g.id ? ` id="${g.id}" tabindex="-1"` : ""}>${esc(g.h)}${g.id ? ` <span class="pill late">${is.length}</span>` : ""}</p>`;
     h += is.map(i => { const s = pasos[i], f = fechaDe(D, p, s);
-      return `<div class="row dos${hecho(D, p, s) ? " done" : ""}" data-paso="${i}"><div><div class="t">${inline(s.texto)}</div>${f ? `<div class="w">${fmtD(f)}${f !== (s.fecha || null) ? " · fecha nueva, se escribe al sincronizar" : ""}</div>` : ""}</div>${p.cerrado ? "" : marcas(D, p, s, i)}</div>`; }).join("");
+      return `<div class="row dos${hecho(D, p, s) ? " done" : ""}" data-paso="${i}"><div><div class="t">${inline(s.texto)}</div>${f ? `<div class="w">${enVenc.has(i) ? `<span class="venc-f">Vencida · ${fmtD(f)} · hace ${diasEntre(f, D.hoy)} ${diasEntre(f, D.hoy) === 1 ? "día" : "días"}</span>` : fmtD(f)}${f !== (s.fecha || null) ? " · fecha nueva, se escribe al sincronizar" : ""}</div>` : ""}</div>${p.cerrado ? "" : marcas(D, p, s, i)}</div>`; }).join("");
   }
   if(!nTareas) h += `<p class="vacio">Sin siguientes pasos.</p>`;
   if(nTareas > vistas) h += botonVer("pasos", `Ver las ${nTareas}`);
@@ -1097,6 +1109,7 @@ document.addEventListener("click", e => {
   if(b.dataset.fechaOk){ const inp = $("#fecha-in"); ponerFecha(b.dataset.fechaOk, inp ? inp.value : ""); return; }
   if(b.dataset.fechaNo !== undefined){ FECHA_ABIERTA = ""; render(); return; }
   if(b.dataset.copia || b.dataset.copy){ e.preventDefault(); copiar(b.dataset.copia || b.dataset.copy, b); return; }
+  if(b.dataset.irVencidas !== undefined){ const g = document.getElementById("vencidas"); if(g){ g.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start"}); g.focus({preventScroll: true}); } return; }
   if(b.dataset.sync !== undefined){ sincronizar(); return; }
   if(b.dataset.arch !== undefined){ VER_ARCH = !VER_ARCH; try{ localStorage.setItem("ver-archivadas", VER_ARCH ? "1" : "0"); }catch(err){} render(); return; }
 });
