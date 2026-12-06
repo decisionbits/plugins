@@ -113,10 +113,10 @@ def listing(root, folder, recursive):
     return f
 
 
-def copy_flow(root, seed=(), use_falta=False):
+def copy_flow(root, seed=()):
     """The session's rounds on a copy: the project and entregables/ listed one level deep and noted; each round, what
-    exists is copied, what does not is left out (the stage call repeated without it). Returns (rounds, every path
-    asked, problems)."""
+    exists is copied, what does not is noted with «mirror.py falta» and the stage call repeated without it (review of
+    2.1.0: nothing is taken as missing for not arriving). Returns (rounds, every path asked, problems)."""
     if not MIRROR.is_file():
         raise flow.Montaje(f"mirror.py is not at {MIRROR}")
     copy, problems, asked, rounds = tmp("aceptacion-p87-c-") / "raiz", [], [], []
@@ -143,7 +143,7 @@ def copy_flow(root, seed=(), use_falta=False):
             if (root / r).is_file():
                 (copy / r).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(root / r, copy / r)
-            elif use_falta:
+            else:
                 run(MIRROR, "falta", copy, r)
     else:
         problems.append(f"mirror.py rutas did not say COMPLETE in eight rounds; it kept asking {rounds[-1][:6]}")
@@ -209,6 +209,13 @@ def scenarios(rep):
         src = FOLLOW_UP.read_text(encoding="utf-8")
         if "not in the copy" not in src and "no está en la copia" not in src:
             p.append("follow_up.py no longer says it stops when a kit file is in the folder and not in the copy")
+        # review of 2.1.0: on the copy as the opening leaves it (the project listed one level deep), «carpetas» names the
+        # project's taller/ for the follow-up to list, and follow_up.py stops for what no listing covers
+        rc, out = run(MIRROR, "carpetas", copy, "ventas/portal")
+        if "ventas/portal/taller" not in out.split():
+            p.append(f"mirror.py carpetas does not name ventas/portal/taller: {out.strip()[:200]}")
+        if "no listing covers" not in src:
+            p.append("follow_up.py does not stop for a path no listing covers")
     rep.escenario("S2 · The kit is not checked at opening", p)
 
     # S3 · an archived area costs nothing

@@ -21,8 +21,7 @@ was declared new is returned, and never a .md that is empty, loses its header or
       archives), proyecto.md, decisiones.md and sesiones.md of the active project, with --listado all its archived
       records that are on the computer (1.23), and the .md of its entregables/ that the noted listing of that folder names.
       After the minimal opening, one round (2.1.0, P87). Without --listado, a last round with the archived ones of this
-      year and the previous one that the line «Archivado:» names. What the last round asked for and did not arrive, when
-      something of it arrived, is taken as missing, as «falta» notes it. In the same conversation the copy is reused: opening another project
+      year and the previous one that the line «Archivado:» names. In the same conversation the copy is reused: opening another project
       asks only for its own, and guia.md, the area.md and the three files of the project being opened are asked for again
       if they arrived more than ten minutes ago. (The minimal opening does not go through here since 1.24.9: it brings its
       copy with what device_list_dir lists.)
@@ -289,17 +288,6 @@ def kit_paths(project_text):
 def paths_to_bring(copy_dir, active, listing=None):
     copy_dir = pathlib.Path(copy_dir)
     e_ = estado(copy_dir)
-    # 2.1.0 (P87): what the last round asked for and did not arrive is missing, as if «falta» had noted it: the session
-    # repeats a refused staging call without the file that is not there, and goes on. Only when something of that round
-    # arrived, so that a round that was never staged does not make everything missing
-    last = e_.get("ronda") or {}
-    if last.get("rutas"):
-        arrived = [r for r in last["rutas"] if (copy_dir / r).is_file() and (copy_dir / r).stat().st_mtime >= last.get("cuando", 0) - 1]
-        lost = [r for r in last["rutas"] if not (copy_dir / r).is_file() and r not in e_["faltan"]]
-        if arrived and lost:
-            e_["faltan"] = sorted(set(e_["faltan"]) | set(lost))
-        e_["ronda"] = {}
-        save(copy_dir, e_)
     missing = set(e_["faltan"])
     # in the same conversation the copy is reused: only what is not there is asked for. What says how the project being
     # opened stands (guia.md, its area.md and its three files) is asked for again if it was brought more than ten minutes
@@ -320,10 +308,6 @@ def paths_to_bring(copy_dir, active, listing=None):
         return physical(copy_dir, r, missing, search_on=search_on, area_archived=archived)
 
     def done(round_):
-        if round_:
-            e2 = estado(copy_dir)
-            e2["ronda"] = {"rutas": round_, "cuando": time.time()}
-            save(copy_dir, e2)
         print("\n".join(round_) if round_ else "COMPLETE")
         return 0
     round_ = [r for r in ("guia.md", "metodo.md") if absent(r)]
@@ -503,14 +487,16 @@ def _existe_fisica(copy_dir, rel):
 
 
 def folders(copy_dir, active):
-    """The folders to list so that existe() covers what open.py checks of the project."""
+    """The folders to list so that existe() covers what the follow-up checks of the project."""
     active = clean(active)
     # the project's folder where it is: in its place or, closed, in <area>/_ARCHIVO/ (P68)
     pf = physical(copy_dir, f"{active}/proyecto.md", set(estado(copy_dir)["faltan"]), search_on=False)
-    out = [pf.rsplit("/", 1)[0]]
+    # since 2.1.0 the opening lists the project one level deep (P87): the follow-up lists each of these non-recursively,
+    # its taller/ (the previous follow-up) and every folder of the kit, inside the project or out
+    out = [pf.rsplit("/", 1)[0], pf.rsplit("/", 1)[0] + "/taller"]
     for r in kit_paths(read(pathlib.Path(copy_dir) / pf) or ""):
         d = r.rsplit("/", 1)[0] if "/" in r else ""
-        if d and d != active and not d.startswith(active + "/") and d not in out:
+        if d and d not in out:
             out.append(d)
     print("\n".join(out))
     return 0

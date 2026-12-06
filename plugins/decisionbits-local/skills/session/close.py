@@ -1649,7 +1649,7 @@ def answer(s, root, pd, area, slug, account, closing, no_dates, with_listing=Fal
         plain.append(f"alguien más escribió {a['ruta']} {'mientras cerrábamos' if a.get('durante') else 'a las ' + h}; sumé lo de hoy encima"
                      if a.get("durante") or not with_listing else f"alguien más escribió {a['ruta']} a las {h}, mientras trabajábamos")
     for r in s.get("sin_nombrar") or []:
-        plain.append(f"{r} lo devolvió esta sesión y la entrada no lo nombra en «Escribió:»" if with_listing
+        plain.append(f"{r} lo devolvió esta sesión y la entrada no lo nombra en «Escribió:»" if with_listing or no_dates
                      else f"{r} cambió desde que abrimos y no lo escribió esta sesión")
     for d in s.get("ya_estaban") or []:
         if not d.get("esta_sesion"):   # what this same session wrote is the normal case: it is not said

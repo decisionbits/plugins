@@ -2,6 +2,8 @@
 """P62 · The rest in English · scenario 2 (esencial): a root in Spanish reads the same.
 
 Approved by Juanjo Jiménez-Alfaro on 2026-12-03; how the messages for Claude are treated, settled by him on 2026-12-04.
+Changed by P88 (2.1.0) with his yes of 2026-12-06: the close's keys «entrada» and «sin_nombrar» are left out of the
+comparison.
 
 Given the test root of the board tests (`tests/board/root`, which was `pruebas/tablero/raiz`), when the minimal opening,
 the full opening, a close and the board's data run on it, then the outputs are the ones of `version-2-0-0` before P62
@@ -268,6 +270,24 @@ def write_reference():
     print(f"wrote «outputs» in {REFERENCE.name}: " + ", ".join(f"{k} {len(v)} lines" for k, v in result["outputs"].items()))
 
 
+# Changed by P88 (2.1.0) with Juanjo Jiménez-Alfaro's yes of 2026-12-06: the close returns two keys the reference cannot
+# have, «entrada» (the entry as written, P88 S1) and «sin_nombrar» (P88 S3). They are taken out of a JSON output before
+# comparing; every other line still has to be equal.
+P88_KEYS = ("entrada", "sin_nombrar")
+
+
+def without_p88_keys(lines):
+    """The close's JSON (up to the first «=== » line, where the files it wrote follow) without the P88 keys."""
+    end = next((i for i, l in enumerate(lines) if l.startswith("=== ")), len(lines))
+    try:
+        obj = json.loads("\n".join(lines[:end]))
+    except ValueError:
+        return lines
+    if not isinstance(obj, dict) or not any(k in obj for k in P88_KEYS):
+        return lines
+    return as_lines(json.dumps({k: v for k, v in obj.items() if k not in P88_KEYS}, ensure_ascii=False)) + lines[end:]
+
+
 def compare(problems):
     try:
         ref = json.loads(REFERENCE.read_text(encoding="utf-8"))["outputs"]
@@ -293,7 +313,7 @@ def compare(problems):
         if version:
             want = [l.replace(version, "<plugin-version>") for l in want]
         want = without_data_format(without_boxes(want))
-        got = without_data_format(without_boxes(result["outputs"].get(name, [])))
+        got = without_data_format(without_boxes(without_p88_keys(result["outputs"].get(name, []))))
         if result["codes"].get(name) != ref["codes"].get(name):
             problems.append(f"{name}: exits with {result['codes'].get(name)}, and before P62 with {ref['codes'].get(name)}")
         if want != got:

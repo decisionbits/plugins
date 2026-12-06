@@ -96,8 +96,11 @@ def scenarios(rep):
             p.append(f"«sin_nombrar» does not carry taller/nota.md, returned by this session: {sn}")
         if any(str(x).endswith("taller/otra.md") for x in sn):
             p.append(f"«sin_nombrar» carries taller/otra.md, which this session did not return: {sn}")
-        if "nota.md" not in json.dumps(j.get("respuesta"), ensure_ascii=False):
+        said = json.dumps(j.get("respuesta"), ensure_ascii=False)
+        if "nota.md" not in said:
             p.append("«respuesta» does not say taller/nota.md")
+        elif "no lo escribió esta sesión" in said:   # review of 2.1.0: it was said as someone else's change
+            p.append("«respuesta» says taller/nota.md was not written by this session, which returned it")
     rep.escenario("S3 · An unnamed document, said after", p)
 
     # S4 · with decisions, --comprobar first
