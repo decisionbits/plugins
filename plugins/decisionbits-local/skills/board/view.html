@@ -197,7 +197,7 @@ ul.est-proy .pl{border:0;background:none;padding:0;color:var(--accent);font-weig
 .base-h .w{margin:2px 0 0}
 .dtec .de{margin-left:18px;position:relative} .dtec .doc-dev.de{border-top:0;margin-top:4px;padding-top:2px}
 .dtec .de::before{content:"↳";position:absolute;left:-18px;color:var(--soft)}
-.dtec .dibs.de::before{content:none} .dtec .sub-h.de{margin-top:12px}
+.dtec .dibs.de::before{content:none} .dtec .sub-h.de{margin-top:12px;padding-top:0;border-top:0}
 .dtec code.pedir{white-space:normal;user-select:all}
 section.funciona .more{margin-top:6px}
 @media (max-width:760px){.base{padding-left:8px}}
@@ -271,13 +271,13 @@ body.con-modal{overflow:hidden}
 const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance", alcanceDelProyecto: "del proyecto; el diseño no tiene Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
-  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Dibujos de la arquitectura", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
+  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
   pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo",
   base: "Base del desarrollo", baseSub: "Contra esto se construye, se sigue y se revisa.", sinAlcance: "Ni el diseño ni el proyecto dicen su alcance todavía.",
   dtecSinDiseno: "El diseño técnico se genera del diseño: primero, el diseño.",
   dtecSinArq: "Sin arquitectura todavía. Se genera del diseño y es la base del plan y de las revisiones.",
-  dtecSinDibujos: "Faltan los dibujos de la arquitectura: salen al generarla de nuevo.", pideloA: "Pídeselo a Claude:",
+  dtecSinDibujos: "Faltan los diagramas de la arquitectura: salen al generarla de nuevo.", pideloA: "Pídeselo a Claude:",
   piezasHechas: (h, t) => `${h} de ${t} piezas hechas`,
   haceFalta: "Hace falta sincronizar", carpeta: "Mantenimiento y actividad", tabProyecto: "Proyecto", tabDesarrollo: "Desarrollo", alDia: "Al día", sinNada: "nada"
 };
