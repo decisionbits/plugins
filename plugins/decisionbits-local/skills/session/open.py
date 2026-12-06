@@ -416,6 +416,30 @@ try:
 except OSError:
     method_line = "(no metodo.md)"
 guide = read(ROOT / "guia.md") or ""
+# 2.2.3, P95: the complete opening goes out in an order that survives the tool's 40 KB cut. What it prints is kept and
+# written at the end, whatever path the script ends by: METHOD and its lines, then RESPONSE and WARNINGS, then the rest
+# as it was printed. The minimal opening keeps its order.
+if not MINIMAL:
+    import atexit, io
+    _REAL_OUT, _BUF = sys.stdout, io.StringIO()
+    sys.stdout = _BUF
+
+    def _reordered():
+        sys.stdout = _REAL_OUT
+        text = _BUF.getvalue()
+        parts = re.split(r"(?m)^(?==== )", text)
+        head, rest = [], []
+        for p in parts:
+            (head if not p.startswith("=== ") or p.startswith("=== METHOD") else rest).append(p)
+        first = [p for p in rest if p.startswith(("=== RESPONSE", "=== WARNINGS"))]
+        others = [p for p in rest if p not in first]
+        first.sort(key=lambda p: 0 if p.startswith("=== RESPONSE") else 1)
+        out = "".join(head)
+        for p in first + others:
+            out += ("" if out.endswith("\n\n") or not out else "\n" if out.endswith("\n") else "\n\n") + p.lstrip("\n")
+        _REAL_OUT.write(out)
+        _REAL_OUT.flush()
+    atexit.register(_reordered)
 print("=== METHOD (first line)")
 print(method_line)
 if ROOT_RESOLVED:   # the computer's path was passed: say which is the console's, which is the one valid for reading and writing
@@ -959,7 +983,20 @@ if _both_p and not (pc / "proyecto.md").is_file():
     pc = next((ROOT / c for c in _both_p if (ROOT / c / "proyecto.md").is_file()), pc)
 area_text = read(_F(f"{active_area}/area.md"))
 heading(f"AREA {active_area} · Proyectos block")
-print(section(front_matter(area_text)[1], "Proyectos") if area_text is not None else f"(area.md could not be read: {area_reason(active_area)})")
+def _only_own_deliverables(block, active_slug):
+    """2.2.3, P95: the active project keeps its line and its deliverables' lines; every other project, only its own line."""
+    keep, mine = [], True
+    for l in block.split("\n"):
+        m = re.match(r"^- `([^`/]+)/?`", l)
+        if m:
+            mine = m.group(1) == active_slug
+        elif re.match(r"^\s+[-*] ", l) and not mine:
+            continue
+        keep.append(l)
+    return "\n".join(keep)
+
+
+print(_only_own_deliverables(section(front_matter(area_text)[1], "Proyectos"), ACTIVE.split("/", 1)[1]) if area_text is not None else f"(area.md could not be read: {area_reason(active_area)})")
 tp = read(pc / "proyecto.md")
 if tp is None:
     heading("PROJECT")
