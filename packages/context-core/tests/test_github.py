@@ -17,6 +17,7 @@ ROUTES = {
     "repos/o/limite": (403, {"message": "API rate limit exceeded"}, {"X-RateLimit-Remaining": "0"}),
     "repos/o/lectura": (403, {"message": "GitHub access to this repository is not enabled for this session"}, {}),
     "repos/o/roto": (200, None, {}),
+    "repos/o/cortado": (200, "CUT", {}),
 }
 
 
@@ -27,11 +28,11 @@ class Handler(BaseHTTPRequestHandler):
         Handler.seen.append((self.path, self.headers.get("Authorization"), self.headers.get("User-Agent")))
         path = self.path.lstrip("/").split("?")[0]
         code, body, headers = ROUTES.get(path, (404, {"message": "Not Found"}, {}))
-        raw = b"<html>" if body is None else json.dumps(body).encode("utf-8")
+        raw = b"<html>" if body is None else b'{"a": 1' if body == "CUT" else json.dumps(body).encode("utf-8")
         self.send_response(code)
         for k, v in headers.items():
             self.send_header(k, v)
-        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Content-Length", str(len(raw) + (100 if body == "CUT" else 0)))   # a cut answer: fewer bytes
         self.end_headers()
         self.wfile.write(raw)
 
@@ -104,6 +105,26 @@ class GitHubTest(unittest.TestCase):
             self.assertIn("no se pudo conectar con GitHub", e.exception.message)
         finally:
             os.environ["DECISIONBITS_GITHUB_API"] = old
+
+    def test_cut_answer_and_other_schemes(self):
+        """Review of 2.2.0: a cut answer is «no se pudo conectar», not a traceback; the override is only HTTPS or local."""
+        with self.assertRaises(github.GitHubError) as e:
+            github.get("repos/o/cortado")
+        self.assertIn("no se pudo conectar con GitHub", e.exception.message)
+        old = os.environ["DECISIONBITS_GITHUB_API"]
+        for bad in ("file:///etc", "http://ejemplo.test", "ftp://ejemplo.test"):
+            os.environ["DECISIONBITS_GITHUB_API"] = bad
+            try:
+                with self.assertRaises(github.GitHubError) as e:
+                    github.get("repos/o/publico")
+                self.assertIn("https://", e.exception.message)
+            finally:
+                os.environ["DECISIONBITS_GITHUB_API"] = old
+
+    def test_session_refusal_names_the_repository(self):
+        with self.assertRaises(github.GitHubError) as e:
+            github.get("repos/o/lectura")
+        self.assertTrue(e.exception.message.startswith("falta acceso de GitHub a o/lectura"), e.exception.message)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ GET only. DECISIONBITS_GITHUB_API changes the address of the API (the tests poin
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.error
@@ -34,8 +35,15 @@ class GitHubError(Exception):
         return f"HTTP {self.http}: {self.message}" if self.http else self.message
 
 
+_LOCAL = ("http://127.0.0.1:", "http://localhost:", "http://[::1]:")
+
+
 def _base() -> str:
-    return (os.environ.get("DECISIONBITS_GITHUB_API") or API).rstrip("/")
+    """The API's address: GitHub's, or the override, only over HTTPS or to this machine (never a file or another scheme)."""
+    b = (os.environ.get("DECISIONBITS_GITHUB_API") or API).rstrip("/")
+    if not b.startswith("https://") and not b.startswith(_LOCAL):
+        raise GitHubError(None, "DECISIONBITS_GITHUB_API tiene que empezar por https:// (o http:// a esta máquina)")
+    return b
 
 
 def repo_of(path: str) -> str:
@@ -61,7 +69,7 @@ def get(path: str, **q):
             body = r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         raise _refusal(e, path) from None
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
         why = getattr(e, "reason", None) or e
         raise GitHubError(None, f"no se pudo conectar con GitHub ({why})", path) from None
     try:
@@ -82,7 +90,7 @@ def _refusal(e, path: str) -> GitHubError:
         message = ("GitHub no responde más por ahora: sin credenciales permite 60 lecturas por hora; vuelve a pedirlo "
                    "en una hora o desde una sesión en la nube")
     elif NO_API in message.lower():
-        message += (" · el repositorio está conectado solo para leer, y la API de GitHub no responde así: conéctalo con "
+        message = (f"{no_access(repo)}: " if repo else "") + message + (" · el repositorio está conectado solo para leer, y la API de GitHub no responde así: conéctalo con "
                     "escritura (solo se lee) y vuelve a pedirlo")
     elif e.code == 404 and repo and path.split("?")[0].rstrip("/") == f"repos/{repo}":   # the repository itself
         message = (f"{no_access(repo)}: GitHub no lo muestra sin credenciales (si es privado, pídelo desde una sesión "

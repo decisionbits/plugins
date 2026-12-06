@@ -1095,7 +1095,10 @@ async function sincronizar(){
 // 2.2.0 (P81): «Actualizar desarrollo» lanza la misma tarea con el proyecto en el mensaje; la tarea hace el seguimiento de
 // ese proyecto, lo guarda y regenera. Si no se puede lanzar, la pestaña dice por qué y ofrece copiar la frase
 const DEV_ERROR = {};
-const devFalta = () => !OWNER ? "solo quien montó el tablero lanza su tarea; pídeselo a Claude con la carpeta conectada" : syncFalta();
+// 2.2.0 (revisión): la línea junto a «Copiar la frase» dice qué hacer con esa frase, no «sincroniza el tablero», que no hace el seguimiento
+const devFalta = () => !OWNER ? "solo quien montó el tablero lanza su tarea; pega la frase en una conversación de Claude con la carpeta conectada"
+  : !MCP ? "falta el conector de tareas programadas (Claude Code Remote) en tu cuenta de Claude; mientras tanto, pega la frase en una conversación con la carpeta conectada"
+  : !(META && META.tarea) ? "este tablero todavía no tiene su tarea; pega la frase en una conversación de Claude con la carpeta conectada" : "";
 async function actualizarDesarrollo(proyecto){
   if(!META || !proyecto) return;
   const falta = devFalta(); if(falta){ DEV_ERROR[proyecto] = falta; render(); return; }

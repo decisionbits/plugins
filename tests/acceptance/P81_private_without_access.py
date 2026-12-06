@@ -33,11 +33,57 @@ import P61_page_top_to_bottom as P61  # noqa: E402
 import P81_never_gh as G  # noqa: E402  (the fake GitHub and how follow_up.py is run)
 import P81_button_updates_development as B  # noqa: E402  (the board task's text and the generator with flags)
 import json  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
 
 SAYS = f"falta acceso de GitHub a {G.REPOSITORY}"
 CLOUD = "sesión en la nube"
 NOT_FOUND = "no encontrado"
 BOARD_NOTICE = "falta acceso de GitHub a decisionbits/privado"
+
+
+def _two_times(root, out, base, *extra):
+    """Inventory on the root and generation on a copy of «leer», as the board task does. Returns (code, output, inventory)."""
+    def run(*a):
+        return subprocess.run([sys.executable, "-I", str(G.GENERATOR), *map(str, a)], cwd=str(G.REPO), stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, errors="replace", timeout=120)
+    hs = []
+    if base:
+        hs = json.loads((base / "meta" / "estado.json").read_text(encoding="utf-8")).get("huellas") or []
+    i = run(root, "--inventario", *(["--sin-cambios", ",".join(hs)] if hs else []))
+    if i.returncode:
+        return i.returncode, i.stdout + i.stderr, {}
+    inv = json.loads(i.stdout)
+    cop = out.parent / (out.name + "-copia")
+    shutil.rmtree(cop, ignore_errors=True); cop.mkdir(parents=True)
+    for r_ in inv["leer"]:
+        (cop / r_).parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(root / r_, cop / r_)
+    ip = out.parent / (out.name + "-inventario.json")
+    ip.write_text(json.dumps(inv["inventario"], ensure_ascii=False), encoding="utf-8")
+    g = run(cop, out, "--desde-inventario", ip, *(["--previos", base] if base else []), *extra)
+    return g.returncode, g.stdout + g.stderr, inv["inventario"]
+
+
+def reused_notice(problems):
+    root = P61.root()
+    w = root.parent
+    rc, out, _ = _two_times(root, w / "g0", None)
+    if rc:
+        problems.append(f"(added) the first generation in two times failed ({rc}): {G.short(out, 300)}"); return
+    base = w / "base0"; shutil.copytree(w / "g0", base, ignore=shutil.ignore_patterns("indice.json", "enfoque-candidatos.json"))
+    rc, out, inv = _two_times(root, w / "g1", base, "--aviso-desarrollo", f"{P61.PORTAL}={BOARD_NOTICE}")
+    if rc:
+        problems.append(f"(added) the generation that reuses the base failed ({rc}): {G.short(out, 300)}"); return
+    if P61.PORTAL_ID not in (inv.get("reusar") or []):
+        problems.append(f"(added) the inventory did not reuse {P61.PORTAL_ID}, so this check proves nothing: {inv.get('reusar')}")
+    d = json.loads((w / "g1" / "desarrollo" / f"{P61.PORTAL_ID}.json").read_text(encoding="utf-8"))
+    if d.get("aviso") != BOARD_NOTICE:
+        problems.append(f"(added) a project taken from the base does not carry the --aviso-desarrollo: {d.get('aviso')!r}")
+    base1 = w / "base1"; shutil.copytree(w / "g1", base1, ignore=shutil.ignore_patterns("indice.json", "enfoque-candidatos.json"))
+    rc, out, _ = _two_times(root, w / "g2", base1)
+    d = json.loads((w / "g2" / "desarrollo" / f"{P61.PORTAL_ID}.json").read_text(encoding="utf-8")) if not rc else {}
+    if rc or d.get("aviso"):
+        problems.append(f"(added) the next generation without --aviso-desarrollo keeps the old notice ({rc}): {d.get('aviso')!r}")
 
 
 def scenarios(inf):
@@ -80,6 +126,9 @@ def scenarios(inf):
     if d is not None and d.get("aviso"):
         problems.append(f"(added) without --aviso-desarrollo, desarrollo/ventas--portal.json carries «aviso» "
                         f"{json.dumps(d.get('aviso'), ensure_ascii=False)}")
+    # Added (review of 2.2.0): on the board task's real path the project did not change, so the generator takes it from
+    # the base (--sin-cambios); the notice still comes out, and the next generation without it clears it
+    reused_notice(problems)
     # the page shows it at the top of the tab
     dev = P61.dev_by_hand()
     dev["aviso"] = BOARD_NOTICE

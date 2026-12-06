@@ -1595,6 +1595,12 @@ for a in guide_areas:
                 pdoc["escribe"] = BOARD_ACCOUNT in (_ra | _ca) or bool(pdoc.get("colabora_aqui"))
                 if pdoc.get("nombre_cuenta"):
                     ACCOUNT_NAME.setdefault(BOARD_ACCOUNT, pdoc["nombre_cuenta"])
+            # 2.2.0 (P81, review): the notice of «Actualizar desarrollo» belongs to this run, also for a project taken
+            # from the base; the one an earlier run left goes away
+            if isinstance(pdoc.get("_desarrollo"), dict):
+                pdoc["_desarrollo"].pop("aviso", None)
+                if DEV_NOTICES.get(rel(pc)):
+                    pdoc["_desarrollo"]["aviso"] = DEV_NOTICES[rel(pc)]
             docs["proyectos"][pid] = pdoc
             continue
         tp = read(pc / "proyecto.md")
