@@ -8,7 +8,6 @@ GET only. DECISIONBITS_GITHUB_API changes the address of the API (the tests poin
 """
 from __future__ import annotations
 
-import http.client
 import json
 import os
 import urllib.error
@@ -18,6 +17,8 @@ import urllib.request
 __all__ = ["API", "GitHubError", "get", "pages", "repo_of", "NO_ACCESS", "NO_API", "no_access"]
 
 API = "https://api.github.com"
+# a cut answer (IncompleteRead): http.client's, which urllib.request already loads
+_CUT = urllib.request.http.client.HTTPException
 TIMEOUT = 60
 # a cloud session's read connection does not reach GitHub's API, and answers with this refusal (P69)
 NO_API = "not enabled for this session"
@@ -69,7 +70,7 @@ def get(path: str, **q):
             body = r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         raise _refusal(e, path) from None
-    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+    except (urllib.error.URLError, OSError, _CUT) as e:
         why = getattr(e, "reason", None) or e
         raise GitHubError(None, f"no se pudo conectar con GitHub ({why})", path) from None
     try:

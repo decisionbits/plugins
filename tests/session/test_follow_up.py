@@ -268,5 +268,20 @@ except fu.Failure as ex:
     ok("no listing covers" in str(ex), f"the reason names the listing: {ex}")
 shutil.rmtree(d, True)
 
+print("The board's «Actualizar desarrollo» (2.2.0): the repositories, and saving only where the task's account writes")
+c, o, e = run(root(), {"routes": {}}, "--repositorios")
+ok(c == 0 and o == "muestra/portal\n", f"--repositorios prints one per line: {o!r} {e[-200:]}")
+r = root()
+(r / "guia.md").write_text("# Muestra\n\nZona horaria: UTC\n\n## Áreas\n| Área | Responsable | Cuenta | Acceso |\n|---|---|---|---|\n"
+                          "| ventas/ | Beto Ruiz | beto@muestra.test · colabora: carla@muestra.test | público |\n", encoding="utf-8")
+c, o, e = run(r, github(PULLS, merged_by=WHO), "--save", "--cuenta", "dani@muestra.test")
+ok(c == 4 and not (r / "ventas/portal/entregables/seguimiento.md").exists() and "no responde por ventas/portal" in e,
+   f"an account that does not write saves nothing and exits with 4: {c} {e[-200:]}")
+for who in ("beto@muestra.test", "carla@muestra.test"):
+    r2 = root()
+    (r2 / "guia.md").write_text((r / "guia.md").read_text(encoding="utf-8"), encoding="utf-8")
+    c, o, e = run(r2, github(PULLS, merged_by=WHO), "--save", "--cuenta", who)
+    ok(c in (0, 3) and c != 4, f"{who} writes in the area (exit {c}): {e[-200:]}")
+
 print(f"\n{'All good' if not failures else str(failures) + ' failures'}")
 sys.exit(1 if failures else 0)

@@ -28,9 +28,13 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
                 [...], "sin_leer": [...], "completa", "guardada", "ruta"}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
+  --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the board's «Actualizar desarrollo»
+                attaches them before reading; 2.2.0)
+  --cuenta      with --save, the account that saves: if it neither answers for the project nor collaborates in it, nothing
+                is read or saved and it exits with 4
 
-Exits with 0 when the entry is complete, 3 when something could not be read (then it is not saved) and 2 when the root,
-the project or the arguments are not usable. `audit.py` imports the reading helpers from here.
+Exits with 0 when the entry is complete, 3 when something could not be read (then it is not saved), 4 when --cuenta does
+not write in the project, and 2 when the root, the project or the arguments are not usable. `audit.py` imports the reading helpers from here.
 """
 import argparse, datetime, json, pathlib, re, sys, unicodedata
 
@@ -53,6 +57,7 @@ from context_core.development import (development_section, PLATFORM, REPOSITORY_
                                       TO_BUILD)
 from context_core.dev_view import read_plan, read_follow_up, scenarios_to_verify, phase_notes  # noqa: E402
 from context_core import github  # noqa: E402
+from context_core.compat import registro_personas, fila_cuentas, escriben_en  # noqa: E402
 
 ID = r"[A-Za-z]+\d+[A-Za-z]?"
 CHECK = "pruebas de aceptación"   # the acceptance check's name (audit.py)
@@ -147,6 +152,33 @@ def section(root, project):
     if not sec.found:
         raise Failure(f"{project}/proyecto.md has no «## Desarrollo» section: it is not a development project")
     return sec
+
+
+def writes_in(root, project, account):
+    """Whether the account writes in the project: its area's row of guia.md (Responsable, Colabora or the old Cuenta cell)
+    or the «Responsable:» and «Colabora:» lines of its «Quién participa», the rule close.py uses (P57). For the board's
+    «Actualizar desarrollo» (2.2.0), which saves the follow-up only where the task's account writes."""
+    account = (account or "").strip().lower()
+    guide = read(root / "guia.md") or ""
+    reg = registro_personas(guide)
+    area = project.split("/", 1)[0]
+    m = re.search(r"^##\s+Áreas\s*$(.*?)(?=^##\s|\Z)", guide, re.M | re.S)
+    head, owners = None, set()
+    for l in (m.group(1) if m else "").split("\n"):
+        if not l.startswith("|") or re.match(r"^\|[\s:|-]+\|?\s*$", l):
+            continue
+        c = [x.strip() for x in l.strip().strip("|").split("|")]
+        if head is None:
+            head = c
+            continue
+        if c[0].strip("`").rstrip("/") == area:
+            a_, co_, _ = fila_cuentas(head, c, reg)
+            owners = set(a_) | set(co_)
+            break
+    tp = read(root / project / "proyecto.md") or ""
+    who = re.search(r"^## Qui[eé]n participa\s*$(.*?)(?=^## |\Z)", tp, re.M | re.S)
+    writers = escriben_en(who.group(1) if who else "", reg if reg.get("hay") else None)
+    return account in {x.lower() for x in owners | set(writers)}
 
 
 def section_path(sec, k):
@@ -406,13 +438,22 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--pages", type=int, default=10)
     ap.add_argument("--essentials", metavar="PHASE")
+    ap.add_argument("--repositorios", action="store_true")
+    ap.add_argument("--cuenta", default="")
     a = ap.parse_args(argv)
     root, project = pathlib.Path(a.raiz), a.proyecto.strip("/")
     try:
+        if a.repositorios:
+            sys.stdout.write("".join(f"{r}\n" for r in section(root, project).repositories))
+            return 0
         if a.essentials:
             plan, _ = load_plan(root, section(root, project))
             sys.stdout.write(json.dumps(scenarios_to_verify(plan, a.essentials), ensure_ascii=False) + "\n")
             return 0
+        if a.save and a.cuenta and not writes_in(root, project, a.cuenta):
+            sys.stderr.write(f"follow_up.py: {a.cuenta} no responde por {project} ni colabora en él: el seguimiento lo "
+                             "guarda una conversación de quien lo lleva. No se leyó GitHub ni se escribió nada.\n")
+            return 4
         r = run(root, project, a.asked_by, max(1, a.pages))
         if a.save and r["completa"]:
             save(root, r, project)
