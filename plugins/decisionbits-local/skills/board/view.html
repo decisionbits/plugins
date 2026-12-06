@@ -856,9 +856,9 @@ function indice(D, filtro){
   let rotulo = false;
   for(const g of grupos){
     const a = areaDe(D, g.slug); if(!a) continue;
-    if(g.archivo && !rotulo){ h += q ? `<li class="sep"></li><li class="nv arch-t arch-q">${esc(TX.archivado)}</li>` : rotuloArch(); rotulo = true; }
     const lista = g.proyectos.map(x => proyDe(D, x.id)).filter(p => p && (!q || String(p.nombre).toLowerCase().includes(q) || String(a.nombre).toLowerCase().includes(q)));
     if(q && !lista.length) continue;
+    if(g.archivo && !rotulo){ h += q ? `<li class="sep"></li><li class="nv arch-t arch-q">${esc(TX.archivado)}</li>` : rotuloArch(); rotulo = true; }
     h += `<li><button type="button" class="nv ar${g.archivo ? " cerr en-arch" : ""}" data-go="a-${esc(a.slug)}"${g.archivada ? " data-archivado" : ""}><span class="side-nombre">${esc(a.nombre)}</span></button></li>`;
     for(const p of lista) h += `<li><button type="button" class="nv pr${p.cerrado ? " cerr" : ""}" data-go="p-${esc(p.id)}${p.desarrollo && PESTANA === "desarrollo" ? "-t-desarrollo" : ""}"${p.cerrado ? " data-archivado" : ""}>${legible(p) ? puntoEstado(p, D.hoy, D) : ""}<span class="side-nombre">${esc(p.nombre)}</span>${p.desarrollo ? ICONO_CODIGO : ""}</button></li>`;
   }
