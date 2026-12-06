@@ -52,6 +52,10 @@ code{font:13px var(--mono);background:var(--code);padding:1px 4px;border-radius:
 .idx .cerr{color:var(--soft)}
 .idx .sep{border-top:1px solid var(--line);margin:12px 0 4px}
 .idx .lnk{border:0;background:none;color:var(--accent);padding:6px 8px;font-size:13px}
+/* lo archivado (2.0.1): un rótulo plegable, en versalitas, y debajo sus áreas en gris y sin raya, como subtítulos */
+.idx .arch-t{font:600 11.5px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.idx .arch-c{display:inline-block;width:12px;font-size:11px}
+.idx .ar.en-arch{font:600 13.5px/1.2 var(--body);color:var(--soft);margin-top:6px;padding-top:6px;border-top:0}
 /* sincronizar: el icono de la 1.32.5 con la edad del tablero al lado («hoy», «1 d», «15 d») y el punto si hace falta */
 .sync-g{display:inline-flex;align-items:center;gap:2px;flex:none}
 .sync-cuando{font:500 12px/1 var(--body);color:var(--soft);white-space:nowrap}
@@ -770,15 +774,19 @@ const ICONO_CODIGO = `<span class="dev-m" role="img" aria-label="Proyecto de des
 // restringido lo decide la página antes de llamarla. Un área está archivada si lo dice su fila de guia.md («archivada», que da
 // el generador); con todos sus proyectos cerrados y sin esa fila sigue vigente (arreglo 9 de la revisión de F13).
 function menuArchivado(areas, proyectos, ver){
+  // 2.0.1 (Juanjo, 2026-12-06): todo lo cerrado va junto al final, bajo un solo rótulo plegable «Archivado · n» que se abre y
+  // se cierra en el mismo sitio; dentro, cada área en el orden de la guía con sus proyectos cerrados (archivo: true), y las
+  // áreas archivadas con los suyos. Arriba, las áreas vigentes solo con lo abierto.
   const porId = {}; (proyectos||[]).forEach(p=>{ porId[p.id] = p; });
-  const vigentes = [], archivadas = []; let n = 0;
+  const vigentes = [], archivo = []; let n = 0;
   for(const a of (areas||[])){
     const ps = (a.proyectos||[]).map(i=>porId[i]).filter(Boolean);
-    if(a.archivada){ n++; archivadas.push({slug:a.slug, archivada:true, proyectos:ps.map(p=>({id:p.id, cerrado:true}))}); continue; }
+    if(a.archivada){ n++; archivo.push({slug:a.slug, archivada:true, archivo:true, proyectos:ps.map(p=>({id:p.id, cerrado:true}))}); continue; }
     const cerrados = ps.filter(p=>p.cerrado); n += cerrados.length;
-    vigentes.push({slug:a.slug, archivada:false, proyectos:ps.filter(p=>!p.cerrado).map(p=>({id:p.id, cerrado:false})).concat(ver ? cerrados.map(p=>({id:p.id, cerrado:true})) : [])});
+    vigentes.push({slug:a.slug, archivada:false, proyectos:ps.filter(p=>!p.cerrado).map(p=>({id:p.id, cerrado:false}))});
+    if(cerrados.length) archivo.push({slug:a.slug, archivada:false, archivo:true, proyectos:cerrados.map(p=>({id:p.id, cerrado:true}))});
   }
-  return {boton: n ? (ver ? "Ocultar lo archivado" : `Mostrar lo archivado (${n})`) : null, grupos: ver ? vigentes.concat(archivadas) : vigentes};
+  return {boton: n ? `Archivado · ${n}` : null, abierto: !!(n && ver), grupos: n && ver ? vigentes.concat(archivo) : vigentes};
 }
 // <<< archivado
 // el índice: inicio, «Mantenimiento y actividad» (la página «Carpeta» de P60, solo para quien administra) y la ayuda en
@@ -787,19 +795,20 @@ function menuArchivado(areas, proyectos, ver){
 function indice(D, filtro){
   const q = String(filtro || "").trim().toLowerCase(), m = D.meta || {};
   const ps = (D.proyectos || []).map(p => ({...p, cerrado: !!p.cerrado && legible(p)}));
-  const {boton, grupos} = menuArchivado(D.areas || [], ps, !!D.verArchivado || !!q);
+  const {boton, abierto, grupos} = menuArchivado(D.areas || [], ps, !!D.verArchivado || !!q);
+  const rotuloArch = () => `<li class="sep"></li><li><button type="button" class="nv arch-t" data-arch aria-expanded="${abierto}"><span class="arch-c" aria-hidden="true">${abierto ? "▾" : "▸"}</span><span class="side-nombre">${esc(boton)}</span></button></li>`;
   let h = `<li><button type="button" class="nv top" data-go="">Inicio</button></li>`;
   if(!q) h += `${veCarpeta(D) ? `<li><button type="button" class="nv top" data-go="carpeta">${TX.carpeta}</button></li>` : ""}<li><a class="nv top" href="${AYUDA}" target="_blank" rel="noopener">Cómo funciona ↗</a></li>`;
   let rotulo = false;
   for(const g of grupos){
     const a = areaDe(D, g.slug); if(!a) continue;
-    if(g.archivada && !rotulo && !q){ h += `<li class="sep"></li><li class="w" style="padding:4px 8px">Archivado</li>`; rotulo = true; }
+    if(g.archivo && !rotulo){ if(!q) h += rotuloArch(); rotulo = true; }
     const lista = g.proyectos.map(x => proyDe(D, x.id)).filter(p => p && (!q || String(p.nombre).toLowerCase().includes(q) || String(a.nombre).toLowerCase().includes(q)));
     if(q && !lista.length) continue;
-    h += `<li><button type="button" class="nv ar${g.archivada ? " cerr" : ""}" data-go="a-${esc(a.slug)}"${g.archivada ? " data-archivado" : ""}><span class="side-nombre">${esc(a.nombre)}</span>${g.archivada ? ` <span class="pill esp">archivada</span>` : ""}</button></li>`;
+    h += `<li><button type="button" class="nv ar${g.archivo ? " cerr en-arch" : ""}" data-go="a-${esc(a.slug)}"${g.archivada ? " data-archivado" : ""}><span class="side-nombre">${esc(a.nombre)}</span></button></li>`;
     for(const p of lista) h += `<li><button type="button" class="nv pr${p.cerrado ? " cerr" : ""}" data-go="p-${esc(p.id)}${p.desarrollo && PESTANA === "desarrollo" ? "-t-desarrollo" : ""}"${p.cerrado ? " data-archivado" : ""}>${legible(p) ? puntoEstado(p, D.hoy, D) : ""}<span class="side-nombre">${esc(p.nombre)}</span>${p.desarrollo ? ICONO_CODIGO : ""}</button></li>`;
   }
-  if(boton && !q) h += `<li><button type="button" class="lnk" data-arch>${esc(boton)}</button></li>`;
+  if(boton && !q && !rotulo) h += rotuloArch();
     h += `<li class="sep"></li><li class="logo-li"><a class="logo-db" data-logo href="https://decisionbits.com" target="_blank" rel="noopener" aria-label="Decisionbits, en decisionbits.com" data-tip="Abre decisionbits.com en otra pestaña">${MARCA_DB}</a></li>`;
   return `<ul>${h}</ul>`;
 }

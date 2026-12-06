@@ -2,13 +2,15 @@
 """P41 · What is archived, out of the way and marked (scenarios approved: Juanjo Jiménez-Alfaro, 2026-11-27, in the plan).
 
 - Hidden by default. Dado an active area with a closed project, and an archived area, Cuando the board opens with the
-  button off, Entonces neither shows in the side menu, and the button at its foot reads «Mostrar lo archivado (2)».
-- Shown, each one says what it is. Dado the same folder, Cuando the button is turned on, Entonces the archived area goes
-  to the end of the menu under the heading «Archivado», with a grey card, a grey title and «Archivada» where the count
-  goes; the closed project goes to the end of its area's list, in grey and with the label «cerrado» on the right; and
-  the active area keeps its place, card, title and count.
-- The choice stays. Dado the button turned on, Cuando the board is opened again in the same browser, Entonces what is
-  archived still shows, and the button reads «Ocultar lo archivado».
+  button off, Entonces neither shows in the side menu, and at its foot a folded heading reads «Archivado · 2».
+- Shown, each one says what it is. Dado the same folder, Cuando the heading is opened, Entonces everything closed goes
+  together to the end of the menu, under that same heading: the active area keeps its place above with only its open
+  projects, and below the heading come, in the guide's order, that area again with its closed project and the
+  archived area with its own, in grey.
+- The choice stays. Dado the heading opened, Cuando the board is opened again in the same browser, Entonces what is
+  archived still shows, and the heading still reads «Archivado · 2», now unfolded.
+(Changed on 2026-12-06 with Juanjo Jiménez-Alfaro's yes, in version 2.0.1: before, the closed project went to the end of
+its own area's list and the button at the foot read «Mostrar lo archivado (n)» / «Ocultar lo archivado».)
 - Nothing archived, no button. Dado a folder with no closed project and no archived area, Cuando the board opens,
   Entonces the menu has no button for the archived.
 
@@ -28,7 +30,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from P21_lines_that_follow import *  # noqa: E402,F401,F403  (how a block of the page is extracted and run)
 
 START_A, END_A = "// >>> archivado", "// <<< archivado"
-SHOW, HIDE = "Mostrar lo archivado", "Ocultar lo archivado"
+HEADING = "Archivado · "   # 2.0.1: one folded heading, the same text open or closed
 TODAYS_BUTTON = ("Mostrar áreas archivadas", "Ocultar áreas archivadas")   # the button the piece replaces
 
 # The brief's folder. In the guide's order, the archived area goes first, to see that it moves to the end; and in
@@ -41,9 +43,9 @@ PROJECTS = [{"id": "archivo--feria", "area": "archivo", "nombre": "Feria 2025", 
             {"id": "ventas--campana", "area": "ventas", "nombre": "Campaña", "cerrado": True},
             {"id": "ventas--portal", "area": "ventas", "nombre": "Portal", "cerrado": False}]
 HIDDEN = [{"slug": "ventas", "archivada": False, "proyectos": [{"id": "ventas--portal", "cerrado": False}]}]
-SHOWN = [{"slug": "ventas", "archivada": False,
-          "proyectos": [{"id": "ventas--portal", "cerrado": False}, {"id": "ventas--campana", "cerrado": True}]},
-         {"slug": "archivo", "archivada": True}]
+SHOWN = [{"slug": "ventas", "archivada": False, "archivo": False, "proyectos": [{"id": "ventas--portal", "cerrado": False}]},
+         {"slug": "archivo", "archivada": True, "archivo": True, "proyectos": [{"id": "archivo--feria", "cerrado": True}]},
+         {"slug": "ventas", "archivada": False, "archivo": True, "proyectos": [{"id": "ventas--campana", "cerrado": True}]}]
 
 # With nothing archived: two areas with open projects and (added) one with no projects, which is not archived
 CLEAN_AREAS = [{"slug": "ventas", "nombre": "Ventas", "proyectos": ["ventas--portal", "ventas--campana"]},
@@ -78,6 +80,8 @@ def shape(groups, expected):
             out.append(g)
             continue
         f = {"slug": g.get("slug"), "archivada": g.get("archivada")}
+        if "archivo" in e:
+            f["archivo"] = bool(g.get("archivo"))
         if "proyectos" in e:
             ps = g.get("proyectos")
             f["proyectos"] = ([{"id": saca(p, "id"), "cerrado": saca(p, "cerrado")} for p in ps]
@@ -117,13 +121,13 @@ def scenarios(inf):
             problems.append(f"the board's page still carries «{old}», today's button: the new one replaces it")
     r = menu(AREAS, PROJECTS, False, problems)
     if r is not None:
-        igual(problems, "the button with what is archived hidden", r["boton"], f"{SHOW} (2)")
+        igual(problems, "the button with what is archived hidden", r["boton"], f"{HEADING}2")
         same_groups(problems, "the menu with what is archived hidden", r, HIDDEN)
     # Added: the closed projects of the archived area do not count apart: with two, the button stays at (2)
     r = menu([dict(AREAS[0], proyectos=["archivo--feria", "archivo--expo"])] + AREAS[1:],
              PROJECTS + [{"id": "archivo--expo", "area": "archivo", "nombre": "Expo", "cerrado": True}], False, problems)
     if r is not None:
-        igual(problems, "the button with an archived area of two projects", r["boton"], f"{SHOW} (2)")
+        igual(problems, "the button with an archived area of two projects", r["boton"], f"{HEADING}2")
     inf.escenario("Hidden by default", problems)
 
     # 2 · Shown, each one says what it is: the active area in its place, with the open one and then the closed one
@@ -148,7 +152,8 @@ def scenarios(inf):
     problems = []
     r = menu(AREAS, PROJECTS, True, problems)
     if r is not None:
-        igual(problems, "the button with what is archived shown", r["boton"], HIDE)
+        igual(problems, "the heading with what is archived shown", r["boton"], f"{HEADING}2")
+        igual(problems, "the heading unfolded", r.get("abierto"), True)
     inf.escenario("The choice stays", problems)
 
     # 4 · Nothing archived, no button: with the button off and on, boton is null and the menu carries everything as it
@@ -165,7 +170,7 @@ def scenarios(inf):
     closed_projects = [{"id": "ventas--campana", "area": "ventas", "nombre": "Campaña", "cerrado": True}]
     r = menu(closed_areas, closed_projects, False, problems)
     if r is not None:
-        igual(problems, "the button with an active area of closed projects", r["boton"], f"{SHOW} (1)")
+        igual(problems, "the button with an active area of closed projects", r["boton"], f"{HEADING}1")
         same_groups(problems, "the menu with an active area of closed projects", r,
                     [{"slug": "ventas", "archivada": False, "proyectos": []}])
     inf.escenario("Nothing archived, no button", problems)

@@ -615,7 +615,7 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 2026-11-26, in the plan («### P
 
 ## P41 · What is archived, apart and marked
 
-Scenarios approved by Juanjo Jiménez-Alfaro on 2026-11-27, in the plan: those of P41. P40 was removed (#2026-11-27-9: the phase's window already shows the summary).
+Scenarios approved by Juanjo Jiménez-Alfaro on 2026-11-27, in the plan: those of P41; the first three changed with his yes on 2026-12-06 (2.0.1): everything closed goes together at the end, under one folded heading «Archivado · n». P40 was removed (#2026-11-27-9: the phase's window already shows the summary).
 
 **How they are set up.** As in F5 and F6, in two ways:
 
@@ -629,7 +629,7 @@ Today every row fails, as it should: the page does not carry that part, the labe
 - The grey of the closed project and the «cerrado» tag on its right.
 - That the current area does not change place, card, title or count.
 - That the button is at the foot of the menu.
-- That the page keeps the button's choice and that it survives closing and opening the page in the same browser. The test only sees that, with the button on, the button says «Ocultar lo archivado».
+- That the page keeps the button's choice and that it survives closing and opening the page in the same browser. The test only sees that, with the heading open, it is unfolded and still says «Archivado · n».
 - That the page really uses the menu's part to paint it: the test only sees that it names it outside it.
 - That the rule for an archived area is today's `archivada()`, the same in the menu and in the rest of the page (the area's count, what shows when a project is opened): an area that can be read, with projects, all closed and none restricted. The menu's part receives only the areas and projects passed to it, so reading and restricting are decided by the page before calling it.
 
@@ -637,9 +637,9 @@ The test's folder has, in this order: the area «archivo», archived, with a clo
 
 | Title it prints | Situation | Must happen | Turns it green |
 |---|---|---|---|
-| Hidden by default | That folder, button off | Only «ventas» comes out, with its open project; the button says «Mostrar lo archivado (2)». **Added:** with two closed projects in the archived area, it still says (2). The page no longer carries «Mostrar áreas archivadas» or «Ocultar áreas archivadas», today's button | P41 |
-| Shown, each one says what it is | The same, button on | «ventas» first, with the open one and then the closed one, marked as closed; «archivo» at the end, marked as archived. The page has «Archivado», «data-archivado» or «dataset.archivado», and names the menu's part outside it | P41 |
-| The choice stays | Button on | The button says «Ocultar lo archivado» | P41 |
+| Hidden by default | That folder, button off | Only «ventas» comes out, with its open project; the folded heading at the foot says «Archivado · 2». **Added:** with two closed projects in the archived area, it still says 2. The page no longer carries «Mostrar áreas archivadas» or «Ocultar áreas archivadas», today's button | P41 |
+| Shown, each one says what it is | The same, heading open | «ventas» first, with only its open project; then, under the heading, in the guide's order, «archivo» (archived) with its project and «ventas» again with its closed one, both marked as in the archive. The page has «Archivado», «data-archivado» or «dataset.archivado», and names the menu's part outside it | P41 |
+| The choice stays | Heading open | The heading still says «Archivado · 2», unfolded | P41 |
 | Nothing archived, no button | Three areas with nothing closed. **Added:** one of them without projects | With the button off and on: there is no button, and all the areas come out, none as archived, with all their projects | P41 |
 
 ### How what the scenario leaves open was read
