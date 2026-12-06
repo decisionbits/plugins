@@ -54,7 +54,8 @@ KEPT_JSON = {"hooks.json", "plugin.json"}
 
 QUOTED = re.compile(r"`([^`\n]+)`|\]\(([^)\s]+)\)")
 NAME = re.compile(r"(?:<[^<>\n]+>/)?(?:\$HOME/)?[\w./{}~\-<>$]*?[\w}>]\.(?:py|sh|md|html|json)\b")
-PLUGIN_ROOT = re.compile(r"\$\{?CLAUDE_PLUGIN_ROOT\}?/([\w./-]+\.(?:py|sh|md|html|json))")
+# 2.0.2: hooks.json quotes the variable alone, `"${CLAUDE_PLUGIN_ROOT}"/hooks/x.sh` (`\"` inside the JSON string)
+PLUGIN_ROOT = re.compile(r"\$\{?CLAUDE_PLUGIN_ROOT\}?(?:\\?\")?/([\w./-]+\.(?:py|sh|md|html|json))")
 PLUGIN_PLACEHOLDER = re.compile(r"^<([^<>]+)>/")
 
 

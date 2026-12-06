@@ -122,7 +122,7 @@ import sys
 import tempfile
 import time
 
-ESTE_PLUGIN = "2.0.1"   # this script's plugin version: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.1.0"   # this script's plugin version: release.sh sets it, and the root's minimum version is compared with it (1.26)
 ATTEMPTS = 5
 MAX_REPLACEMENT_LINES = 12
 
@@ -1191,6 +1191,7 @@ def main(argv):
     if ses:
         entry = with_surface(with_authorship(ses, wrote, published))
         c.change(pd / "sesiones.md", lambda t, sm: with_entry_on_top(t, entry))
+        s["entrada"] = entry   # the entry as it was written: the short close shows it without a --comprobar before (P88)
     # 4. proyecto.md: the whole Estatus (replaces «En corto» if the root was not migrated) and exact replacements in the rest
     pr = changes.get("proyecto") or {}
     status = pr.get("estatus")
@@ -1241,6 +1242,11 @@ def main(argv):
         s["sin_nombrar"] = unnamed(pd, opened, set(wrote) | set(published) | own_files)
     elif listing is not None and opened and ses:
         s["sin_nombrar"] = unnamed_from_listing(own_l, set(wrote) | set(published))
+    elif ses and no_dates:
+        # the short close (2.1.0, P88) takes no listing: what this session returned (mirror.py hecho) and the entry does
+        # not name is said after writing; what someone else changed is not looked for
+        s["sin_nombrar"] = unnamed_from_listing({r[len(active) + 1:] for r in returned_in(root) if r.startswith(active + "/")},
+                                                set(wrote) | set(published))
     for a in foreign_l:
         if not any(x["ruta"] == a["ruta"] for x in s["ajenos"]):
             s["ajenos"].append(a)
@@ -1643,7 +1649,7 @@ def answer(s, root, pd, area, slug, account, closing, no_dates, with_listing=Fal
         plain.append(f"alguien más escribió {a['ruta']} {'mientras cerrábamos' if a.get('durante') else 'a las ' + h}; sumé lo de hoy encima"
                      if a.get("durante") or not with_listing else f"alguien más escribió {a['ruta']} a las {h}, mientras trabajábamos")
     for r in s.get("sin_nombrar") or []:
-        plain.append(f"{r} lo devolvió esta sesión y la entrada no lo nombra en «Escribió:»" if with_listing
+        plain.append(f"{r} lo devolvió esta sesión y la entrada no lo nombra en «Escribió:»" if with_listing or no_dates
                      else f"{r} cambió desde que abrimos y no lo escribió esta sesión")
     for d in s.get("ya_estaban") or []:
         if not d.get("esta_sesion"):   # what this same session wrote is the normal case: it is not said

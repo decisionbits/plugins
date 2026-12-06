@@ -110,7 +110,10 @@ def check_in_copy(root, rel):
     mir = _mirror()
     if mir is None or not mir.es_copia(root):
         return
-    if mir.existe(root, rel) and not (root / rel).is_file():
+    known = mir.existe(root, rel)
+    if known is None:   # no noted listing covers it: not knowing is not «absent» (2.1.0, review of P87)
+        raise Failure(f"no listing covers «{rel}»: list its folder (mirror.py carpetas), note it with mirror.py listado and repeat")
+    if known and not (root / rel).is_file():
         raise Failure(f"«{rel}» exists in the folder but is not in the copy: bring it with device_stage_files and repeat")
 
 

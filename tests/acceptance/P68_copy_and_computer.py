@@ -12,6 +12,10 @@
 
 Reuses the sample root of P68_readers.py. Runs close.py --sin-fechas (with --listado and with the non-recursive listing of
 <area>/_ARCHIVO noted by mirror.py listado, as the session does on the copy), mirror.py rutas by rounds and open.py, as subprocesses.
+Changed by P87 (2.1.0) with Juanjo Jiménez-Alfaro's yes of 2026-12-05 (decisionbits-product/plugin#2026-12-05-5): the
+opening no longer reads what is archived (P87's S3 and S4). «Over the copy, the opening finds what is archived» now checks that
+the rounds ask for nothing in _ARCHIVO/ nor of the archived area, reach COMPLETE and the opening runs on that copy; the
+archived area still comes out as archived, never as missing, in the minimal opening.
 Usage, from the repository root: python3 -I tests/acceptance/P68_copy_and_computer.py (0 passes, 1 fails, 2 not set up).
 """
 import json, pathlib, re, shutil, sys
@@ -179,18 +183,22 @@ def copy_by_rounds(root, active, p):
     return copy, requested
 
 
+def archived_not_asked(requested, prefixes, p):
+    """P87: the rounds ask for nothing that starts with those prefixes."""
+    asked = [r for r in requested if r.startswith(prefixes)]
+    if asked:
+        p.append(f"the rounds ask for {asked[0]}, archived (P87: the opening does not read what is archived): {requested}")
+
+
 def opening_on_the_copy(p):
     root = new_root(with_affects(), OPEN, MIRROR)
+    # changed by P87, Juanjo Jiménez-Alfaro's yes of 2026-12-05: what is archived is never asked for, and a closed
+    # project's decision no longer warns (it was: the rounds asked for ventas/_ARCHIVO/feria and _ARCHIVO/eventos)
     copy, requested = copy_by_rounds(root, CAMPAIGN, p)
-    if "ventas/_ARCHIVO/feria/decisiones.md" not in requested:
-        p.append(f"the rounds do not ask for ventas/_ARCHIVO/feria/decisiones.md when ventas/feria/decisiones.md is missing: they asked for {requested}")
-    if "_ARCHIVO/eventos/area.md" not in requested:
-        p.append(f"the rounds do not ask for _ARCHIVO/eventos/area.md when eventos/area.md is missing: they asked for {requested}")
+    archived_not_asked(requested, ("ventas/_ARCHIVO/", "_ARCHIVO/", "eventos/"), p)
     rc, out = run(OPEN, copy, CAMPAIGN, "--cuenta", ANA, "--sin-fechas")
     if rc != 0:
         p.append(f"open.py on the copy exited with {rc}: {short(out)}")
-    if not re.search(r"Le afecta una decisión de ventas/feria", block(out, "WARNINGS")):
-        p.append(f"the decision of ventas/feria, closed, does not warn ventas/campana: WARNINGS says «{block(out, 'WARNINGS')[:400]}»")
     # the archived area that did not reach the copy (the minimal one does not bring _ARCHIVO) comes out as archived, never as missing
     copy_b = root.parent / "copia2" / "Prueba"
     (copy_b / "ventas").mkdir(parents=True)

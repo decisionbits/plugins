@@ -228,5 +228,22 @@ c, o, e = run(root(), {"routes": {}}, "--essentials", "F2")
 j = json.loads(o) if o.strip() else {}
 ok(c == 0 and [x.get("pieza") for x in j.get("esenciales", [])] == ["P01"], f"F2 gets P01's essential: {o.strip()[:200]}")
 
+print("On a copy, a path no listing covers stops the follow-up (2.1.0, review of P87: the opening lists one level deep)")
+d = pathlib.Path(tempfile.mkdtemp(prefix="seguimiento-copia-"))
+cp = d / "raiz"
+(cp / "ventas/portal").mkdir(parents=True)
+lst = d / "portal.json"
+lst.write_text(json.dumps({"entries": [{"name": "proyecto.md", "type": "file"}, {"name": "taller", "type": "dir"}]}), encoding="utf-8")
+MIRROR_PY = HERE.parents[1] / "plugins" / "decisionbits-local" / "mirror.py"
+subprocess.run([sys.executable, "-I", str(MIRROR_PY), "listado", str(cp), "ventas/portal", str(lst)], check=True, capture_output=True)
+sys.path.insert(0, str(HERE.parents[1] / "plugins" / "decisionbits-local" / "skills" / "development"))
+import follow_up as fu  # noqa: E402
+try:
+    fu.check_in_copy(cp, "ventas/portal/taller/seguimiento-anterior.md")
+    ok(False, "check_in_copy let through a path no listing covers")
+except fu.Failure as ex:
+    ok("no listing covers" in str(ex), f"the reason names the listing: {ex}")
+shutil.rmtree(d, True)
+
 print(f"\n{'All good' if not failures else str(failures) + ' failures'}")
 sys.exit(1 if failures else 0)

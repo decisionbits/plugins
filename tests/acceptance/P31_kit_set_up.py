@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""P31 · The kit set up, or said (scenarios approved: Juanjo Jiménez-Alfaro, 2026-11-25, in the plan).
+"""P31 · The kit set up, or said (scenarios approved: Juanjo Jiménez-Alfaro, 2026-11-25, in the plan; scenario 1 changed
+by P87 with his yes of 2026-12-05: the development skill asks to check the kit when it connects the repository).
 
 - The opening asks to check the repository. Dado a development project with «Repositorios: org/repo», Cuando its
   session opens, Entonces the opening's answer tells the session to check, in each repository it connects, the kit's
@@ -12,7 +13,7 @@ As P23: the session opening (plugins/decisionbits-local/skills/session/open.py) 
 checks the repository is left to the verification: RESUMEN.md says so.
 Usage, from the repository's root: python3 -I tests/acceptance/P31_kit_set_up.py (0 passes, 1 fails, 2 not set up).
 """
-import atexit, json, pathlib, re, shutil, subprocess, sys, tempfile
+import atexit, pathlib, re, shutil, subprocess, sys, tempfile
 
 sys.dont_write_bytecode = True   # leaves no __pycache__ in the folder
 HERE = pathlib.Path(__file__).resolve().parent
@@ -24,8 +25,6 @@ OPEN = REPO / "plugins" / "decisionbits-local" / "skills" / "session" / "open.py
 ACCOUNT = "ana@muestra.mx"
 PORTAL, CAMPAIGN = "ventas/portal", "ventas/campana"   # with the «## Desarrollo» section and without it
 REPOSITORY = "muestra/portal"                          # the portal's «Repositorios:» one in the sample
-ASKS = ("check", "CLAUDE.md", "control", "runner", "one line", "missing")
-EXACT = ("CLAUDE.md",)                                 # looked for with their capitals; the others, case-insensitive
 DOES_NOT_SAY = ("runner", "tests control")
 
 
@@ -80,28 +79,14 @@ def steps(text):
     return out
 
 
-def missing_in(step):
-    return [f for f in ASKS if (f not in step if f in EXACT else f.lower() not in step.lower())]
-
-
 def scenarios(inf):
-    # 1 · The opening asks to check the repository: the step that names the repositories, or one next to it, asks to
-    #     check the kit's rules (CLAUDE.md), the control and its runner, and to say in one line what is missing
-    problems = []
-    text = response(*open_session(PORTAL), problems)
-    if text is not None:
-        all_steps = steps(text)
-        where = [i for i, p in enumerate(all_steps) if REPOSITORY in p]
-        if not where:
-            problems.append(f"no step of the RESPONSE names «{REPOSITORY}»: steps = {json.dumps(all_steps, ensure_ascii=False)}")
-        else:
-            i = where[0]
-            near = [all_steps[k] for k in (i, i - 1, i + 1) if 0 <= k < len(all_steps)]
-            if not any(not missing_in(p) for p in near):
-                problems.append(f"neither the step that names «{REPOSITORY}» nor one next to it says all it asks to check; "
-                                f"the step that names it lacks {', '.join('«' + f + '»' for f in missing_in(all_steps[i]))}: "
-                                f"{json.dumps(all_steps[i], ensure_ascii=False)[:300]}")
-    inf.escenario("The opening asks to check the repository", problems)
+    # 1 · Changed by P87 (2.1.0) with Juanjo Jiménez-Alfaro's yes of 2026-12-05 (decisionbits-product/plugin#2026-12-05-5):
+    #     the opening connects no repository, so it no longer asks to check the kit; the development skill says it, in
+    #     its section on the repositories, for the session that connects them when the work touches code
+    from repositories_moved import moved_problems
+    inf.escenario("The opening asks to check the repository",
+                  moved_problems(["checks in the clone that it has the kit", "CLAUDE.md", "pruebas-aceptacion.yml",
+                                  "never set up without a yes"], MUESTRA, PORTAL, ACCOUNT, [REPOSITORY]))
 
     # 2 · Nothing is said in other projects: the campaign, without «## Desarrollo». That there is a RESPONSE with steps,
     #     so that it does not pass by saying nothing at all

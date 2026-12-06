@@ -27,7 +27,8 @@ folder); what this session returned is known through `mirror.py hecho`.
 - S8 · A document someone else changed is someone else's. taller/otra.md changed after T and not returned: in
   «ajenos», not in «sin_nombrar».
 - S9 · The check before the yes says it too. S7 with --comprobar: «sin_nombrar» from the listing.
-- S10 (error) · Without a listing the close guesses nothing. Without --listado: «ajenos» empty and no «sin_nombrar».
+- S10 (error) · Without a listing the close guesses nothing. Without --listado: «ajenos» empty, and «sin_nombrar» carries
+  only what this session returned (changed by P88, Juanjo's yes of 2026-12-05).
 - S11 · The skill says when. session/SKILL.md says that RECORDS comes from the listing; session/close.md says that
   right before close.py a recursive device_list_dir of the project is taken and passed as --listado, asking nothing.
 
@@ -366,8 +367,10 @@ def no_listing_no_guess(p):
         return
     if j.get("ajenos"):
         p.append(f"without a listing, «ajenos» is not empty: {j.get('ajenos')}")
-    if j.get("sin_nombrar"):
-        p.append(f"without a listing, the close carries «sin_nombrar»: {j.get('sin_nombrar')}")
+    # changed by P88 (the short close), with Juanjo Jiménez-Alfaro's yes of 2026-12-05 (#2026-12-05-9): without a listing,
+    # «sin_nombrar» carries only what this session returned, never what the copy's dates say changed
+    if j.get("sin_nombrar") != ["taller/nota.md"]:
+        p.append(f"without a listing, «sin_nombrar» is not only what this session returned (taller/nota.md): {j.get('sin_nombrar')}")
 
 
 # ---- the skill ----

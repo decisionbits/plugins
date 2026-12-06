@@ -84,10 +84,9 @@ kit(r, **{"Diseño": "ventas/cuentas/entregables/no-esta.md",
           "Prototipos": "personas/nomina/proto.html · ventas/cuentas/entregables/proto.html", "Acepta": None})
 c, o = open_(r)
 a = kit_warnings(o)
-ok(any("Diseño (ventas/cuentas/entregables/no-esta.md), Prototipos (ventas/cuentas/entregables/proto.html) apuntan a un archivo que no existe" in x for x in a),
-   "the files that do not exist, together in one line")
+# 2.1.0 (P87): the opening does not check whether the kit's files exist; the development skill does
+ok(not any("no existe" in x or "no se pudo comprobar" in x for x in a), "the opening does not check whether the kit's files exist (P87)")
 ok(any("Acepta no tiene su línea en la sección" in x for x in a), "a missing line")
-ok(any("no se pudo comprobar" in x and "personas/nomina/proto.html" in x for x in a), "someone else's restricted area is not opened nor taken as missing")
 ok(not any("personas/nomina/proto.html" in x and "no existe" in x for x in a), "and it does not come out as not existing")
 
 print("What the section says and is not understood")
@@ -98,8 +97,7 @@ c, o = open_(r)
 a = kit_warnings(o)
 ok(not any("Repositorios" in x and "vacía" in x for x in a), "a GitHub link in Repositorios is understood")
 ok(any("en la sección" in x and "ana en el correo" in x for x in a), "a badly written person is reported")
-ok(any("Diseño (ventas/cuentas/taller/no-esta.md) apunta a un archivo que no existe" in x for x in a),
-   "the project's own taller is checked")
+ok(not any("no-esta.md" in x for x in a), "the project's own taller is not checked at opening (P87)")
 ok(not any("Acepta" in x for x in a), "the well written people do not come out")
 r = root()
 kit(r, **{"Repositorios": "acme/app, acme/web"})
@@ -118,7 +116,7 @@ c, o = open_(r, account="beto@ejemplo.test")
 ok(re.search(r"=== ACCOUNT IN THE PROJECT\nbeto@ejemplo.test: (?!collaborates in this project)", o) is not None,
    "Beto, who is only in «Audita», does not become a collaborator in the project")
 
-print("The repositories are connected on opening (1.29.1, P23)")
+print("The repositories are not connected on opening (2.1.0, P87; before, 1.29.1, P23)")
 
 
 def repos_step(o):
@@ -132,8 +130,8 @@ ok(c == 0 and not repos_step(o), "without the section, the RESPONSE asks to conn
 kit(r, **{"Repositorios": "https://github.com/acme/app.git · acme/web"})
 c, o = open_(r)
 p_ = repos_step(o)
-ok(c == 0 and len(p_) == 1 and "(acme/app · acme/web)" in p_[0], "one step, with each repository as organization/repository, also the one pasted as a link")
-ok(p_ and "remotely" in p_[0] and "one line" in p_[0] and "reason" in p_[0], "says development is remote and how to report the one that could not be connected")
+# 2.1.0 (P87): the opening connects no repository; the development skill connects them when the work touches code
+ok(c == 0 and not p_, "with repositories, the RESPONSE asks to connect nothing either (P87)")
 r = root()
 kit(r, **{"Repositorios": "por crear"})
 ok(not repos_step(open_(r)[1]), "with «Repositorios: por crear», nothing to connect")

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """P65 · What only reads connects to read (scenarios approved: Juanjo Jiménez-Alfaro, 2026-12-01, in the coordinating
-session of plugin-memoria, after the follow-up was stopped twice by the permission check).
+session of plugin-memoria, after the follow-up was stopped twice by the permission check; scenarios 1 and 2 changed
+by P87 with his yes of 2026-12-05: the development skill says it when it connects the repository).
 
 - Whoever builds connects to read when the request only reads. Dado an opening for the account in «Construye», Cuando
   the request is a follow-up, a status question or a consultation, Entonces the step that connects the repository says
@@ -21,7 +22,7 @@ import json, pathlib, sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from P47_titles import abrir, respuesta, sale_con_0, pasos, flow  # noqa: E402
+from P47_titles import flow  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 PORTAL, REPOSITORY = "ventas/portal", "muestra/portal"
@@ -33,25 +34,7 @@ WHO = ("- Ana Pérez · ana@muestra.mx\n- Luis Gómez · sin cuenta\n",
 BASE = [(GUIA,) + WHO,
         (PROYECTO_MD, "Acepta: Ana Pérez (ana@muestra.mx)\n", "Acepta: Marta Ruiz (marta@muestra.mx)\n"),
         (PROYECTO_MD, "Audita: Ana Pérez (ana@muestra.mx)\n", "Audita: Pablo Díaz (pablo@muestra.mx)\n")]
-READ = "only to read"
-ONLY_READS = ("follow-up", "status")         # what only reads, named in the step
 WRITE = ("with write access", "build")       # write is for building
-COULD_NOT = "could not be read"              # what the refusal leaves said
-NOT_CURRENT = "current state"                # the folder is not given as the current state
-
-
-def repo_step(problems):
-    rc, output = abrir([PORTAL], ANA, BASE)
-    if not sale_con_0(rc, output, f"with {ANA}", problems):
-        return None
-    text = respuesta(output, f"with {ANA}", problems)
-    if text is None:
-        return None
-    found = [p for p in pasos(text) if REPOSITORY in p]
-    if not found:
-        problems.append(f"with {ANA}, no step of the RESPONSE names «{REPOSITORY}»")
-        return None
-    return found[0]
 
 
 def says(text, phrases, what, problems):
@@ -61,17 +44,16 @@ def says(text, phrases, what, problems):
 
 
 def scenarios(inf):
-    problems = []
-    step = repo_step(problems)
-    if step is not None:
-        says(step, (READ,) + ONLY_READS + WRITE, "the step that connects the repository", problems)
-    inf.escenario("Whoever builds connects to read when the request only reads", problems)
-
-    problems = []
-    step = repo_step(problems)
-    if step is not None:
-        says(step, (COULD_NOT, NOT_CURRENT), "the step that connects the repository", problems)
-    inf.escenario("A refusal leaves the follow-up honest", problems)
+    # Scenarios 1 and 2 changed by P87 (2.1.0) with Juanjo Jiménez-Alfaro's yes of 2026-12-05
+    # (decisionbits-product/plugin#2026-12-05-5): the opening connects no repository; reading and the refusal's honesty
+    # are said in the development skill's section on the repositories, checked here with the opening naming none.
+    from repositories_moved import moved_problems, root_with
+    files = root_with(BASE)
+    inf.escenario("Whoever builds connects to read when the request only reads",
+                  moved_problems(["a status question or a look at the code, only to read", WRITE[0]], files, PORTAL, ANA, [REPOSITORY]))
+    inf.escenario("A refusal leaves the follow-up honest",
+                  moved_problems(["what could not be read", "do not give what the folder says as the pieces' current state"],
+                                 files, PORTAL, ANA, [REPOSITORY]))
 
     problems = []
     skill = (REPO_ROOT / "plugins/decisionbits-local/skills/development/SKILL.md").read_text(encoding="utf-8")

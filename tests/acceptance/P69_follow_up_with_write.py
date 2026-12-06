@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """P69 · The follow-up connects with write (scenarios approved: Juanjo Jiménez-Alfaro, 2026-12-02, decision
-decisionbits-product/plugin#2026-12-02-3, which changes P65).
+decisionbits-product/plugin#2026-12-02-3, which changes P65; 1, 3 and 4 changed by P87 with his yes of 2026-12-05:
+the development skill says them when it connects the repository).
 
 1. (esencial) At the opening of a development project, whoever builds and asks for a follow-up or an audit gets the
    instruction to connect the repository with write and to say in one line that it only reads; a status question or a
@@ -27,11 +28,11 @@ as in P47 and P65. How each scenario is read is in RESUMEN.md.
 Usage, from the repository root: python3 -I tests/acceptance/P69_follow_up_with_write.py (0 passes, 1 fails,
 2 not set up).
 """
-import atexit, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import atexit, json, os, pathlib, shutil, subprocess, sys, tempfile
 
 sys.dont_write_bytecode = True   # leaves no __pycache__ in the folder
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from P47_titles import abrir, respuesta, sale_con_0, pasos, flow  # noqa: E402  (the test's helpers, not the piece)
+from P47_titles import flow  # noqa: E402  (the test's helpers, not the piece)
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 DEVELOPMENT = REPO / "plugins" / "decisionbits-local" / "skills" / "development"
@@ -50,12 +51,7 @@ WHO = ("- Ana Pérez · ana@muestra.mx\n- Luis Gómez · sin cuenta\n",
 BASE = [(GUIDE,) + WHO,
         (PROJECT_MD, "Acepta: Ana Pérez (ana@muestra.mx)\n", "Acepta: Marta Ruiz (marta@muestra.mx)\n"),
         (PROJECT_MD, "Audita: Ana Pérez (ana@muestra.mx)\n", "Audita: Pablo Díaz (pablo@muestra.mx)\n")]
-WRITE = ("follow-up", "audit", "with write access", "only reads")   # the follow-up and the audit, with write
-READ = "only to read"
-ONLY_READ = ("status question", "look at the code")                          # what stays on read
 COULD_NOT, NOT_CURRENT = "could not be read", "current state"                    # what the no leaves said (from P65)
-NOTHING_AT_OPENING = "Do not connect any repository when opening"               # whoever does not build connects nothing at opening
-CHANGES_NOTHING = "change nothing"                                           # and what they connect they do not change
 
 # ---------- the follow-up: the fake gh that refuses as a session with the repository on read does ----------
 REFUSAL = "gh: GitHub access to this repository is not enabled for this session (HTTP 403)"
@@ -165,20 +161,6 @@ def short(text, n=500):
 
 
 # ---------- the opening ----------
-def repo_step(problems, account=ANA):
-    """The step of the opening's RESPONSE (Ana builds) that names muestra/portal, opened with that account, or None
-    with the reason."""
-    rc, output = abrir([PORTAL], account, BASE)
-    if not sale_con_0(rc, output, f"with {account}", problems):
-        return None
-    text = respuesta(output, f"with {account}", problems)
-    if text is None:
-        return None
-    hits = [p for p in pasos(text) if REPOSITORY in p]
-    if not hits:
-        problems.append(f"with {account}, no step of the RESPONSE names «{REPOSITORY}»")
-        return None
-    return hits[0]
 
 
 def says(text, phrases, what, problems):
@@ -187,24 +169,17 @@ def says(text, phrases, what, problems):
             problems.append(f"{what} does not say «{f}»: {short(text)}")
 
 
-def clauses(text):
-    """The sentences and clauses of the text: cut at «;», at a period followed by a space or the end, and at each line
-    break. Colons and commas do not cut."""
-    return [c.strip() for c in re.split(r";|\.(?=\s|$)|\n", text) if c.strip()]
-
-
 def scenarios(inf):
+    # Scenarios 1, 3 and 4 changed by P87 (2.1.0) with Juanjo Jiménez-Alfaro's yes of 2026-12-05
+    # (decisionbits-product/plugin#2026-12-05-5): the opening connects no repository; who connects with write for a
+    # follow-up or an audit, and what stays on read, is said in the development skill's section on the repositories,
+    # checked here with the opening naming none.
+    from repositories_moved import moved_problems, root_with
+    files = root_with(BASE)
+
     # 1 · (esencial) The follow-up and the audit, with write; what only asks, on read
-    problems = []
-    step = repo_step(problems)
-    if step is not None:
-        says(step, WRITE, "the step that connects the repository", problems)
-        says(step, (READ,) + ONLY_READ, "the step that connects the repository", problems)
-        to_read = [c for c in clauses(step) if READ in c.lower()]
-        with_follow_up = [c for c in to_read if "follow-up" in c.lower()]
-        if with_follow_up:
-            problems.append(f"the step that connects the repository still puts the follow-up among what it connects "
-                             f"«{READ}»: {short(with_follow_up[0], 300)}")
+    problems = moved_problems(["the follow-up and the audit connect with write", "only read",
+                               "a status question or a look at the code, only to read"], files, PORTAL, ANA, [REPOSITORY])
     # Added (beyond the scenarios): the text of the development skill says the same
     skill = SKILL.read_text(encoding="utf-8") if SKILL.is_file() else ""
     paragraph = next((l for l in skill.splitlines() if "follow_up.py" in l and "On request only" in l), "")
@@ -271,25 +246,20 @@ def scenarios(inf):
     inf.escenario("A refused API saves nothing and asks to connect with write", problems)
 
     # 3 · With the no, what it could not read, and the folder not as the current state (from P65)
-    problems = []
-    step = repo_step(problems)
-    if step is not None:
-        says(step, (COULD_NOT, NOT_CURRENT), "the step that connects the repository", problems)
-    inf.escenario("A refusal and a no leave the answer honest", problems)
+    inf.escenario("A refusal and a no leave the answer honest",
+                  moved_problems(["say that building waits, or what could not be read",
+                                  "do not give what the folder says as the pieces' current state"],
+                                 files, PORTAL, ANA, [REPOSITORY]))
 
-    # 4 · Whoever accepts or audits and does not build: nothing at opening; the follow-up and the audit, with write, changing
-    #     nothing; the rest, on read. Whoever has no role does not get the write
+    # 4 · Whoever accepts or audits and does not build: nothing at opening; the follow-up and the audit, with write,
+    #     changing nothing; the rest, on read. Whoever has no role only reads
     problems = []
-    for account, role in ((MARTA, "accepts"), (PABLO, "audits")):
-        step = repo_step(problems, account)
-        if step is not None:
-            says(step, (NOTHING_AT_OPENING,) + WRITE + (CHANGES_NOTHING, READ),
-                 f"with {account} ({role}), the step that names the repository", problems)
-    step = repo_step(problems, LUIS)
-    if step is not None and "with write access" in step.lower():
-        problems.append(f"with {LUIS} (no role), the step that names the repository says «with write access»: "
-                         f"{short(step)}")
-    inf.escenario("Whoever accepts or audits connects with write for a follow-up or an audit", problems)
+    for account in (MARTA, PABLO, LUIS):
+        problems += [f"with {account}: {x}" for x in moved_problems(
+            ["by whoever builds, accepts or audits", "they change nothing", "Any other account connects only to read"],
+            files, PORTAL, account, [REPOSITORY])]
+    inf.escenario("Whoever accepts or audits connects with write for a follow-up or an audit",
+                  sorted(set(problems), key=problems.index))
 
 
 flow.principal("P69", scenarios)
