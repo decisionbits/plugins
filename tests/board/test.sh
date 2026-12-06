@@ -111,8 +111,6 @@ python3 "$HERE/../session/test_close.py"
 python3 "$HERE/test_texts.py"
 # «Por persona» (1.23): sessions of the same day, «Escribió:» and «Publicó:», a collaborator in an area
 python3 "$HERE/test_people.py"
-# the «Actualizar desarrollo» button while its run goes (2.2.1): it spins, locks and frees itself after 20 minutes
-if command -v node >/dev/null; then python3 "$HERE/test_dev_button.py"; fi
 # the scripts compile with an old Python, the one each person's computer may have (1.23.1)
 python3 "$HERE/../test_compile.py"
 # the start hook: valid JSON, version, whole block, and that release.sh stops if the block breaks

@@ -57,9 +57,10 @@ def main(argv):
         os.makedirs(work, exist_ok=True)
         # what is left from another run or another board goes: the whole base (meta/estado is downloaded again in 1a), the
         # output, the queue, the closes and the copy of the root's files (if given with --copia)
+        # «desarrollo» and its state, left by the «Actualizar desarrollo» of 2.2.0 and 2.2.1 (gone in 2.2.2)
         for sub in ("base", "salida", "cola", "cierres", "copia-tablero", "desarrollo"):
             shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
-        try:   # 2.2.0: the state of the mirror «Actualizar desarrollo» used (board-task, ACTUALIZAR DESARROLLO)
+        try:
             os.remove(os.path.join(work, "desarrollo.estado.json"))
         except OSError:
             pass

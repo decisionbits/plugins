@@ -72,12 +72,7 @@ code{font:13px var(--mono);background:var(--code);padding:1px 4px;border-radius:
 .sync-ico.done{color:var(--accent)}
 .sync-ico.busy svg,.sync-ico.done svg{animation:gira 1s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
-.chip.dev-b{display:inline-flex;align-items:center;gap:6px}
-.chip.dev-b svg{width:14px;height:14px}
-.chip.dev-b.busy{cursor:progress;color:var(--accent)}
-.chip.dev-b.busy svg{animation:gira 1s linear infinite}
-.chip.dev-b:disabled:not(.busy){opacity:.55;cursor:default}
-@media (prefers-reduced-motion:reduce){.sync-ico.busy svg,.sync-ico.done svg,.chip.dev-b.busy svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.sync-ico.busy svg,.sync-ico.done svg{animation:none}}
 /* el estado de cada proyecto en el lateral (F14B, punto 4): una forma por estado, para que no dependa del color; la palabra,
    en su tooltip */
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;background:var(--line);position:relative}
@@ -679,50 +674,25 @@ function kitIncompleto(p, dv, hoy){
   return out;
 }
 const avisoKit = (p, dv, hoy) => { const falta = kitIncompleto(p, dv, hoy); return falta.length ? `<section class="kit-inc" data-kit-incompleto="${falta.length}" role="note"><div class="sh"><h3>Kit incompleto</h3><small>${falta.length} ${falta.length === 1 ? "hueco" : "huecos"}</small></div><ul class="plain">${falta.map(x => `<li><b>${esc(x.falta)}</b>. ${TX.pideloA} <code class="pedir">${esc(x.frase)}</code></li>`).join("")}</ul></section>` : ""; };
-// 2.2.0 (P81): el botón «Actualizar desarrollo» lanza la tarea del tablero con el proyecto; quien no puede lanzarla (otra
-// cuenta, sin el conector, o la tarea lo rechazó) ve «Copiar la frase» y una línea con el porqué. x = {proyecto, falta, error}
-// 2.2.1: y x.estado, mientras corre, como el botón de sincronizar: «lanzando» y «corriendo» (este proyecto: gira y no se
-// pulsa), «ocupado» (corre otra puesta al día: no se pulsa, para no lanzar dos a la vez) y «vencida» (20 minutos sin que
-// el tablero se renueve: se puede pulsar otra vez, y la línea dice dónde mirar). Devuelve también ocupado y gira
+// 2.2.2 (P81, decisionbits-product/plugin#2026-12-06-2): una tarea sin nadie presente no lee GitHub, así que el botón no
+// lanza nada: da a cualquiera la frase para pedir el seguimiento en una conversación de Claude, y recuerda sincronizar
+// el tablero cuando termine. x = {proyecto}
 function botonDesarrollo(x){
-  x = x || {};
-  const frase = `haz el seguimiento de ${x.proyecto || ""}`, porque = String(x.error || x.falta || "").replace(/\s*\n+\s*/g, " ").trim();
-  if(porque) return {etiqueta: "Copiar la frase", frase, linea: porque, ocupado: false, gira: false};
-  if(x.estado === "lanzando") return {etiqueta: "Lanzando…", frase, linea: "", ocupado: true, gira: true};
-  if(x.estado === "corriendo") return {etiqueta: "Actualizando desarrollo…", frase, linea: "Tarda unos minutos.", ocupado: true, gira: true};
-  if(x.estado === "ocupado") return {etiqueta: "Actualizar desarrollo", frase, linea: "Espera: el tablero se está poniendo al día.", ocupado: true, gira: false};
-  if(x.estado === "vencida") return {etiqueta: "Actualizar desarrollo", frase, linea: "No terminó en 20 minutos. Si te llegó un aviso al teléfono, dice por qué; puedes volver a pulsar.", ocupado: false, gira: false};
-  return {etiqueta: "Actualizar desarrollo", frase, linea: "", ocupado: false, gira: false};
-}
-// 2.2.1: cómo avanza la corrida de desarrollo r = {proyecto, fase, en, desde, hayNuevo}, puro (lo prueba
-// tests/board/test_dev_button.py): se apaga cuando el tablero se renueva después de lanzarla (otro «sincronizado» u otra
-// página publicada); «corriendo» pasa a «vencida» a los 20 minutos; «vencida» se apaga también al renovarse
-const devActivo = r => !!(r && (r.fase === "lanzando" || r.fase === "corriendo"));
-function pasoDev(r, ahora){
-  if(!r || r.fase === "lanzando") return r || null;
-  if((ahora.sincronizado && ahora.sincronizado !== r.desde) || (ahora.hayNuevo && !r.hayNuevo)) return null;
-  if(r.fase === "corriendo" && ahora.ahora - r.en > 20 * 60000) return {...r, fase: "vencida"};
-  return r;
-}
-function estadoDevDe(r, proyecto, syncState){
-  if(devActivo(r) && r.proyecto === proyecto) return r.fase;
-  if(devActivo(r) || syncState) return "ocupado";
-  return r && r.fase === "vencida" && r.proyecto === proyecto ? "vencida" : "";
+  const frase = `haz el seguimiento de ${(x && x.proyecto) || ""}`;
+  return {etiqueta: "Copiar la frase", frase, linea: "Pégala en una conversación de Claude con la carpeta conectada; cuando termine, sincroniza el tablero (o pídeselo a quien lo montó)."};
 }
 const ICO_SYNC = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16.5 8.5A6.5 6.5 0 0 0 5 6.2M3.5 11.5A6.5 6.5 0 0 0 15 13.8"/><path d="M16.5 3.5v5h-5M3.5 16.5v-5h5"/></svg>`;
 const proyectoDe = p => `${p.area}/${p.slug || String(p.id).split("--")[1]}`;
-function botonDesarrolloHtml(p, ver){
-  const pr = proyectoDe(p), b = botonDesarrollo({proyecto: pr, ...((ver && ver.boton) || {falta: "solo quien montó el tablero lanza su tarea"})});
-  if(b.etiqueta !== "Copiar la frase") return `<button type="button" class="chip dev-b${b.gira ? " busy" : ""}" data-accion="actualizar-desarrollo" data-proyecto="${esc(pr)}"${b.ocupado ? ` disabled aria-busy="${b.gira}"` : ""}>${b.gira ? ICO_SYNC : ""}${esc(b.etiqueta)}</button>${b.linea ? `<span class="w boton-linea" data-boton-linea role="status">${esc(b.linea)}</span>` : ""}`;
-  return `<button type="button" class="chip" data-copia="${esc(b.frase)}" data-copy-msg="Copiado. Pégalo en una conversación de Claude con la carpeta conectada.">Copiar la frase</button><span class="w boton-linea" data-boton-linea>${esc(b.linea)}</span>`;
+function botonDesarrolloHtml(p){
+  const b = botonDesarrollo({proyecto: proyectoDe(p)});
+  return `<button type="button" class="chip" data-copia="${esc(b.frase)}" data-copy-msg="Copiado.">${esc(b.etiqueta)}</button><code class="pedir">${esc(b.frase)}</code><span class="w boton-linea" data-boton-linea>${esc(b.linea)}</span>`;
 }
 function seccionDesarrollo(p, dv, ver, hoy){
   ver = ver || {};
   if(!dv) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">Cargando…</p></section>`;
   if(dv.falta) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">No se pudo traer el detalle de este proyecto: sincroniza el tablero.</p></section>`;
-  // arriba de todo (2.2.0): lo que el último «Actualizar desarrollo» no pudo leer (P81) y lo que le falta al kit (P91)
-  let arriba = dv.aviso ? `<p class="aviso-pl" data-aviso-desarrollo>${esc(dv.aviso)}</p>` : "";
-  arriba += avisoKit(p, dv, hoy);
+  // arriba de todo (2.2.0, P91): lo que le falta al kit
+  const arriba = avisoKit(p, dv, hoy);
   const d = dv.diseno || {}, f = dv.fuentes || {}, seg = (f.seguimiento || {}).fecha || "", fd = f.diseno || {}, fa = f.arquitectura || null;
   const lista = xs => `<ul class="plain">${xs.map(x => `<li>${inline(x)}</li>`).join("")}</ul>`;
   // «Qué es»: el objetivo; el diseño baja a «Diseño técnico», con lo que sale de él (2.0.1, Juanjo, 2026-12-05)
@@ -780,7 +750,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
   const fases = pl.fases || [], vivas = fases.filter(x => x.estado !== "cerrada"), cerradas = fases.filter(x => x.estado === "cerrada");
-  h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p, ver)}</div></div>`;
+  h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p)}</div></div>`;
   const sueltas = (dv.avisos || []).map(a => String(a.texto || "").match(/^(\S+) es de la fase «[^»]*», que no está en «Fases»/)).filter(Boolean).map(m => m[1]);
   h += sueltas.map(z => `<p class="aviso-pl" data-suelta="${esc(z)}">${esc(TX.suelta(z))}</p>`).join("");
   h += vivas.map(x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
@@ -1056,7 +1026,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.2.1"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.2.2"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}
@@ -1112,7 +1082,7 @@ const syncFalta = () => !MCP ? "falta el conector de tareas programadas (Claude 
 async function sincronizar(){
   if(!META) return;
   const falta = syncFalta(); if(falta){ flash("Para sincronizar desde aquí " + falta + "."); return; }
-  avanzaDev(); if(SYNC_STATE || devActivo(DEV_RUN)) return;
+  if(SYNC_STATE) return;
   SYNC_STATE = "corriendo"; SYNC_DESDE = META.sincronizado || null; render();
   try{
     await MCP.callTool("Claude Code Remote", "fire_trigger", {trigger_id: META.tarea});
@@ -1120,36 +1090,6 @@ async function sincronizar(){
   }catch(e){
     const code = e && e.code; SYNC_STATE = null;
     flash(code === "server_not_connected" ? "Falta el conector de tareas programadas en tu cuenta de Claude." : code === "not_in_manifest" ? "No diste permiso a esta página para lanzar la sincronización." : code === "needs_reauth" ? "Reconecta el conector de tareas en Claude → Conectores." : "No se pudo lanzar la sincronización: " + ((e && e.message) || ""));
-  }
-  render();
-}
-// 2.2.0 (P81): «Actualizar desarrollo» lanza la misma tarea con el proyecto en el mensaje; la tarea hace el seguimiento de
-// ese proyecto, lo guarda y regenera. Si no se puede lanzar, la pestaña dice por qué y ofrece copiar la frase
-const DEV_ERROR = {};
-// 2.2.1: la puesta al día de desarrollo que lanzó esta página (pasoDev, en el bloque de las páginas). Avanza en cada
-// render, en cualquier página, para que el botón de sincronizar no quede bloqueado fuera de la del proyecto
-let DEV_RUN = null;
-const avanzaDev = () => { DEV_RUN = pasoDev(DEV_RUN, {sincronizado: (META && META.sincronizado) || null, hayNuevo: HAY_NUEVO, ahora: Date.now()}); };
-const estadoDev = proyecto => estadoDevDe(DEV_RUN, proyecto, SYNC_STATE);
-// 2.2.0 (revisión): la línea junto a «Copiar la frase» dice qué hacer con esa frase, no «sincroniza el tablero», que no hace el seguimiento
-const devFalta = () => !OWNER ? "solo quien montó el tablero lanza su tarea; pega la frase en una conversación de Claude con la carpeta conectada"
-  : !MCP ? "falta el conector de tareas programadas (Claude Code Remote) en tu cuenta de Claude; mientras tanto, pega la frase en una conversación con la carpeta conectada"
-  : !(META && META.tarea) ? "este tablero todavía no tiene su tarea; pega la frase en una conversación de Claude con la carpeta conectada" : "";
-async function actualizarDesarrollo(proyecto){
-  if(!META || !proyecto) return;
-  const falta = devFalta(); if(falta){ DEV_ERROR[proyecto] = falta; render(); return; }
-  avanzaDev(); if(SYNC_STATE || devActivo(DEV_RUN)) return;
-  const desde = META.sincronizado || null, hayNuevo = HAY_NUEVO;
-  DEV_RUN = {proyecto, fase: "lanzando", en: Date.now(), desde, hayNuevo}; render();
-  try{
-    await MCP.callTool("Claude Code Remote", "fire_trigger", {trigger_id: META.tarea, text: `Actualizar desarrollo de ${proyecto}`});
-    delete DEV_ERROR[proyecto]; SYNC_STATE = "lanzada"; SYNC_DESDE = META.sincronizado || null; SYNC_LANZADA_EN = Date.now();
-    DEV_RUN = {proyecto, fase: "corriendo", en: Date.now(), desde, hayNuevo}; setTimeout(render, 20 * 60000 + 1000);
-    flash(`Lanzado: la tarea del tablero hace el seguimiento de ${proyecto} y regenera. Tarda unos minutos.`);
-  }catch(e){
-    const code = e && e.code; DEV_RUN = null;
-    DEV_ERROR[proyecto] = code === "server_not_connected" ? "falta el conector de tareas programadas en tu cuenta de Claude" : code === "not_in_manifest" ? "no diste permiso a esta página para lanzar la tarea del tablero" : code === "needs_reauth" ? "reconecta el conector de tareas programadas en tu cuenta de Claude" : "la tarea del tablero no se pudo lanzar" + (e && e.message ? ` (${e.message})` : "");
-    flash(botonDesarrollo({proyecto, error: DEV_ERROR[proyecto]}).linea);
   }
   render();
 }
@@ -1163,13 +1103,13 @@ function syncBtn(){
   // F14B (punto 1): lo que dice el tooltip y si sale el punto, de estadoSync, que corre solo
   const es = estadoSync({cierres: nCierres, marcas: marcadas, desfase, sincronizado: META.sincronizado || META.snapshot, ahora: nowISO(), falta});
   const pend = !falta && !HAY_NUEVO && es.pend;
-  const t = falta ? es.tip : devActivo(DEV_RUN) && !SYNC_STATE ? "Lanzando «Actualizar desarrollo»…" : SYNC_STATE === "corriendo" ? "Lanzando la sincronización…" : SYNC_STATE === "lanzada" ? "Sincronizando: tarda unos minutos."
+  const t = falta ? es.tip : SYNC_STATE === "corriendo" ? "Lanzando la sincronización…" : SYNC_STATE === "lanzada" ? "Sincronizando: tarda unos minutos."
     : HAY_NUEVO ? "Hay una versión más nueva del tablero: vuelve a cargar la página." : es.tip;
   // el icono de la 1.32.5: las flechas giran mientras se lanza y corre; al lado, la edad del tablero; el punto, si hace falta
   const ico = ICO_SYNC;
   const cls = (falta ? " off" : "") + (SYNC_STATE === "corriendo" ? " busy" : "") + (SYNC_STATE === "lanzada" ? " done" : "") + (!SYNC_STATE && pend ? " pend" + (es.rojo ? " rojo" : "") : "");
   const edad = edadTablero(META.sincronizado || META.snapshot, today());
-  return `<span class="sync-g"><button type="button" class="sync-ico${cls}" data-sync data-pend="${pend ? 1 : 0}" aria-label="Sincronizar ahora${pend ? ": hace falta" : ""}" ${falta || SYNC_STATE || devActivo(DEV_RUN) ? "disabled" : ""} ${tip(t)}>${ico}</button>${edad && !SYNC_STATE ? `<span class="sync-cuando" aria-hidden="true">${esc(edad)}</span>` : ""}</span>`;
+  return `<span class="sync-g"><button type="button" class="sync-ico${cls}" data-sync data-pend="${pend ? 1 : 0}" aria-label="Sincronizar ahora${pend ? ": hace falta" : ""}" ${falta || SYNC_STATE ? "disabled" : ""} ${tip(t)}>${ico}</button>${edad && !SYNC_STATE ? `<span class="sync-cuando" aria-hidden="true">${esc(edad)}</span>` : ""}</span>`;
 }
 
 // ---- pintar ----
@@ -1185,7 +1125,6 @@ function render(){
   catch(err){ console.error(err); $("#main").innerHTML = `<p class="vacio">No se pudo mostrar esta página (${esc((err && err.message) || err)}). Vuelve a cargar la página; si sigue, dile a Claude «sincroniza el tablero».</p>`; }
 }
 function _render(){
-  avanzaDev();
   const d = D(), v = destino(location.hash.slice(1), d);
   const org = (META && META.organizacion) || "Tablero";
   const sb = syncBtn();
@@ -1196,7 +1135,7 @@ function _render(){
   document.querySelectorAll("#idx [data-go]").forEach(b => { const es = !yaActual && b.dataset.go.replace(/-t-desarrollo$/, "") === cur; if(es) yaActual = true; b.setAttribute("aria-current", es ? "page" : "false"); });
   const q = $("#q"); if(q && document.activeElement !== q && FILTRO){ /* conserva lo escrito */ }
   if(!META){ $("#main").innerHTML = SIN_DATOS ? sinDatosTxt() : `<p class="vacio">Cargando…</p>`; $("#foot").innerHTML = ""; return; }
-  $("#main").innerHTML = v.nivel === "carpeta" ? paginaCarpeta(d) : v.nivel === "proyecto" ? paginaProyecto(d, v.id, {...VER, tab: v.tab, boton: (pp => ({falta: devFalta(), error: pp ? DEV_ERROR[proyectoDe(pp)] || "" : "", estado: pp ? estadoDev(proyectoDe(pp)) : ""}))(proyDe(d, v.id))}) : v.nivel === "area" ? paginaArea(d, v.id, VER) : paginaInicio(d, VER);
+  $("#main").innerHTML = v.nivel === "carpeta" ? paginaCarpeta(d) : v.nivel === "proyecto" ? paginaProyecto(d, v.id, {...VER, tab: v.tab}) : v.nivel === "area" ? paginaArea(d, v.id, VER) : paginaInicio(d, VER);
   if(IR_VENCIDAS){ IR_VENCIDAS = false; requestAnimationFrame(irAVencidas); }
   if(FECHA_ABIERTA){ const [pid, i] = FECHA_ABIERTA.split("|"); const r = document.querySelector(`[data-marca="fecha"][data-k="${CSS.escape(FECHA_ABIERTA)}"]`); if(r){ r.closest(".acts").insertAdjacentHTML("afterend", formFecha(FECHA_ABIERTA)); const inp = $("#fecha-in"); if(inp) inp.focus(); } else FECHA_ABIERTA = ""; void pid; void i; }
   if(v.nivel === "proyecto" && byId[v.id] && byId[v.id].desarrollo) traerTextos(v.id);
@@ -1265,7 +1204,6 @@ document.addEventListener("click", e => {
   // las vencidas están en la pestaña «Proyecto»: desde «Desarrollo» se va allí y luego a ellas (revisión de la 2.0.1)
   if(b.dataset.irVencidas !== undefined){ if(!irAVencidas() && b.dataset.irVencidas){ PESTANA = "proyecto"; IR_VENCIDAS = true; location.hash = "p-" + b.dataset.irVencidas; } return; }
   if(b.dataset.sync !== undefined){ sincronizar(); return; }
-  if(b.dataset.accion === "actualizar-desarrollo"){ actualizarDesarrollo(b.dataset.proyecto); return; }
   if(b.dataset.arch !== undefined){ VER_ARCH = !VER_ARCH; try{ localStorage.setItem("ver-archivadas", VER_ARCH ? "1" : "0"); }catch(err){} render(); return; }
 });
 document.addEventListener("input", e => { if(e.target.id !== "q") return; FILTRO = e.target.value; const pos = e.target.selectionStart; clearTimeout(render.t); render.t = setTimeout(() => { render(); const q = $("#q"); if(q){ q.focus(); try{ q.setSelectionRange(pos, pos); }catch(x){} } }, 150); });

@@ -33,7 +33,7 @@ sizes; and meta/enfoque-candidatos.json, which does not go to the base: the upda
 """
 import sys, os, re, json, datetime, pathlib, hashlib, unicodedata
 
-ESTE_PLUGIN = "2.2.1"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.2.2"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 # --- quién escribe: «Quién es quién» y la tabla de áreas de guia.md, y la línea «Colabora:» de un proyecto ---
 # Since step 0 of the hosted version it lives in one place, the context_core package, and since P58 only once, as
@@ -1164,9 +1164,6 @@ def read_development(r):
 
 
 DEV_PATHS, _DEV_TEXTS = set(), {}
-# 2.2.0 (P81): --aviso-desarrollo "<area/project>=<text>", once per project, from the board task
-DEV_NOTICES = {k.strip().strip("/"): v.strip() for k, _, v in (sys.argv[i + 1].partition("=")
-               for i, a in enumerate(sys.argv[:-1]) if a == "--aviso-desarrollo") if v.strip()}
 
 
 # ---------- 1.30.0: the plan by state (P26) ----------
@@ -1595,12 +1592,10 @@ for a in guide_areas:
                 pdoc["escribe"] = BOARD_ACCOUNT in (_ra | _ca) or bool(pdoc.get("colabora_aqui"))
                 if pdoc.get("nombre_cuenta"):
                     ACCOUNT_NAME.setdefault(BOARD_ACCOUNT, pdoc["nombre_cuenta"])
-            # 2.2.0 (P81, review): the notice of «Actualizar desarrollo» belongs to this run, also for a project taken
-            # from the base; the one an earlier run left goes away
+            # 2.2.2 (P81): the board's task no longer runs the follow-up, so a notice a 2.2.0 or 2.2.1 run left in the
+            # base goes away
             if isinstance(pdoc.get("_desarrollo"), dict):
                 pdoc["_desarrollo"].pop("aviso", None)
-                if DEV_NOTICES.get(rel(pc)):
-                    pdoc["_desarrollo"]["aviso"] = DEV_NOTICES[rel(pc)]
             docs["proyectos"][pid] = pdoc
             continue
         tp = read(pc / "proyecto.md")
@@ -1670,10 +1665,6 @@ for a in guide_areas:
             _cfg = next((r_ for r_ in (sec_.paths.get(REPOSITORY_CONFIG, ""), sec_.paths.get(PLATFORM, ""))
                          if r_ and _board_may_open(r_) and _deliverable_present(r_)), "")
             pdoc["_desarrollo"]["fuentes"]["configuracion"] = {"ruta": _cfg} if _cfg else None
-            # 2.2.0 (P81): what the follow-up of «Actualizar desarrollo» could not read, which the board task passes with
-            # --aviso-desarrollo "<area/project>=<text>", at the top of the tab
-            if DEV_NOTICES.get(rel(pc)):
-                pdoc["_desarrollo"]["aviso"] = DEV_NOTICES[rel(pc)]
             plan_by_state(pdoc["_desarrollo"], read_development(sec_.paths.get(PLAN, "")))
             # 2.0.0 (F14B, Juanjo's comment of 2026-12-04): the design, the plan and the architecture stay in «Documentos», but
             # their rows link to the Desarrollo tab; the board knows them by their file in this project's entregables/
