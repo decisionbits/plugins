@@ -2,6 +2,8 @@
 # The sessions download the board's scripts from the tag v<version> (skill board,
 # «The plugin's files on the computer»); without it they fall back to main, which stops matching
 # as soon as main moves on. If the tag already exists, it does nothing.
+# It also uploads the version's three files to the release «uso», which the usage counter downloads
+# (2.0.0, P78): only those missing, never replacing one, because replacing a file resets its count.
 name: Tag the version
 on:
   push:
@@ -28,3 +30,21 @@ jobs:
           git tag "v$VERSION" "$GITHUB_SHA"
           git push origin "v$VERSION"
           echo "Created v$VERSION at $GITHUB_SHA"
+      - name: Upload the usage files that are missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # every version from 2.0.0 on, the one just tagged included: a version whose files were never uploaded
+          # catches up at the next merge
+          VERSIONS="$(git ls-remote --tags origin 'refs/tags/v*' | sed -n 's#.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | awk -F. '$1 >= 2')"
+          [ -n "$VERSIONS" ] || { echo "No version tag from 2.0.0 on"; exit 1; }
+          HAVE="$(gh release view uso --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          python3 scripts/usage_assets.py "$RUNNER_TEMP/uso" $VERSIONS --solo-version
+          for f in "$RUNNER_TEMP"/uso/*; do
+            name="$(basename "$f")"
+            if printf '%s\n' "$HAVE" | grep -qxF "$name"; then
+              continue
+            fi
+            gh release upload uso "$f" --repo "$GITHUB_REPOSITORY"
+            echo "Uploaded $name"
+          done
