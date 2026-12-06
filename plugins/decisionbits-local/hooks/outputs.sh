@@ -12,8 +12,9 @@
 #     The first time in a conversation it looks at the last ten minutes. MCP tools (device_bash in a cloud session
 #     linked to the computer) do not go through here: the opening remains, which lists what is loose.
 #
-# It never blocks with an error: it refuses with permissionDecision «deny», which Claude reads as a reason and not as a failure, and warns
-# with additionalContext. Without a memory root, on any doubt or failure, it lets things pass silently. No python or jq:
+# It refuses by exiting with 2 and its reason on stderr, which blocks the tool and shows Claude the reason; it never answers
+# with a permission decision, so it can only block, never approve a call (2.0.2: Claude's directory reads any
+# permissionDecision as able to approve). It warns with additionalContext. Without a memory root, on any doubt or failure, it lets things pass silently. No python or jq:
 # grep, sed and awk, like the other hooks. Without a console (Google Drive on Windows) there is no root under $HOME/mnt and it does
 # nothing: the opening remains, which there looks at the folder with device_list_dir for every account (session skill).
 set -u
@@ -23,15 +24,16 @@ EVENT="$(printf '%s' "$INPUT" | sed -n 's/.*"hook_event_name"[[:space:]]*:[[:spa
 MARK='[memoria-salidas]'
 WHERE="Save it in its project, in entregables/ or taller/ as a draft, and what is confidential (a contract, a proposal with a price, a resume, data of a client or of people) in restringido/; if it is not clear which project it belongs to, ask, and if it belongs to no project and the person wants it for themselves, ask them where they want it. What is temporary goes in the console's \$HOME, outside mnt/."
 
-json() { # json <event> <text>: in PreToolUse, the refusal with its reason; in PostToolUse, context for Claude
+json() { # json <event> <text>: context for Claude after a tool
   local j
   j="$(printf '%s' "$2" | tr -d '\000-\010\013-\037')"   # no control characters except tab and newline
   j=${j//\\/\\\\}; j=${j//\"/\\\"}; j=${j//$'\n'/\\n}; j=${j//$'\t'/ }
-  if [ "$1" = PreToolUse ]; then
-    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$j"
-  else
-    printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$1" "$j"
-  fi
+  printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$1" "$j"
+}
+
+refuse() { # refuse <text>: blocks the tool call with exit 2; Claude reads stderr as the reason
+  printf '%s\n' "$1" >&2
+  exit 2
 }
 
 field() { # the first text value of a key of the input JSON
@@ -78,7 +80,7 @@ PreToolUse)
     case "$P" in "$HOME/mnt/outputs/"*) find_outputs; linked && IN_OUTPUTS=1 ;; esac
   fi
   [ -n "$IN_OUTPUTS" ] || exit 0
-  json PreToolUse "$MARK Nothing is written in «Claude outputs»: it is not part of the memory, nobody finds it and, in a shared folder, the whole team reads it. $WHERE"
+  refuse "$MARK Nothing is written in «Claude outputs»: it is not part of the memory, nobody finds it and, in a shared folder, the whole team reads it. $WHERE"
   ;;
 PostToolUse)
   find_outputs

@@ -3,7 +3,7 @@
 
 - The development section's order: 1 «Qué es», 2 «Cómo funciona y reglas», and the group «Base del desarrollo» with
   3 «Alcance», 4 «Prototipos», shown even when empty, with «Sin prototipos todavía», 5 «Diseño técnico», shown always,
-  6 «Plan». «Alcance» falls back to the project's scope with its note when the design has none, and says so when neither
+  6 «Plan». «Alcance» falls back to the project's scope, without a note, when the design has none, and says so when neither
   has it. «Diseño técnico» has the design's line with «Abrir», the architecture's line, «generada del diseño», with
   «Abrir», and the drawings; what is missing it says, with the sentence to ask Claude for it. No link to the plan file.
 
@@ -17,6 +17,8 @@ be set up).
 
 Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: before, the order was «Qué es» (with the design's
 line), «Alcance», «Cómo funciona», «Reglas», «Prototipos», «Dibujos del diseño técnico» (only with drawings) and «Plan».
+Changed in 2.0.2 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: «Alcance» from the project no longer carries the note
+«del proyecto; el diseño no tiene Alcance», and the test checks it is gone.
 """
 import pathlib, sys
 
@@ -43,7 +45,7 @@ DRAWINGS_BY_HAND = [
 DESIGN_TEXT = ("## Objetivo\nQue los clientes hagan sus pedidos en línea.\n\n## Alcance\n- Pedir en línea\n- Pagar en línea\n\n"
                "No entra: **la facturación**.\n")
 PROJECT_SCOPE_IN, PROJECT_SCOPE_OUT = "Pedidos de mayoreo en línea.", "La facturación del mes."
-PROJECT_NOTE = "del proyecto; el diseño no tiene Alcance"
+PROJECT_NOTE = "el diseño no tiene Alcance"   # 2.0.2: the note is gone; the page must not carry it
 
 
 def dv_full():
@@ -157,7 +159,7 @@ def scenarios(inf):
             if path in h:
                 problems.append(f"the page carries the plan's path «{path}»")
                 break
-    # «Alcance» falls back to the project's scope, with its note
+    # «Alcance» falls back to the project's scope, without a note (2.0.2)
     dv = dv_full()
     dv["diseno"]["alcance"], dv["diseno"]["no_entra"], dv["diseno"]["faltan"] = [], "", ["Alcance"]
     h = page(dv, problems, alcance=f"Entra: {PROJECT_SCOPE_IN}\nNo entra: {PROJECT_SCOPE_OUT}")
@@ -166,9 +168,11 @@ def scenarios(inf):
         if len(al) != 1 or al[0][0].get("data-alcance") != "proyecto":
             problems.append(f"with a design without «Alcance», data-alcance is {[a.get('data-alcance') for a, _ in al]}, not one «proyecto»")
         else:
-            for t in (PROJECT_NOTE, PROJECT_SCOPE_IN, PROJECT_SCOPE_OUT):
+            for t in (PROJECT_SCOPE_IN, PROJECT_SCOPE_OUT):
                 if t not in al[0][1]:
                     problems.append(f"«Alcance» from the project does not bring «{t}»: «{al[0][1][:160]}»")
+            if PROJECT_NOTE in al[0][1]:
+                problems.append(f"«Alcance» from the project still carries the note «{PROJECT_NOTE}»")
     # «Alcance» when neither the design nor the project has it
     dv = dv_full()
     dv["diseno"]["alcance"], dv["diseno"]["no_entra"] = [], ""
