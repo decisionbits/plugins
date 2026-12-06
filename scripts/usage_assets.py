@@ -2,12 +2,13 @@
 """The files of the release `uso`, which the usage counter downloads (2.0.0, P78; decisionbits-product/plugin#2026-12-03-4).
 
 Writes into a folder, one byte each, the 512 root buckets `r-000.txt` … `r-511.txt` and, for each version given, its
-three `v-<version>-<nube|escritorio|desconocida>.txt`, for whoever administers the repository to upload to the release
-(a session cannot create releases). The release is public, marked as pre-release, with tag `uso`, and is never a version.
+three `v-<version>-<nube|escritorio|desconocida>.txt`. The release is public, marked as pre-release, with tag `uso`, and is
+never a version. Since 2.2.1 the action `tag.yml` uploads each version's three files when it reaches main, only those
+missing and never replacing one (replacing a file resets its count); by hand, only to set the release up again:
 
-    python3 scripts/usage_assets.py <folder> 2.0.0 [2.0.1 ...]      # everything, the first time
-    python3 scripts/usage_assets.py <folder> 2.0.1 --solo-version   # only a new version's three files, when it is raised
-    gh release upload uso <folder>/* --repo decisionbits/plugins --clobber
+    python3 scripts/usage_assets.py <folder> 2.0.0 [2.0.1 ...]      # everything
+    python3 scripts/usage_assets.py <folder> 2.0.1 --solo-version   # only those versions' three files (what tag.yml runs)
+    gh release upload uso <folder>/* --repo decisionbits/plugins    # never --clobber: it would reset the counts
 """
 import pathlib, re, sys
 

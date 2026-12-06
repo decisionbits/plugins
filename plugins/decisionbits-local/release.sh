@@ -133,9 +133,9 @@ echo "Version $VERSION published in the repo. What this script does not do:"
 echo "  1. Commit and take it to main (pull request). The tag v$VERSION is created by the GitHub action"
 echo "     .github/workflows/tag.yml on reaching main; it is where the sessions download the board's scripts from."
 echo "     Check it afterwards with:  git ls-remote --tags origin v$VERSION"
-# the usage counter (2.0.0, P78): each version needs its three files in the «uso» release, or it is not counted
-echo "  1b. Upload to the «uso» release the three files of this version's counter (otherwise its openings are not counted):"
-echo "     python3 scripts/usage_assets.py /tmp/uso-$VERSION $VERSION --solo-version && gh release upload uso /tmp/uso-$VERSION/* --repo decisionbits/plugins --clobber"
+# the usage counter (2.0.0, P78): tag.yml also uploads the version's three files to the «uso» release (2.2.1)
+echo "     The same action uploads this version's three usage files to the «uso» release; check them with:"
+echo "     gh api repos/decisionbits/plugins/releases/tags/uso --jq '.assets[].name' | grep -F \"v-$VERSION-\""
 echo "  2. Copy metodo.md to each root: it is copied by itself at the next session or sync of any account with the new plugin."
 echo "     Check it with:  head -1 plugins/decisionbits-local/metodo.md <root>/metodo.md"
 [ -n "$BOARD_CHANGED" ] && echo "  2b. The board changed: each board republishes its page at its next update (with the button, with «sincroniza el tablero» or with the daily task); otherwise, «actualiza el tablero»."
