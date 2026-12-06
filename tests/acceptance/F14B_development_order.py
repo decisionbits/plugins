@@ -190,6 +190,11 @@ def scenarios(inf):
     if h is not None:
         missing_says(problems, h, "with the architecture and without drawings", "dibujos", "Faltan los diagramas", ASK)
     dv = dv_full()
+    dv["dibujos"] = [x for x in dv["dibujos"] if x["nombre"] == "Modelo de datos"]
+    h = page(dv, problems)
+    if h is not None:
+        missing_says(problems, h, "with only the data model", "dibujos", "Falta el diagrama «Arquitectura»", ASK)
+    dv = dv_full()
     dv["diseno"], dv["fuentes"]["diseno"], dv["fuentes"]["arquitectura"], dv["dibujos"] = None, None, None, []
     h = page(dv, problems)
     if h is not None:

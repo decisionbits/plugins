@@ -277,7 +277,8 @@ const TX = {
   base: "Base del desarrollo", baseSub: "Contra esto se construye, se sigue y se revisa.", sinAlcance: "Ni el diseño ni el proyecto dicen su alcance todavía.",
   dtecSinDiseno: "El diseño técnico se genera del diseño: primero, el diseño.",
   dtecSinArq: "Sin arquitectura todavía. Se genera del diseño y es la base del plan y de las revisiones.",
-  dtecSinDibujos: "Faltan los diagramas de la arquitectura: salen al generarla de nuevo.", pideloA: "Pídeselo a Claude:",
+  dtecSinDibujos: "Faltan los diagramas de la arquitectura: salen al generarla de nuevo.",
+  dtecSinDiagrama: n => `Falta el diagrama «${n}»: sale al generar de nuevo la arquitectura.`, pideloA: "Pídeselo a Claude:",
   piezasHechas: (h, t) => `${h} de ${t} piezas hechas`,
   haceFalta: "Hace falta sincronizar", carpeta: "Mantenimiento y actividad", tabProyecto: "Proyecto", tabDesarrollo: "Desarrollo", alDia: "Al día", sinNada: "nada"
 };
@@ -356,6 +357,7 @@ const enlaceP = p => `<button type="button" data-go="p-${esc(p.id)}">${esc(p.nom
 // listas cortas (arreglos de la lectura de F13): lo que sigue y los documentos y proyectos de 7 en 7, lo decidido de 5 en 5;
 // el resto tras un botón «Ver …» que pone ver[que] y pinta la lista entera
 const A_LA_VISTA_LISTA = 7, A_LA_VISTA_DEC = 5, A_LA_VISTA_PASOS = 3;
+const DIAGRAMAS = ["Modelo de datos", "Arquitectura"];   // los dos que escribe drawings.py (2.0.1)
 const botonVer = (que, txt) => `<button type="button" class="more" data-ver="${que}">${txt}</button>`;
 // la primera frase de un texto y lo que sigue, para «Ver más»
 function partirFrase(t){
@@ -698,9 +700,11 @@ function seccionDesarrollo(p, dv, ver){
   if(dib.length) h += `<p class="sub-h de">${TX.dibujosDe}</p><div class="dibs de">${dib.map(x => x.html || x.pagina
     ? `<button type="button" class="dib" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog"><b>${esc(x.nombre)}</b><span>${TX.abrir}</span></button>`
     : `<div class="doc"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("")}</div>`;
-  const falta = !dv.diseno && !fd.ruta ? "diseno" : !fa && !dib.length ? "arquitectura" : !dib.length ? "dibujos" : "";
+  // un diagrama de los dos que falta también se dice, por su nombre
+  const sinDiag = dib.length ? DIAGRAMAS.filter(n => !dib.some(x => x.nombre === n)) : [];
+  const falta = !dv.diseno && !fd.ruta ? "diseno" : !fa && !dib.length ? "arquitectura" : !dib.length || sinDiag.length ? "dibujos" : "";
   if(falta === "diseno") h += `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`;
-  else if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
+  else if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
   h += `</section>`;
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
