@@ -312,7 +312,8 @@ def split_view(txt, title):
     head = txt[:i_st].replace("<title>Tablero</title>", f"<title>{html.escape(title)}</title>", 1)
     body = txt[f_st + len("</style>"):i_sc]
     # no <!DOCTYPE>, as view.html always had: with it the page would switch to standards mode and heights and lines would change
-    cover = (head + f'<link rel="stylesheet" href="vista-{ver}.css">\n' + body.strip("\n") + "\n\n"
+    # 2.2.0: the gallery's and the link preview's picture, the Decisionbits logo (Juanjo, 2026-12-06); within the first 8 KB
+    cover = (head + f'<link rel="artifact-thumbnail" href="{THUMBNAIL}">\n<link rel="stylesheet" href="vista-{ver}.css">\n' + body.strip("\n") + "\n\n"
              + f'<script src="vista-{ver}.js"></script>\n')
     # the fonts go apart, in fuentes-<version>/, like the css and the js: the css asks for them there (fixes of the F13 reading)
     css = txt[i_st + len("<style>\n"):f_st].replace('url("fonts/', f'url("fuentes-{ver}/')
@@ -321,6 +322,7 @@ def split_view(txt, title):
 
 
 FONTS = pathlib.Path(__file__).resolve().parent / "fonts"
+THUMBNAIL = "miniatura.png"   # beside this script; published with the page (--vista), and the cover page names it
 
 
 def fonts(ver, dest):
@@ -511,6 +513,10 @@ def publish(work, args):
         names = list(parts) if view else ["index.html"]
         if view:
             files[0:0] = fonts(ver, pub)
+            thumb = pathlib.Path(__file__).resolve().parent / THUMBNAIL
+            if thumb.is_file():
+                shutil.copyfile(thumb, pub / THUMBNAIL)
+                files.insert(0, {"as": THUMBNAIL, "path": str((pub / THUMBNAIL).resolve())})
         for n in reversed(names):
             (pub / n).write_text(parts[n], encoding="utf-8")
             files.insert(0, {"as": n, "path": str((pub / n).resolve())})

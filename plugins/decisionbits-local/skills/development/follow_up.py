@@ -161,7 +161,8 @@ def writes_in(root, project, account):
     account = (account or "").strip().lower()
     guide = read(root / "guia.md") or ""
     reg = registro_personas(guide)
-    area = project.split("/", 1)[0]
+    key = lambda t: unicodedata.normalize("NFC", t).casefold()   # as parse.py compares names: an accented area may come in NFD
+    area = key(project.split("/", 1)[0])
     m = re.search(r"^##\s+Áreas\s*$(.*?)(?=^##\s|\Z)", guide, re.M | re.S)
     head, owners = None, set()
     for l in (m.group(1) if m else "").split("\n"):
@@ -171,7 +172,7 @@ def writes_in(root, project, account):
         if head is None:
             head = c
             continue
-        if c[0].strip("`").rstrip("/") == area:
+        if key(c[0].strip("`").rstrip("/")) == area:
             a_, co_, _ = fila_cuentas(head, c, reg)
             owners = set(a_) | set(co_)
             break

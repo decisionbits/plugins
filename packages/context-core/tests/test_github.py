@@ -112,7 +112,7 @@ class GitHubTest(unittest.TestCase):
             github.get("repos/o/cortado")
         self.assertIn("no se pudo conectar con GitHub", e.exception.message)
         old = os.environ["DECISIONBITS_GITHUB_API"]
-        for bad in ("file:///etc", "http://ejemplo.test", "ftp://ejemplo.test"):
+        for bad in ("file:///etc", "http://ejemplo.test", "ftp://ejemplo.test", "http://127.0.0.1:@ejemplo.test"):
             os.environ["DECISIONBITS_GITHUB_API"] = bad
             try:
                 with self.assertRaises(github.GitHubError) as e:

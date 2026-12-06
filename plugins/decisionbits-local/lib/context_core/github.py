@@ -36,13 +36,14 @@ class GitHubError(Exception):
         return f"HTTP {self.http}: {self.message}" if self.http else self.message
 
 
-_LOCAL = ("http://127.0.0.1:", "http://localhost:", "http://[::1]:")
+_LOCAL = {"127.0.0.1", "localhost", "::1"}
 
 
 def _base() -> str:
     """The API's address: GitHub's, or the override, only over HTTPS or to this machine (never a file or another scheme)."""
     b = (os.environ.get("DECISIONBITS_GITHUB_API") or API).rstrip("/")
-    if not b.startswith("https://") and not b.startswith(_LOCAL):
+    u = urllib.parse.urlsplit(b)
+    if not (u.scheme == "https" and u.hostname) and not (u.scheme == "http" and u.hostname in _LOCAL):
         raise GitHubError(None, "DECISIONBITS_GITHUB_API tiene que empezar por https:// (o http:// a esta máquina)")
     return b
 

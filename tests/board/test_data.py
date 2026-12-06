@@ -70,10 +70,13 @@ try:
     # the design system's fonts go with the page, in fuentes-<version>/ (fixes from F13's reading)
     FONTS = [f"fuentes-{VER}/{f.name}" for f in sorted((BOARD / "fonts").glob("*.woff2"))] + [f"fuentes-{VER}/OFL.txt"]
     ok(len(FONTS) == 7, f"the skill brings the board's six fonts and their OFL notice ({FONTS})")
-    ok(names == ["index.html", f"vista-{VER}.css", f"vista-{VER}.js"] + FONTS + ["datos/estado.json", "datos/tablero.json"] + [f"datos/proyectos/{a}.json" for a in pro_areas] + [f"datos/detalle/{a}.json" for a in det_areas],
+    # 2.2.0: the gallery's picture, the Decisionbits logo, goes with the page, and the cover page names it in its first 8 KB
+    ok(names == ["index.html", f"vista-{VER}.css", f"vista-{VER}.js", "miniatura.png"] + FONTS + ["datos/estado.json", "datos/tablero.json"] + [f"datos/proyectos/{a}.json" for a in pro_areas] + [f"datos/detalle/{a}.json" for a in det_areas],
        f"the first time come out the page, the three files, their fonts, the projects (1.24.4) and the detail (1.24.2) of each area ({names})")
     ok(read(t1 / "publicar" / "datos" / "estado.json").get("detalle_areas") == det_areas, "estado.json says which areas have their detail file")
     page = (t1 / "publicar" / "index.html").read_text(encoding="utf-8")
+    ok('<link rel="artifact-thumbnail" href="miniatura.png">' in page[:8192] and (t1 / "publicar" / "miniatura.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n",
+       "the cover page names its thumbnail in its first 8 KB, and the PNG is published beside it")
     st = read(t1 / "publicar" / "datos" / "estado.json")
     ok(f"<title>Tablero {st.get('organizacion')}</title>" in page, "the page carries its organization's title, taken from meta/estado")
     ok(len(page.encode()) < 4000 and f'<script src="vista-{VER}.js"></script>' in page and "<style>" not in page and "const VERSION_TABLERO" not in page,

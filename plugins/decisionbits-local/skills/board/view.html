@@ -230,9 +230,10 @@ body.con-modal{overflow:hidden}
 .dib-f{border:0;width:100%;height:100%;display:block;background:#fff}
 .md h3,.md h4,.md h5{font-family:var(--display);font-weight:700;margin:18px 0 6px} .md h3:first-child{margin-top:0} .md p{margin:6px 0} .md pre{background:var(--code);padding:8px;border-radius:4px;overflow:auto}
 @media (max-width:760px){.modal{padding:0} .modal-c,.modal-c.ancho{width:100%;max-height:100vh;border-radius:0} .modal-c.alto{height:100vh}}
-/* 2.0.1: en el teléfono, el índice es un menú plegado, como en la 1.32.5: barra fija arriba con ☰, organización y sincronizar; el índice entra desde la izquierda con un velo detrás */
+/* 2.0.1: en el teléfono, el índice es un menú plegado, como en la 1.32.5: barra fija arriba con ☰, organización y sincronizar; el índice entra desde la izquierda con un velo detrás. 2.2.0: también en el iPad (o cualquier pantalla de hasta 1100 px) en vertical (Juanjo, 2026-12-06) */
 .mob-bar,.idx-veil{display:none}
-@media (max-width:760px){
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){
+  .app{grid-template-columns:1fr} .app>*{min-width:0}
   .mob-bar{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;z-index:30;height:calc(52px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 12px 0;background:var(--card);border-bottom:1px solid var(--line);transition:transform .2s ease}
   .mob-tog{all:unset;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:10px;color:var(--ink);cursor:pointer;flex:none;font:400 22px/1 var(--body)}
   .mob-tog:hover{background:var(--accent-soft)}
@@ -249,7 +250,7 @@ body.con-modal{overflow:hidden}
   .pane{padding-top:calc(52px + env(safe-area-inset-top,0px))}
   body.bar-oculta:not(.idx-open) .mob-bar{transform:translateY(-100%)}
 }
-@media (max-width:760px) and (prefers-reduced-motion:reduce){.mob-bar,.idx,body.idx-open .idx{transition:none}}
+@media (prefers-reduced-motion:reduce){.mob-bar,.idx,body.idx-open .idx{transition:none}}
 </style>
 
 <div class="mob-bar"><button type="button" id="mob-tog" class="mob-tog" aria-expanded="false" aria-controls="idx" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><span id="mob-org" class="mob-org"></span><span id="mob-sync" class="mob-sync"></span></div>
@@ -1247,7 +1248,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && document.bo
 window.addEventListener("hashchange", () => menuIdx(false));
 // la barra se esconde al bajar y vuelve en cuanto se sube; siempre visible arriba, con el menú abierto o con el foco en ella
 (function(){
-  const angosta = window.matchMedia ? matchMedia("(max-width:760px)") : {matches: false};
+  const angosta = window.matchMedia ? matchMedia("(max-width:760px), (max-width:1100px) and (orientation:portrait)") : {matches: false};   // el mismo corte que el menú plegado
   let y0 = window.scrollY || 0, pendiente = 0;
   const fijar = oculta => document.body.classList.toggle("bar-oculta", !!oculta);
   window.addEventListener("scroll", () => { if(pendiente || !angosta.matches) return; pendiente = requestAnimationFrame(() => { pendiente = 0;

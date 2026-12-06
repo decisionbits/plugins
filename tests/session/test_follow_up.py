@@ -8,7 +8,8 @@ merged outside the plan; only the newest entry kept; nothing saved when a reposi
 
 Use: python3 tests/session/test_follow_up.py
 """
-import json, os, pathlib, shutil, subprocess, sys, tempfile, urllib.parse
+import json
+import unicodedata, os, pathlib, shutil, subprocess, sys, tempfile, urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
 SCRIPT = HERE.parent.parent / "plugins" / "decisionbits-local" / "skills" / "development" / "follow_up.py"
@@ -281,7 +282,12 @@ for who in ("beto@muestra.test", "carla@muestra.test"):
     r2 = root()
     (r2 / "guia.md").write_text((r / "guia.md").read_text(encoding="utf-8"), encoding="utf-8")
     c, o, e = run(r2, github(PULLS, merged_by=WHO), "--save", "--cuenta", who)
-    ok(c in (0, 3) and c != 4, f"{who} writes in the area (exit {c}): {e[-200:]}")
+    ok(c == 0 and (r2 / "ventas/portal/entregables/seguimiento.md").is_file(), f"{who} writes in the area and saves (exit {c}): {e[-200:]}")
+r3 = root()
+(r3 / "guia.md").write_text((r / "guia.md").read_text(encoding="utf-8").replace("| ventas/ |", "| ventas/ |".replace("ventas", unicodedata.normalize("NFD", "ventás"))), encoding="utf-8")
+import follow_up as _fu  # noqa: E402
+ok(_fu.writes_in(r3, unicodedata.normalize("NFC", "ventás") + "/portal", "BETO@muestra.test"),
+   "an accented area in NFD and an account in capitals still match (2.2.0 review)")
 
 print(f"\n{'All good' if not failures else str(failures) + ' failures'}")
 sys.exit(1 if failures else 0)
