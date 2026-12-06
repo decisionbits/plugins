@@ -249,7 +249,8 @@ def seed_scripts(plugin, home):
 # ---------- fake GitHub (1.27) ----------
 def fake_github(e, cwd):
     """With `github: sin-acceso`, a fake `gh` (fake_gh.py) first in the PATH of the conversation and of device_bash,
-    that answers 404 to everything: the development skill does not see the repository, without network. Without the key, nothing changes."""
+    that answers 404 to everything, and a local server that does the same for the scripts, which since 2.2.0 read GitHub
+over HTTPS: the development skill does not see the repository, without network. Without the key, nothing changes."""
     g = (e.get("github") or "").strip()
     if not g:
         return {}
@@ -260,7 +261,26 @@ def fake_github(e, cwd):
     gh = d / "gh"
     gh.write_text(f"#!/bin/sh\nexec {sys.executable} {HERE / 'fake_gh.py'} \"$@\"\n", encoding="utf-8")
     gh.chmod(0o755)
-    return {"PATH": f"{d}:{os.environ.get('PATH', '')}", "GH_TOKEN": "falso"}
+    # since 2.2.0 (P81) the scripts read GitHub over HTTPS and never run `gh`: a local server answers 404 to them too
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class NotFound(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = b'{"message": "Not Found"}'
+            self.send_response(404)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), NotFound)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return {"PATH": f"{d}:{os.environ.get('PATH', '')}", "GH_TOKEN": "falso",
+            "DECISIONBITS_GITHUB_API": f"http://127.0.0.1:{server.server_address[1]}", "NO_PROXY": "127.0.0.1,localhost"}
 
 
 # ---------- the conversation ----------

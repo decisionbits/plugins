@@ -230,17 +230,18 @@ body.con-modal{overflow:hidden}
 .dib-f{border:0;width:100%;height:100%;display:block;background:#fff}
 .md h3,.md h4,.md h5{font-family:var(--display);font-weight:700;margin:18px 0 6px} .md h3:first-child{margin-top:0} .md p{margin:6px 0} .md pre{background:var(--code);padding:8px;border-radius:4px;overflow:auto}
 @media (max-width:760px){.modal{padding:0} .modal-c,.modal-c.ancho{width:100%;max-height:100vh;border-radius:0} .modal-c.alto{height:100vh}}
-/* 2.0.1: en el teléfono, el índice es un menú plegado, como en la 1.32.5: barra fija arriba con ☰, organización y sincronizar; el índice entra desde la izquierda con un velo detrás */
+/* 2.0.1: en el teléfono, el índice es un menú plegado, como en la 1.32.5: barra fija arriba con ☰, organización y sincronizar; el índice entra desde la izquierda con un velo detrás. 2.2.0: también en el iPad (o cualquier pantalla de hasta 1100 px) en vertical (Juanjo, 2026-12-06) */
 .mob-bar,.idx-veil{display:none}
-@media (max-width:760px){
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){
+  .app{grid-template-columns:1fr} .app>*{min-width:0}
   .mob-bar{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;z-index:30;height:calc(52px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 12px 0;background:var(--card);border-bottom:1px solid var(--line);transition:transform .2s ease}
   .mob-tog{all:unset;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:10px;color:var(--ink);cursor:pointer;flex:none;font:400 22px/1 var(--body)}
   .mob-tog:hover{background:var(--accent-soft)}
   .mob-tog:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .mob-org{font:700 17px/1.1 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
-  .mob-sync{flex:none;display:inline-flex}
+  .mob-org{font:700 17px/1.1 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto;max-width:calc(100vw - 230px)}
+  .mob-sync{flex:none;display:inline-flex;margin-right:auto}   /* 2.2.0: junto al nombre, como en la 1.26; a la derecha lo tapa el botón flotante de Claude */
   .mob-sync .sync-ico{width:40px;height:40px}
-  .idx{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);height:100%;z-index:40;border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.2);padding-top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility 0s .2s}
+  .idx{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);height:100%;z-index:40;border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.2);padding-top:calc(64px + env(safe-area-inset-top,0px));padding-bottom:calc(120px + env(safe-area-inset-bottom,0px));height:100dvh;overscroll-behavior:contain;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility 0s .2s}
   .idx h1{display:none}
   body.idx-open .idx{transform:none;visibility:visible;transition:transform .2s}
   body.idx-open .idx-veil{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.35)}
@@ -249,7 +250,7 @@ body.con-modal{overflow:hidden}
   .pane{padding-top:calc(52px + env(safe-area-inset-top,0px))}
   body.bar-oculta:not(.idx-open) .mob-bar{transform:translateY(-100%)}
 }
-@media (max-width:760px) and (prefers-reduced-motion:reduce){.mob-bar,.idx,body.idx-open .idx{transition:none}}
+@media (prefers-reduced-motion:reduce){.mob-bar,.idx,body.idx-open .idx{transition:none}}
 </style>
 
 <div class="mob-bar"><button type="button" id="mob-tog" class="mob-tog" aria-expanded="false" aria-controls="idx" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><span id="mob-org" class="mob-org"></span><span id="mob-sync" class="mob-sync"></span></div>
@@ -579,7 +580,10 @@ function paginaProyecto(D, id, ver){
   if(p.desarrollo){
     const dev = ver.tab === "desarrollo", pid = esc(p.id);
     h += `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${!dev}" data-go="p-${pid}">${TX.tabProyecto}</button><button type="button" role="tab" aria-selected="${dev}" data-go="p-${pid}-t-desarrollo">${TX.tabDesarrollo}</button></div>`;
-    if(dev) return h + seccionDesarrollo(p, (D.desarrollo || {})[p.id], ver);
+    if(dev) return h + seccionDesarrollo(p, (D.desarrollo || {})[p.id], ver, D.hoy);
+    // 2.2.0 (P91): en «Proyecto», cuántos huecos tiene el kit, con la misma cuenta que el aviso de «Desarrollo», que abre
+    const nKit = kitIncompleto(p, (D.desarrollo || {})[p.id], D.hoy).length;
+    if(nKit) h += `<p class="kit-l"><button type="button" class="more" data-kit data-go="p-${pid}-t-desarrollo">Kit incompleto: ${nKit}</button></p>`;
   }
   const e = estatus(p.en_corto);
   if(!e.tit && !e.puntos.length) e.tit = p.estado_resumen || primeraFrase(p.estado_actual) || "";   // sin «En corto», el primer párrafo de su estado
@@ -648,14 +652,52 @@ function alcanceDeProyecto(txt){
   const intro = ls.filter(l => !/^([-*]|\d+[.)])\s+/.test(l)).join(" ");
   return {intro: items.length ? intro : "", entra: items.length ? items : (intro ? [intro] : []), no_entra: m ? m[2].trim().replace(/\n+/g, " ") : ""};
 }
-function seccionDesarrollo(p, dv, ver){
+// 2.2.0 (P91): lo que le falta al kit de desarrollo, una sola cuenta para el aviso de la pestaña «Desarrollo» y la línea de
+// «Proyecto»: el diseño, los prototipos, la arquitectura y sus dos dibujos, el plan, la configuración, un seguimiento de
+// más de 7 días o ninguno, y una arquitectura más vieja que su diseño. Nada más; no sale en «Te toca» ni en Inicio.
+// Sin arquitectura, sus dibujos y su fecha no se cuentan aparte: vienen con ella
+const KIT_DIAS = 7;
+function kitIncompleto(p, dv, hoy){
+  if(!dv || dv.falta) return [];
+  const f = dv.fuentes || {}, n = (p && (p.nombre || p.id)) || "", out = [], pon = (falta, frase) => out.push({falta, frase});
+  const fd = f.diseno || {}, fa = f.arquitectura || null, dib = dv.dibujos || [], arq = `genera la arquitectura de ${n}`;
+  if(!fd.ruta) pon("Falta el diseño", `prepara el diseño de ${n}`);
+  if(!(dv.prototipos || []).length) pon("Faltan los prototipos", `haz los prototipos de ${n}`);
+  if(!fa) pon("Falta la arquitectura", arq);
+  else DIAGRAMAS.forEach(d => { if(!dib.some(x => x.nombre === d)) pon(`Falta el dibujo «${d}»`, arq); });
+  if(!f.plan) pon("Falta el plan", `haz el plan de ${n}`);
+  if(!f.configuracion) pon("Falta la configuración", `prepara la configuración de ${n}`);
+  const seg = (f.seguimiento || {}).fecha || "", dias = seg && hoy ? diasEntre(seg, hoy) : null;
+  if(!seg) pon("Sin seguimiento todavía", `haz el seguimiento de ${n}`);
+  else if(dias > KIT_DIAS) pon(`El último seguimiento tiene ${dias} días`, `haz el seguimiento de ${n}`);
+  if(fa && fa.actualizado && fd.actualizado && String(fa.actualizado) < String(fd.actualizado)) pon("La arquitectura es más vieja que el diseño", arq);
+  return out;
+}
+const avisoKit = (p, dv, hoy) => { const falta = kitIncompleto(p, dv, hoy); return falta.length ? `<section class="kit-inc" data-kit-incompleto="${falta.length}" role="note"><div class="sh"><h3>Kit incompleto</h3><small>${falta.length} ${falta.length === 1 ? "hueco" : "huecos"}</small></div><ul class="plain">${falta.map(x => `<li><b>${esc(x.falta)}</b>. ${TX.pideloA} <code class="pedir">${esc(x.frase)}</code></li>`).join("")}</ul></section>` : ""; };
+// 2.2.0 (P81): el botón «Actualizar desarrollo» lanza la tarea del tablero con el proyecto; quien no puede lanzarla (otra
+// cuenta, sin el conector, o la tarea lo rechazó) ve «Copiar la frase» y una línea con el porqué. x = {proyecto, falta, error}
+function botonDesarrollo(x){
+  x = x || {};
+  const frase = `haz el seguimiento de ${x.proyecto || ""}`, porque = String(x.error || x.falta || "").replace(/\s*\n+\s*/g, " ").trim();
+  return porque ? {etiqueta: "Copiar la frase", frase, linea: porque} : {etiqueta: "Actualizar desarrollo", frase, linea: ""};
+}
+const proyectoDe = p => `${p.area}/${p.slug || String(p.id).split("--")[1]}`;
+function botonDesarrolloHtml(p, ver){
+  const b = botonDesarrollo({proyecto: proyectoDe(p), ...((ver && ver.boton) || {falta: "solo quien montó el tablero lanza su tarea"})});
+  if(b.etiqueta === "Actualizar desarrollo") return `<button type="button" class="chip" data-accion="actualizar-desarrollo" data-proyecto="${esc(proyectoDe(p))}">Actualizar desarrollo</button>`;
+  return `<button type="button" class="chip" data-copia="${esc(b.frase)}" data-copy-msg="Copiado. Pégalo en una conversación de Claude con la carpeta conectada.">Copiar la frase</button><span class="w boton-linea" data-boton-linea>${esc(b.linea)}</span>`;
+}
+function seccionDesarrollo(p, dv, ver, hoy){
   ver = ver || {};
   if(!dv) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">Cargando…</p></section>`;
   if(dv.falta) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">No se pudo traer el detalle de este proyecto: sincroniza el tablero.</p></section>`;
+  // arriba de todo (2.2.0): lo que el último «Actualizar desarrollo» no pudo leer (P81) y lo que le falta al kit (P91)
+  let arriba = dv.aviso ? `<p class="aviso-pl" data-aviso-desarrollo>${esc(dv.aviso)}</p>` : "";
+  arriba += avisoKit(p, dv, hoy);
   const d = dv.diseno || {}, f = dv.fuentes || {}, seg = (f.seguimiento || {}).fecha || "", fd = f.diseno || {}, fa = f.arquitectura || null;
   const lista = xs => `<ul class="plain">${xs.map(x => `<li>${inline(x)}</li>`).join("")}</ul>`;
   // «Qué es»: el objetivo; el diseño baja a «Diseño técnico», con lo que sale de él (2.0.1, Juanjo, 2026-12-05)
-  let h = `<section><div class="sh"><h3>Qué es</h3></div>`;
+  let h = arriba + `<section><div class="sh"><h3>Qué es</h3></div>`;
   h += dv.diseno ? `<p class="lead">${inline(d.objetivo || p.objetivo || "")}</p>` : `<p class="vacio">Sin diseño que leer todavía.</p>`;
   h += `</section>`;
   // «Cómo funciona y reglas», una caja bajo «Qué es» (2.0.1): los primeros pasos a la vista; las reglas y lo abierto, con «Ver todo»
@@ -709,7 +751,7 @@ function seccionDesarrollo(p, dv, ver){
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
   const fases = pl.fases || [], vivas = fases.filter(x => x.estado !== "cerrada"), cerradas = fases.filter(x => x.estado === "cerrada");
-  h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small></div>`;
+  h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p, ver)}</div></div>`;
   const sueltas = (dv.avisos || []).map(a => String(a.texto || "").match(/^(\S+) es de la fase «[^»]*», que no está en «Fases»/)).filter(Boolean).map(m => m[1]);
   h += sueltas.map(z => `<p class="aviso-pl" data-suelta="${esc(z)}">${esc(TX.suelta(z))}</p>`).join("");
   h += vivas.map(x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
@@ -985,7 +1027,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.1.0"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.2.0"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}
@@ -1051,6 +1093,27 @@ async function sincronizar(){
   }
   render();
 }
+// 2.2.0 (P81): «Actualizar desarrollo» lanza la misma tarea con el proyecto en el mensaje; la tarea hace el seguimiento de
+// ese proyecto, lo guarda y regenera. Si no se puede lanzar, la pestaña dice por qué y ofrece copiar la frase
+const DEV_ERROR = {};
+// 2.2.0 (revisión): la línea junto a «Copiar la frase» dice qué hacer con esa frase, no «sincroniza el tablero», que no hace el seguimiento
+const devFalta = () => !OWNER ? "solo quien montó el tablero lanza su tarea; pega la frase en una conversación de Claude con la carpeta conectada"
+  : !MCP ? "falta el conector de tareas programadas (Claude Code Remote) en tu cuenta de Claude; mientras tanto, pega la frase en una conversación con la carpeta conectada"
+  : !(META && META.tarea) ? "este tablero todavía no tiene su tarea; pega la frase en una conversación de Claude con la carpeta conectada" : "";
+async function actualizarDesarrollo(proyecto){
+  if(!META || !proyecto) return;
+  const falta = devFalta(); if(falta){ DEV_ERROR[proyecto] = falta; render(); return; }
+  try{
+    await MCP.callTool("Claude Code Remote", "fire_trigger", {trigger_id: META.tarea, text: `Actualizar desarrollo de ${proyecto}`});
+    delete DEV_ERROR[proyecto]; SYNC_STATE = "lanzada"; SYNC_DESDE = META.sincronizado || null; SYNC_LANZADA_EN = Date.now();
+    flash(`Lanzado: la tarea del tablero hace el seguimiento de ${proyecto} y regenera. Tarda unos minutos; al terminar, la página te pide volver a cargarla.`);
+  }catch(e){
+    const code = e && e.code;
+    DEV_ERROR[proyecto] = code === "server_not_connected" ? "falta el conector de tareas programadas en tu cuenta de Claude" : code === "not_in_manifest" ? "no diste permiso a esta página para lanzar la tarea del tablero" : code === "needs_reauth" ? "reconecta el conector de tareas programadas en tu cuenta de Claude" : "la tarea del tablero no se pudo lanzar" + (e && e.message ? ` (${e.message})` : "");
+    flash(botonDesarrollo({proyecto, error: DEV_ERROR[proyecto]}).linea);
+  }
+  render();
+}
 function syncBtn(){
   if(!OWNER || !META) return "";
   if(SYNC_STATE === "lanzada" && META.sincronizado && META.sincronizado !== SYNC_DESDE) SYNC_STATE = null;
@@ -1093,7 +1156,7 @@ function _render(){
   document.querySelectorAll("#idx [data-go]").forEach(b => { const es = !yaActual && b.dataset.go.replace(/-t-desarrollo$/, "") === cur; if(es) yaActual = true; b.setAttribute("aria-current", es ? "page" : "false"); });
   const q = $("#q"); if(q && document.activeElement !== q && FILTRO){ /* conserva lo escrito */ }
   if(!META){ $("#main").innerHTML = SIN_DATOS ? sinDatosTxt() : `<p class="vacio">Cargando…</p>`; $("#foot").innerHTML = ""; return; }
-  $("#main").innerHTML = v.nivel === "carpeta" ? paginaCarpeta(d) : v.nivel === "proyecto" ? paginaProyecto(d, v.id, {...VER, tab: v.tab}) : v.nivel === "area" ? paginaArea(d, v.id, VER) : paginaInicio(d, VER);
+  $("#main").innerHTML = v.nivel === "carpeta" ? paginaCarpeta(d) : v.nivel === "proyecto" ? paginaProyecto(d, v.id, {...VER, tab: v.tab, boton: (pp => ({falta: devFalta(), error: pp ? DEV_ERROR[proyectoDe(pp)] || "" : ""}))(proyDe(d, v.id))}) : v.nivel === "area" ? paginaArea(d, v.id, VER) : paginaInicio(d, VER);
   if(IR_VENCIDAS){ IR_VENCIDAS = false; requestAnimationFrame(irAVencidas); }
   if(FECHA_ABIERTA){ const [pid, i] = FECHA_ABIERTA.split("|"); const r = document.querySelector(`[data-marca="fecha"][data-k="${CSS.escape(FECHA_ABIERTA)}"]`); if(r){ r.closest(".acts").insertAdjacentHTML("afterend", formFecha(FECHA_ABIERTA)); const inp = $("#fecha-in"); if(inp) inp.focus(); } else FECHA_ABIERTA = ""; void pid; void i; }
   if(v.nivel === "proyecto" && byId[v.id] && byId[v.id].desarrollo) traerTextos(v.id);
@@ -1149,7 +1212,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("#modal").hidden){ e.stopImmediatePropagation(); cerrarModal(); } }, true);
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("button,[data-go]"); if(!b) return;
-  if(b.getAttribute("role") === "tab" && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
+  if((b.getAttribute("role") === "tab" || b.dataset.kit !== undefined) && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
   if(b.dataset.go !== undefined){ if(b.closest("#idx")) menuIdx(false); VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
   if(b.dataset.todo){ VER = {...VER, todo: true}; render(); return; }
   if(b.dataset.ver){ VER = {...VER, [b.dataset.ver === "docs-lista" ? "docs_todos" : b.dataset.ver]: true}; render(); return; }
@@ -1162,6 +1225,7 @@ document.addEventListener("click", e => {
   // las vencidas están en la pestaña «Proyecto»: desde «Desarrollo» se va allí y luego a ellas (revisión de la 2.0.1)
   if(b.dataset.irVencidas !== undefined){ if(!irAVencidas() && b.dataset.irVencidas){ PESTANA = "proyecto"; IR_VENCIDAS = true; location.hash = "p-" + b.dataset.irVencidas; } return; }
   if(b.dataset.sync !== undefined){ sincronizar(); return; }
+  if(b.dataset.accion === "actualizar-desarrollo"){ actualizarDesarrollo(b.dataset.proyecto); return; }
   if(b.dataset.arch !== undefined){ VER_ARCH = !VER_ARCH; try{ localStorage.setItem("ver-archivadas", VER_ARCH ? "1" : "0"); }catch(err){} render(); return; }
 });
 document.addEventListener("input", e => { if(e.target.id !== "q") return; FILTRO = e.target.value; const pos = e.target.selectionStart; clearTimeout(render.t); render.t = setTimeout(() => { render(); const q = $("#q"); if(q){ q.focus(); try{ q.setSelectionRange(pos, pos); }catch(x){} } }, 150); });
@@ -1184,7 +1248,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && document.bo
 window.addEventListener("hashchange", () => menuIdx(false));
 // la barra se esconde al bajar y vuelve en cuanto se sube; siempre visible arriba, con el menú abierto o con el foco en ella
 (function(){
-  const angosta = window.matchMedia ? matchMedia("(max-width:760px)") : {matches: false};
+  const angosta = window.matchMedia ? matchMedia("(max-width:760px), (max-width:1100px) and (orientation:portrait)") : {matches: false};   // el mismo corte que el menú plegado
   let y0 = window.scrollY || 0, pendiente = 0;
   const fijar = oculta => document.body.classList.toggle("bar-oculta", !!oculta);
   window.addEventListener("scroll", () => { if(pendiente || !angosta.matches) return; pendiente = requestAnimationFrame(() => { pendiente = 0;

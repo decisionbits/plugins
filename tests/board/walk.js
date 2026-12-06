@@ -131,6 +131,9 @@ const path = require('path');
     await p.click('#main [role="tab"]:nth-child(2)'); await p.waitForTimeout(600);
     const h = await p.evaluate(() => [...document.querySelectorAll('#main h3')].map(x => x.textContent));
     const want = ['Qué es', 'Cómo funciona y reglas', 'Alcance', 'Prototipos', 'Diseño técnico', 'Plan'];   // 2.0.1
+    // 2.2.0 (P91): a kit with gaps opens with «Kit incompleto», above everything, and only then
+    const kit = await p.$('#main [data-kit-incompleto]');
+    if(kit) want.unshift('Kit incompleto');
     if(JSON.stringify(h) !== JSON.stringify(want)) errors.push(`${label}: the development section does not read in its order (${h})`);
     if(!(await p.$('#main .base[aria-labelledby="base-t"] #base-t'))) errors.push(`${label}: no group «Base del desarrollo»`);
     // 2.0.1: «Ver todo» opens the rest of «Cómo funciona y reglas»

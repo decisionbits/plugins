@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests the short follow-up of 2.0.0 (P52), skills/development/follow_up.py, with a fake `gh` in front of the PATH.
+"""Tests the short follow-up of 2.0.0 (P52), skills/development/follow_up.py, with a fake GitHub
+(a local server; since 2.2.0 the follow-up reads GitHub over HTTPS and never runs `gh`).
 
 Each piece's state by the plan's rule, with and without releases; what someone outside «Acepta» published; what was
 merged outside the plan; only the newest entry kept; nothing saved when a repository cannot be read; the old
@@ -7,7 +8,8 @@ merged outside the plan; only the newest entry kept; nothing saved when a reposi
 
 Use: python3 tests/session/test_follow_up.py
 """
-import json, os, pathlib, shutil, subprocess, sys, tempfile
+import json
+import unicodedata, os, pathlib, shutil, subprocess, sys, tempfile, urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
 SCRIPT = HERE.parent.parent / "plugins" / "decisionbits-local" / "skills" / "development" / "follow_up.py"
@@ -20,20 +22,41 @@ def ok(c, t):
     failures += 0 if c else 1
 
 
-FAKE_GH = r'''
-import json, pathlib, sys, urllib.parse
-D = json.loads((pathlib.Path(__file__).resolve().parent / "datos.json").read_text(encoding="utf-8"))
-args = sys.argv[1:]
-path = next(a for a in args if a.startswith("repos/"))
-base, _, q = path.partition("?")
-page = int(dict(urllib.parse.parse_qsl(q)).get("page", "1"))
-if D.get("fail"):
-    sys.stderr.write("gh: Not Found (HTTP 404)\n"); sys.exit(1)
-if base not in D["routes"]:
-    sys.stderr.write(f"gh: no route {base} (HTTP 404)\n"); sys.exit(1)
-v = D["routes"][base]
-print(json.dumps(v if not isinstance(v, list) or page == 1 else []))
-'''
+class FakeGitHub:
+    """GitHub's REST API, faked by a local server (127.0.0.1, port 0) that answers from data["routes"]; since 2.2.0
+    (P81) follow_up.py reads it over HTTPS at DECISIONBITS_GITHUB_API and never runs `gh`."""
+
+    def __init__(self, data):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                base, _, q = self.path.lstrip("/").partition("?")
+                page = int(dict(urllib.parse.parse_qsl(q)).get("page", "1"))
+                if data.get("fail") or base not in data["routes"]:
+                    code, body = 404, {"message": "Not Found"}
+                else:
+                    v = data["routes"][base]
+                    code, body = 200, (v if not isinstance(v, list) or page == 1 else [])
+                raw = json.dumps(body).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def log_message(self, *a):
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
 
 PROJECT = """---
 estado: vigente
@@ -107,13 +130,14 @@ def root(extra=""):
 
 
 def run(r, data, *args):
-    b = pathlib.Path(tempfile.mkdtemp())
-    (b / "datos.json").write_text(json.dumps(data), encoding="utf-8")
-    (b / "gh").write_text(f"#!{sys.executable}\n{FAKE_GH}", encoding="utf-8")
-    (b / "gh").chmod(0o755)
-    env = dict(os.environ, PATH=f"{b}{os.pathsep}{os.environ.get('PATH', '')}")
-    p = subprocess.run([sys.executable, str(SCRIPT), str(r), "ventas/portal", *args], capture_output=True, text=True, env=env)
-    shutil.rmtree(b, True)
+    api = FakeGitHub(data)
+    env = {k: v for k, v in os.environ.items() if k.upper() not in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")}
+    env.update(DECISIONBITS_GITHUB_API=api.url, NO_PROXY="127.0.0.1,localhost", no_proxy="127.0.0.1,localhost")
+    try:
+        p = subprocess.run([sys.executable, str(SCRIPT), str(r), "ventas/portal", *args], capture_output=True, text=True,
+                           env=env)
+    finally:
+        api.close()
     return p.returncode, p.stdout, p.stderr
 
 
@@ -244,6 +268,26 @@ try:
 except fu.Failure as ex:
     ok("no listing covers" in str(ex), f"the reason names the listing: {ex}")
 shutil.rmtree(d, True)
+
+print("The board's «Actualizar desarrollo» (2.2.0): the repositories, and saving only where the task's account writes")
+c, o, e = run(root(), {"routes": {}}, "--repositorios")
+ok(c == 0 and o == "muestra/portal\n", f"--repositorios prints one per line: {o!r} {e[-200:]}")
+r = root()
+(r / "guia.md").write_text("# Muestra\n\nZona horaria: UTC\n\n## Áreas\n| Área | Responsable | Cuenta | Acceso |\n|---|---|---|---|\n"
+                          "| ventas/ | Beto Ruiz | beto@muestra.test · colabora: carla@muestra.test | público |\n", encoding="utf-8")
+c, o, e = run(r, github(PULLS, merged_by=WHO), "--save", "--cuenta", "dani@muestra.test")
+ok(c == 4 and not (r / "ventas/portal/entregables/seguimiento.md").exists() and "no responde por ventas/portal" in e,
+   f"an account that does not write saves nothing and exits with 4: {c} {e[-200:]}")
+for who in ("beto@muestra.test", "carla@muestra.test"):
+    r2 = root()
+    (r2 / "guia.md").write_text((r / "guia.md").read_text(encoding="utf-8"), encoding="utf-8")
+    c, o, e = run(r2, github(PULLS, merged_by=WHO), "--save", "--cuenta", who)
+    ok(c == 0 and (r2 / "ventas/portal/entregables/seguimiento.md").is_file(), f"{who} writes in the area and saves (exit {c}): {e[-200:]}")
+r3 = root()
+(r3 / "guia.md").write_text((r / "guia.md").read_text(encoding="utf-8").replace("| ventas/ |", "| ventas/ |".replace("ventas", unicodedata.normalize("NFD", "ventás"))), encoding="utf-8")
+import follow_up as _fu  # noqa: E402
+ok(_fu.writes_in(r3, unicodedata.normalize("NFC", "ventás") + "/portal", "BETO@muestra.test"),
+   "an accented area in NFD and an account in capitals still match (2.2.0 review)")
 
 print(f"\n{'All good' if not failures else str(failures) + ' failures'}")
 sys.exit(1 if failures else 0)

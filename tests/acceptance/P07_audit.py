@@ -380,22 +380,76 @@ error(404, "Not Found")
 '''
 
 
+class GhBridge:
+    """2.2.0 (P81): the scripts read GitHub's REST API over HTTPS and never run `gh`. This local server
+    (http.server in a thread, 127.0.0.1, port 0) answers each GET by running the fake gh as `gh api -X GET <path>` and
+    giving its JSON with the HTTP code its «(HTTP nnn)» says, so the fake gh's answers and its log stay the same; the
+    script reaches it through DECISIONBITS_GITHUB_API. P69 uses it too."""
+
+    def __init__(self, gh_path, env=None):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        bridge = self
+
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                code, body = bridge.answer(self.path.lstrip("/"))
+                data = body.encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *a):
+                pass
+
+        self.gh, self.env = str(gh_path), env
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def answer(self, path):
+        r = subprocess.run([sys.executable, "-I", self.gh, "api", "-X", "GET", "-H", "Accept: application/vnd.github+json",
+                            path], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                           errors="replace", timeout=60, env=self.env)
+        if r.returncode == 0:
+            return 200, r.stdout
+        m = re.search(r"\(HTTP (\d{3})\)", r.stderr or "")
+        message = ""
+        try:
+            message = (json.loads(r.stdout) or {}).get("message") or ""
+        except (ValueError, AttributeError):
+            pass
+        if not message:
+            last = (r.stderr or "").strip().splitlines()
+            message = re.sub(r"^gh: | \(HTTP \d{3}\)$", "", last[-1]) if last else "the fake gh failed"
+        return (int(m.group(1)) if m else 500), json.dumps({"message": message}, ensure_ascii=False)
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
 def run(args, timeout=120, gh=None):
-    """Runs a script of the piece with Python 3 -I from the repository root, with the fake gh first in the PATH and
-    the network closed by a proxy that does not exist. Returns (code, stdout, stderr, calls to gh)."""
+    """Runs a script of the piece with Python 3 -I from the repository root, with the network closed by a proxy that
+    does not exist except for 127.0.0.1, where GhBridge answers from the fake gh (since 2.2.0 the scripts never run
+    `gh`). Returns (code, stdout, stderr, calls to gh)."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GH_") and not k.startswith("GITHUB_")
            and k.upper() not in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")}
-    calls = None
+    calls, bridge = None, None
     if gh is not None:
         b = pathlib.Path(tempfile.mkdtemp(prefix="gh-falso-"))
         atexit.register(shutil.rmtree, b, True)
         (b / "datos.json").write_text(json.dumps(gh, ensure_ascii=False), encoding="utf-8")
         (b / "gh").write_text(f"#!{sys.executable} -I\n{FAKE_GH}", encoding="utf-8")
         (b / "gh").chmod(0o755)
-        env["PATH"] = f"{b}{os.pathsep}{env.get('PATH', '')}"
         calls = b / "llamadas.txt"
+        bridge = GhBridge(b / "gh")
+        env["DECISIONBITS_GITHUB_API"] = bridge.url
     for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
         env[k] = "http://127.0.0.1:9"
+    env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1,localhost"
     try:
         r = subprocess.run([sys.executable, "-I"] + [str(a) for a in args], cwd=str(REPO), env=env,
                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
@@ -403,6 +457,9 @@ def run(args, timeout=120, gh=None):
         rc, out, err = r.returncode, r.stdout, r.stderr
     except subprocess.TimeoutExpired:
         rc, out, err = None, "", f"took over {timeout} seconds"
+    finally:
+        if bridge:
+            bridge.close()
     seen = []
     if calls is not None and calls.is_file():
         seen = [" ".join(json.loads(l)) for l in calls.read_text(encoding="utf-8").splitlines() if l.strip()]
