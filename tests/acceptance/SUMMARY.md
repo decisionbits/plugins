@@ -1423,7 +1423,7 @@ Same approval. Five files, one per scenario. Through `open.py` (`--cuenta`, `--s
 | Title it prints | Situation | Must happen |
 |---|---|---|
 | What matters first (esencial) | The complete opening of `ventas/portal`; `ventas/nada`; `vacia/algo` (no area.md); «Proyecto Fantasma»; (added) no project | Right after METHOD, RESPONSE and WARNINGS (WARNINGS only when there are), no other heading in between; GUIDE after them |
-| One line per other project | `ventas/area.md` with two deliverable lines under `portal/` and three under `campana/`; opening each | The active one's line and its deliverables; the other's line only |
+| One line per other project | `ventas/area.md` with two deliverable lines under `portal/` and three under `campana/`; opening each | The active one's line and its deliverables; the other's line only, up to its first sentence with « …» (changed with Juanjo's yes, 2026-12-06) |
 | Decisions whole | Seven decisions with «Por qué» and «Descartado» | The five most recent, every line; not the two oldest |
 | Under the cut (esencial) | The heavy root; opening `decisionbits-product/plugin` | Fewer than 38,000 bytes (2.2.2: 46,229) |
 | The minimal opening | `--minima --cuenta` | The headings of 2.2.2 in its order; the box first in RESPONSE |
