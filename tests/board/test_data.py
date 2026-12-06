@@ -327,7 +327,7 @@ try:
     ok(rc == 2 and not out.strip(), "without the template, the same")
     bad = tmp / "malo.json"; bad.write_text('{"ORGANIZACION": "Acme"}', encoding="utf-8")
     rc, out, err = run(DATA, "prompt", pv, template, bad)
-    ok(rc == 2 and "four slots" in err, "huecos.json without the four values, the same")
+    ok(rc == 2 and "three slots" in err, "huecos.json without the three values, the same")
     rc, out, err = run(DATA, "prompt", pv, template)
     ok(rc == 2 and not out.strip(), "with the wrong arguments, the same")
     pv.write_bytes(b"\xff\xfe no es utf-8")

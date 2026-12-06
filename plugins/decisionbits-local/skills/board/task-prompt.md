@@ -1,10 +1,9 @@
-Update the board ({{MODO}}) of the memory folder of {{ORGANIZACION}}. Work in Spanish.
+Pon al día el tablero de la carpeta de memoria de {{ORGANIZACION}}. Trabaja en español.
 
-The instructions live in the installed plugin `decisionbits-local`, not in this message, so that each new version arrives without anyone having to approve anything. Load its skill `board-task` with the Skill tool (`decisionbits-local:board-task`) and follow it to the letter, with these four values:
+Las instrucciones viven en el plugin `decisionbits-local` instalado, no en este mensaje, para que cada versión nueva llegue sin que nadie tenga que aprobar nada. Carga su skill `board-task` con la herramienta Skill (`decisionbits-local:board-task`) y síguela al pie de la letra, con estos tres valores:
 
 - ORGANIZACION: {{ORGANIZACION}}
 - RUTA_RAIZ: {{RUTA_RAIZ}}
 - URL: {{URL}}
-- MODO: {{MODO}}
 
-If the skill does not load, do not improvise another way: warn once with PushNotification (if it does not exist, SendUserMessage): «El tablero de {{ORGANIZACION}} no se puso al día: esta cuenta no tiene instalado el plugin Decisionbits Local» and end.
+Si la skill no carga, no improvises otra vía: avisa una sola vez con PushNotification (si no existe, SendUserMessage): «El tablero de {{ORGANIZACION}} no se puso al día: esta cuenta no tiene instalado el plugin Decisionbits Local» y termina.
