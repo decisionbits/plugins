@@ -1310,7 +1310,7 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 5 December 2026, in `decisionbit
 | S3 · An archived area costs nothing | nothing of `viejo/` or `_ARCHIVO/viejo/` is asked for |
 | S4 · A closed project costs nothing more | nothing of `compras/_ARCHIVO/licitacion/`, and `compras/licitacion/decisiones.md` at most once |
 | S5 · Other projects' archives are not read | `compras/proveedores/decisiones-2026.md` never; `compras/proveedores/decisiones.md` and `ventas/portal/decisiones-2026.md`, yes |
-| S6 · One round after the minimal opening | with `guia.md`, `metodo.md` and the `area.md` files already in the copy, one round, then COMPLETE |
+| S6 · One round after the minimal opening | with `guia.md`, `metodo.md` and the `area.md` files already in the copy, one round, then COMPLETE; `session/SKILL.md` stages those files first on an empty copy (wording changed with Juanjo's yes of 2026-12-06) |
 | S7 · The project listed one level deep | step 1 of `session/SKILL.md` asks for a non-recursive listing and one of `entregables/`; DELIVERABLES carries `nota-suelta.md` |
 | S8 · What stays | WARNINGS carries `compras/proveedores`'s decision |
 

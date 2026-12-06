@@ -10,12 +10,13 @@ decisionbits-product/plugin/taller/escenarios-F15-P87-P89.md; decision decisionb
 - S3 · An archived area costs nothing. Given an area whose row in guia.md says it is archived, When rutas runs, Then no
   path of that area is asked for, in its place or in _ARCHIVO/.
 - S4 · A closed project costs nothing more. Given a project in <area>/_ARCHIVO/, When another project is opened, Then
-  its decisiones.md is asked for at most once in its place, never in _ARCHIVO/, and the copy reaches COMPLETE without
-  noting it with «falta».
+  its decisiones.md is asked for at most once in its place, never in _ARCHIVO/ (wording changed with Juanjo
+  Jiménez-Alfaro's yes of 2026-12-06: knowing it is closed before asking would need a new mark in area.md).
 - S5 · Other projects' archives are not read. Given other projects with decisiones-2026.md, When rutas runs, Then only
   their live decisiones.md is asked for; the active project still brings its archives.
 - S6 · One round after the minimal opening. Given a copy with guia.md, metodo.md and the area.md files, When rutas runs
-  with the project's listings, Then one round lists everything left and the next says COMPLETE.
+  with the project's listings, Then one round lists everything left and the next says COMPLETE. On an empty copy, the
+  session stages the minimal opening's files first, then one round (wording changed with his yes of 2026-12-06).
 - S7 · The project listed one level deep. Given the opening, Then session/SKILL.md asks for a non-recursive listing of
   the project and one of entregables/, and the deliverables' headers come from that listing.
 - S8 · What stays. Given a live project of another area that names this one in «Afecta a:», Then the warning comes out.
@@ -254,6 +255,9 @@ def scenarios(rep):
                  "ventas/portal/decisiones-2026.md", "ventas/portal/entregables/nota-suelta.md", "compras/proveedores/decisiones.md"):
         if need not in asked6:
             p.append(f"rutas never asks for {need}")
+    skill = (PLUGIN / "skills" / "session" / "SKILL.md").read_text(encoding="utf-8")
+    if not re.search(r"no `guia\.md` yet.*?steps 2 and 3 of `minimal\.md` go first", skill, re.S):
+        p.append("session/SKILL.md does not say that an empty copy stages the minimal opening's files first")
     rep.escenario("S6 · One round after the minimal opening", p)
 
     # S7 · the project listed one level deep; the deliverables' headers from that listing
