@@ -68,6 +68,7 @@ from context_core.compat import (CORREO, registro_personas, persona, nombres_de,
                                  cuentas_contexto, colaboran_en, area_restringida, con_archivados,
                                  clave_nombre, es_sesion, rastro_mantenimiento,
                                  descontado, proyecto_terminado, cuentas_de_nombres)
+from context_core.archive import line_closed, with_closed_mark  # noqa: E402
 from context_core.archive import (resolver, conflictos as in_two_places, carpetas_de_proyectos, destino_archivo,  # noqa: E402
                                   ruta_logica, en_archivo,
                                   fila_archivada, estatus_archivada, mover, MovimientoRechazado, con_minima,
@@ -487,6 +488,9 @@ def main(argv):
     for slug_v, today_v, new_v in rows_in_old_form(root, areas, account, is_ctx_owner):
         print("guia.md row · %s · says «%s» and the board only reads «Archivada el AAAA-MM-DD.»: «%s» is proposed, with the yes "
               "of %s, who answers for the common context" % (slug_v, today_v, new_v, ctx_name or "whoever answers for the common context"))
+    for slug_c, line_c, new_c, whose_c in closed_lines_unmarked(root, areas, account, is_ctx_owner, REG, who_is):
+        print("area.md line · %s · a closed project whose line has no «cerrado:»: «%s» is proposed instead of «%s», with the "
+              "yes of %s, who answers for the area (P94)" % (slug_c, new_c, line_c, whose_c or "whoever answers for the area"))
     for two in in_two_places_list(root, areas, account, is_ctx_owner):
         print("in two places · %s · read from one and written in the other: its owner decides which stays, and the other is "
               "merged or renamed; nothing is moved" % " and ".join(two))
@@ -618,6 +622,33 @@ def still_in_view(root, areas, account, is_ctx_owner, REG, who_is):
                         rel_d = d.relative_to(root).as_posix()
                         out.append({"que": "replaced deliverable", "ruta": ruta_logica(rel_d), "fisica": rel_d,
                                     "destino": destino_archivo(rel_d), "movible": movable, "de_quien": whose})
+    return out
+
+
+def closed_lines_unmarked(root, areas, account, is_ctx_owner, REG, who_is):
+    """2.2.3, P94: the closed projects (in their area's _ARCHIVO, or with «Proyecto terminado» or «Proyecto archivado sin
+    terminar» in their Estatus) whose line in area.md does not carry the marker «cerrado:» that the opening skips. Each,
+    [(area/project, today's line, the proposed line, whose)]: proposed, written only with the yes of whoever answers for
+    the area; nothing is written here."""
+    out = []
+    for a in areas:
+        if a["restringida"] and not is_ctx_owner and account not in a["de"] | a["co"]:
+            continue
+        area_dir = resolver(root, a["slug"])
+        ta = read(area_dir / "area.md") or ""
+        if not area_dir.is_dir() or not ta:
+            continue
+        names = nombres_de(a["resp"], REG)
+        owner = (who_is(names[0]) if names else None) or who_is(a["resp"])
+        whose = owner["nombre"] if owner else re.sub(r"\s*\([^)]*\)", "", a["resp"]).strip()
+        closed = set()
+        for slug, pc, archived in carpetas_de_proyectos(area_dir):
+            tp = read(pc / "proyecto.md")
+            if archived or (tp is not None and proyecto_terminado(body(tp))):
+                closed.add(slug)
+        for m in re.finditer(r"^- `([^`/]+)/?`.*$", section(body(ta), "Proyectos"), re.M):
+            if m.group(1) in closed and not line_closed(m.group(0)):
+                out.append(("%s/%s" % (a["slug"], m.group(1)), m.group(0), with_closed_mark(m.group(0), True), whose))
     return out
 
 

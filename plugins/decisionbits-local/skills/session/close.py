@@ -158,7 +158,8 @@ from context_core.minimum import invitada, con_invitacion, invitacion_mostrada_a
 # what is closed out of view (2.0.0, P68): a closed project goes to <area>/_ARCHIVO/, a replaced deliverable to
 # entregables/_ARCHIVO/, and none of that changes its logical path or its identifiers
 from context_core.archive import (resolver, conflictos, destino_archivo, destino_vuelta, tipo_de_cierre, en_archivo,  # noqa: E402
-                                  mover, MovimientoRechazado, ARCHIVO, con_minima, minima_para_archivo)
+                                  mover, MovimientoRechazado, ARCHIVO, con_minima, minima_para_archivo,
+                                  line_closed, with_closed_mark)
 from context_core.compat import cuentas_de_nombres  # noqa: E402
 from context_core.rules import with_archives  # noqa: E402
 from context_core import usage as _usage  # noqa: E402   # the surface of «Sesión de:» (2.0.0, P78)
@@ -443,6 +444,19 @@ def with_project_line(t, slug, line, deliverables):
             j += 1
         block[i:j] = new_text
     return t[:m.start(1)] + "\n".join(block) + t[m.end(1):], True
+
+
+def with_marked_line(t, slug, closed):
+    """2.2.3, P94: the project's line in area.md's Proyectos block with the closed marker put or taken off; the rest as it is."""
+    m = re.search(r"^## Proyectos\s*\n(.*?)(?=^## |\Z)", t, re.M | re.S)
+    if not m:
+        return t
+    block = m.group(1).split("\n")
+    for k, l in enumerate(block):
+        if re.match(r"^- `" + re.escape(slug) + r"/?`", l):
+            block[k] = with_closed_mark(l, closed)
+            break
+    return t[:m.start(1)] + "\n".join(block) + t[m.end(1):]
 
 
 def _mirror():
@@ -1212,15 +1226,22 @@ def main(argv):
     if area_status and not can_area_status:
         s["rechazados"].append({"ruta": c.rel(pa), "motivo": f"el Estatus del área lo escribe solo su responsable; {account} no lo es"})
         area_status = None
-    if area_ch.get("linea") or area_status:
+    # 2.2.3, P94: a new Estatus says whether the project is closed, and its line in area.md carries the marker «cerrado:»
+    # or loses it, with or without «linea» in this call (only whoever writes in the area writes that line)
+    closing = (tipo_de_cierre("## Estatus\n" + status.strip() + "\n") is not None) if status else None
+    mark_line = closing is not None and can_area and pa.is_file()
+    if area_ch.get("linea") or area_status or mark_line:
         def f_area(t, sm):
             t0 = t
             if area_ch.get("linea"):
                 existing = sublines_of(t, slug)
                 lines = deliverable_lines(pd, area_ch.get("entregables"), sm, c.rel(pa), existing) if "entregables" in area_ch else list(existing.values())
-                t, ok = with_project_line(t, slug, area_ch["linea"], lines)
+                new_line = with_closed_mark(area_ch["linea"], closing) if closing is not None else area_ch["linea"]
+                t, ok = with_project_line(t, slug, new_line, lines)
                 if not ok:
                     sm.append({"ruta": c.rel(pa), "de": "(bloque Proyectos)", "veces": 0, "motivo": "area.md no tiene bloque «## Proyectos»: la línea no se escribió"})
+            elif mark_line:
+                t = with_marked_line(t, slug, closing)
             if area_status:
                 # the priorities of a «Prioridades ahora» that the new Estatus does not bring go into «Siguiente»; then
                 # «Panorama» and «Prioridades ahora» are removed: since 1.22 the Estatus is the only status section

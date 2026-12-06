@@ -32,6 +32,7 @@ def opening_names_no_repository(root_files, project, account, repos):
     if r.returncode != 0:
         return [f"the opening exited with {r.returncode}"]
     resp = r.stdout.split("=== RESPONSE", 1)[1] if "=== RESPONSE" in r.stdout else ""
+    resp = resp.split("\n=== ", 1)[0]   # 2.2.3, P95: RESPONSE is no longer the last section; it ends at the next one
     return [f"the opening's RESPONSE still names {x} (P87: the opening connects nothing)" for x in repos if x in resp]
 
 

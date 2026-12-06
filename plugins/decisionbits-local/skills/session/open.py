@@ -342,6 +342,7 @@ from context_core.minimum import puerta_de_escritura, RECETA_ACTUALIZAR, VERSION
 from context_core.minimum import invitacion, invitacion_titulo, invitada, marcar_invitacion, invitacion_mostrada_a  # noqa: E402
 from context_core.development import seccion_desarrollo, piezas_faltantes, PATH_KEYS  # noqa: E402
 # what is closed, out of view (2.0.0, P68): a path is looked for in its place and then in _ARCHIVO, without its name changing
+from context_core.archive import line_closed  # noqa: E402
 from context_core.archive import (resolver, conflictos, ruta_logica, carpetas_de_proyectos, tipo_de_cierre,  # noqa: E402
                                   fila_archivada, ARCHIVO)
 
@@ -420,8 +421,20 @@ guide = read(ROOT / "guia.md") or ""
 # written at the end, whatever path the script ends by: METHOD and its lines, then RESPONSE and WARNINGS, then the rest
 # as it was printed. The minimal opening keeps its order.
 if not MINIMAL:
-    import atexit, io
-    _REAL_OUT, _BUF = sys.stdout, io.StringIO()
+    import atexit
+
+    class _Kept:
+        """What the opening prints, kept to write it in its order at the end (nothing new is imported: P62)."""
+        def __init__(self):
+            self.parts = []
+        def write(self, s):
+            self.parts.append(s)
+            return len(s)
+        def flush(self):
+            pass
+        def getvalue(self):
+            return "".join(self.parts)
+    _REAL_OUT, _BUF = sys.stdout, _Kept()
     sys.stdout = _BUF
 
     def _reordered():
@@ -983,13 +996,29 @@ if _both_p and not (pc / "proyecto.md").is_file():
     pc = next((ROOT / c for c in _both_p if (ROOT / c / "proyecto.md").is_file()), pc)
 area_text = read(_F(f"{active_area}/area.md"))
 heading(f"AREA {active_area} · Proyectos block")
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ«¿¡`])")
+
+
+def _first_sentence(line):
+    """A project's line of area.md up to the end of its first sentence, with « …» when something was left out (2.2.3,
+    P95). A restricted line keeps its «restringido: ….» head and the sentence after it."""
+    m = re.match(r"^(\s*-\s+`[^`]+`\s*(?:—|--|-)\s*)(restringido:[^.\n]*\.\s*)?(.*)$", line)
+    if not m:
+        return line
+    parts = _SENTENCE_END.split(m.group(3), 1)
+    return m.group(1) + (m.group(2) or "") + parts[0] + (" …" if len(parts) > 1 else "")
+
+
 def _only_own_deliverables(block, active_slug):
-    """2.2.3, P95: the active project keeps its line and its deliverables' lines; every other project, only its own line."""
+    """2.2.3, P95: the active project keeps its line and its deliverables' lines; every other project, only its own line,
+    up to its first sentence (Juanjo Jiménez-Alfaro, 2026-12-06)."""
     keep, mine = [], True
     for l in block.split("\n"):
         m = re.match(r"^- `([^`/]+)/?`", l)
         if m:
             mine = m.group(1) == active_slug
+            if not mine:
+                l = _first_sentence(l)
         elif re.match(r"^\s+[-*] ", l) and not mine:
             continue
         keep.append(l)
@@ -1392,6 +1421,15 @@ for name_r, text_r, printed in (("decisiones", dec_text, 5), ("sesiones", ses_te
     if old_r:
         line_r += " Older archives, not read: " + ", ".join(f"{n} ({kb(size(pc / n))})" for n in old_r) + "."
     print(line_r)
+# 2.2.3, P94: the projects whose index line carries «cerrado:», which the copy does not bring and this opening did not read
+_shut = []
+for _a in areas:
+    _at = read(_F(f"{_a['slug']}/area.md")) or ""
+    for _m in re.finditer(r"^- `([^`/]+)/?`.*$", section(front_matter(_at)[1], "Proyectos"), re.M):
+        if line_closed(_m.group(0)) and f"{_a['slug']}/{_m.group(1)}" != ACTIVE:
+            _shut.append(f"{_a['slug']}/{_m.group(1)}")
+if _shut:
+    print("Closed projects, skipped (their line in area.md says «cerrado:»; their decisions do not warn): " + ", ".join(_shut) + ".")
 # without a console, mirror.py's copy does not bring taller/ or fuentes/ (or only what the session created or the migration brought): they are
 # never counted, so as not to take a part for the whole
 if NO_DATES:
