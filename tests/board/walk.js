@@ -96,6 +96,11 @@ const path = require('path');
         if(pr){ await pr.click(); await p.waitForTimeout(400);
           if(await p.isVisible('#idx')) errors.push(`${label}: choosing a project does not close the index`);
           if(!/^#p-/.test(await p.evaluate(() => location.hash))) errors.push(`${label}: choosing a project in the menu does not open it`); }
+        // the review of 2.0.1: choosing the page that is already open closes the menu too
+        await p.click('#mob-tog'); await p.waitForTimeout(300);
+        const cur = await p.$('#idx [aria-current="page"]');
+        if(cur){ await cur.click(); await p.waitForTimeout(400);
+          if(await p.isVisible('#idx')) errors.push(`${label}: choosing the page already open does not close the index`); }
         await openAt(p, url, '');
         await p.click('#mob-tog'); await p.waitForTimeout(300);
       }
@@ -127,7 +132,7 @@ const path = require('path');
     const h = await p.evaluate(() => [...document.querySelectorAll('#main h3')].map(x => x.textContent));
     const want = ['Qué es', 'Cómo funciona y reglas', 'Alcance', 'Prototipos', 'Diseño técnico', 'Plan'];   // 2.0.1
     if(JSON.stringify(h) !== JSON.stringify(want)) errors.push(`${label}: the development section does not read in its order (${h})`);
-    if(!(await p.$('#main .base [aria-labelledby], #main .base#base-t, #main #base-t'))) errors.push(`${label}: no group «Base del desarrollo»`);
+    if(!(await p.$('#main .base[aria-labelledby="base-t"] #base-t'))) errors.push(`${label}: no group «Base del desarrollo»`);
     // 2.0.1: «Ver todo» opens the rest of «Cómo funciona y reglas»
     const ver = await p.$('#main [data-ver="funciona"]');
     if(ver){ await ver.click(); await p.waitForTimeout(300); if(await p.$('#main [data-ver="funciona"]')) errors.push(`${label}: «Ver todo» does not open «Cómo funciona y reglas»`); }

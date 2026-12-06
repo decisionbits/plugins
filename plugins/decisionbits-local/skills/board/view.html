@@ -273,7 +273,7 @@ const TX = {
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
   sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
-  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo",
+  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", archivado: "Archivado",
   base: "Base del desarrollo", baseSub: "Contra esto se construye, se sigue y se revisa.", sinAlcance: "Ni el diseño ni el proyecto dicen su alcance todavía.",
   dtecSinDiseno: "El diseño técnico se genera del diseño: primero, el diseño.",
   dtecSinArq: "Sin arquitectura todavía. Se genera del diseño y es la base del plan y de las revisiones.",
@@ -574,7 +574,7 @@ function paginaProyecto(D, id, ver){
   // el objetivo, y debajo, más pequeña y separada, la línea del estado (la etiqueta, con la forma de su punto del lateral), quién
   // responde y la última sesión (2026-12-04, comentarios de Juanjo)
   const est = estadoProyecto(p, D.hoy, D);
-  h += `<div class="meta obj">${inline(p.objetivo || "")}</div><div class="meta2">${(() => { const nV = vencidasDe(D, p).length, txt = `<i class="dot ${est.cls}" aria-hidden="true"></i>${esc(est.k.charAt(0).toUpperCase() + est.k.slice(1))}`; return nV && !p.cerrado ? `<button type="button" class="pill est-p ${est.cls} a-venc" data-estado-cabecera="${esc(est.k)}" data-ir-vencidas data-tip="${esc(est.tip + " Pulsa para ir a las vencidas.")}">${txt}</button>` : `<span class="pill est-p ${est.cls}" data-estado-cabecera="${esc(est.k)}" data-tip="${esc(est.tip)}">${txt}</span>`; })()}${p.dueno ? `<span>Responsable <b>${esc(p.dueno)}</b></span>` : ""}${p.ultima_sesion ? `<span>Última sesión <b>${fmtD(p.ultima_sesion)}</b></span>` : ""}</div>`;
+  h += `<div class="meta obj">${inline(p.objetivo || "")}</div><div class="meta2">${(() => { const nV = vencidasDe(D, p).length, txt = `<i class="dot ${est.cls}" aria-hidden="true"></i>${esc(est.k.charAt(0).toUpperCase() + est.k.slice(1))}`; return nV && !p.cerrado ? `<button type="button" class="pill est-p ${est.cls} a-venc" data-estado-cabecera="${esc(est.k)}" data-ir-vencidas="${esc(p.id)}" data-tip="${esc(est.tip + " Pulsa para ir a las vencidas.")}">${txt}</button>` : `<span class="pill est-p ${est.cls}" data-estado-cabecera="${esc(est.k)}" data-tip="${esc(est.tip)}">${txt}</span>`; })()}${p.dueno ? `<span>Responsable <b>${esc(p.dueno)}</b></span>` : ""}${p.ultima_sesion ? `<span>Última sesión <b>${fmtD(p.ultima_sesion)}</b></span>` : ""}</div>`;
   // un proyecto de desarrollo, en dos pestañas: «Proyecto» (su seguimiento) y «Desarrollo» (lo que es, su alcance y su plan)
   if(p.desarrollo){
     const dev = ver.tab === "desarrollo", pid = esc(p.id);
@@ -702,7 +702,7 @@ function seccionDesarrollo(p, dv, ver){
     : `<div class="doc"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("")}</div>`;
   // un diagrama de los dos que falta también se dice, por su nombre
   const sinDiag = dib.length ? DIAGRAMAS.filter(n => !dib.some(x => x.nombre === n)) : [];
-  const falta = !dv.diseno && !fd.ruta ? "diseno" : !fa && !dib.length ? "arquitectura" : !dib.length || sinDiag.length ? "dibujos" : "";
+  const falta = !dv.diseno && !fd.ruta ? "diseno" : !fa ? "arquitectura" : !dib.length || sinDiag.length ? "dibujos" : "";
   if(falta === "diseno") h += `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`;
   else if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
   h += `</section>`;
@@ -856,7 +856,7 @@ function indice(D, filtro){
   let rotulo = false;
   for(const g of grupos){
     const a = areaDe(D, g.slug); if(!a) continue;
-    if(g.archivo && !rotulo){ if(!q) h += rotuloArch(); rotulo = true; }
+    if(g.archivo && !rotulo){ h += q ? `<li class="sep"></li><li class="nv arch-t arch-q">${esc(TX.archivado)}</li>` : rotuloArch(); rotulo = true; }
     const lista = g.proyectos.map(x => proyDe(D, x.id)).filter(p => p && (!q || String(p.nombre).toLowerCase().includes(q) || String(a.nombre).toLowerCase().includes(q)));
     if(q && !lista.length) continue;
     h += `<li><button type="button" class="nv ar${g.archivo ? " cerr en-arch" : ""}" data-go="a-${esc(a.slug)}"${g.archivada ? " data-archivado" : ""}><span class="side-nombre">${esc(a.nombre)}</span></button></li>`;
@@ -1072,6 +1072,12 @@ function syncBtn(){
 
 // ---- pintar ----
 const sinDatosTxt = () => SIN_DATOS === "falta" ? `<p class="vacio">Este tablero todavía no tiene sus datos con la versión nueva del plugin. Dile a Claude, con la carpeta conectada, «sincroniza el tablero», o espera a su puesta al día.</p>` : `<p class="vacio">No se pudieron traer los datos del tablero. Vuelve a cargar la página; si sigue, dile a Claude «sincroniza el tablero».</p>`;
+let IR_VENCIDAS = false;
+function irAVencidas(){
+  const g = document.getElementById("vencidas"); if(!g) return false;
+  g.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start"}); g.focus({preventScroll: true});
+  return true;
+}
 function render(){
   try{ _render(); }
   catch(err){ console.error(err); $("#main").innerHTML = `<p class="vacio">No se pudo mostrar esta página (${esc((err && err.message) || err)}). Vuelve a cargar la página; si sigue, dile a Claude «sincroniza el tablero».</p>`; }
@@ -1083,10 +1089,12 @@ function _render(){
   $("#idx").innerHTML = `<h1><span>${esc(org)}</span>${sb}</h1>${sb ? "" : `<div class="sync">${META && META.snapshot ? "al día del " + fmtD(META.snapshot) : ""}</div>`}<label for="q" style="position:absolute;left:-9999px">Buscar</label><input id="q" type="search" placeholder="Buscar área o proyecto" value="${esc(FILTRO)}">${META ? indice(d, FILTRO) : ""}`;
   const mo = $("#mob-org"); if(mo) mo.textContent = org; const ms = $("#mob-sync"); if(ms) ms.innerHTML = sb;
   const cur = v.nivel === "area" ? "a-" + v.id : v.nivel === "proyecto" ? "p-" + v.id : v.nivel === "carpeta" ? "carpeta" : "";
-  document.querySelectorAll("#idx [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go.replace(/-t-desarrollo$/, "") === cur ? "page" : "false"));
+  let yaActual = false;   // un área con proyectos cerrados sale dos veces: solo la primera es la página actual
+  document.querySelectorAll("#idx [data-go]").forEach(b => { const es = !yaActual && b.dataset.go.replace(/-t-desarrollo$/, "") === cur; if(es) yaActual = true; b.setAttribute("aria-current", es ? "page" : "false"); });
   const q = $("#q"); if(q && document.activeElement !== q && FILTRO){ /* conserva lo escrito */ }
   if(!META){ $("#main").innerHTML = SIN_DATOS ? sinDatosTxt() : `<p class="vacio">Cargando…</p>`; $("#foot").innerHTML = ""; return; }
   $("#main").innerHTML = v.nivel === "carpeta" ? paginaCarpeta(d) : v.nivel === "proyecto" ? paginaProyecto(d, v.id, {...VER, tab: v.tab}) : v.nivel === "area" ? paginaArea(d, v.id, VER) : paginaInicio(d, VER);
+  if(IR_VENCIDAS){ IR_VENCIDAS = false; requestAnimationFrame(irAVencidas); }
   if(FECHA_ABIERTA){ const [pid, i] = FECHA_ABIERTA.split("|"); const r = document.querySelector(`[data-marca="fecha"][data-k="${CSS.escape(FECHA_ABIERTA)}"]`); if(r){ r.closest(".acts").insertAdjacentHTML("afterend", formFecha(FECHA_ABIERTA)); const inp = $("#fecha-in"); if(inp) inp.focus(); } else FECHA_ABIERTA = ""; void pid; void i; }
   if(v.nivel === "proyecto" && byId[v.id] && byId[v.id].desarrollo) traerTextos(v.id);
   $("#foot").innerHTML = esc(`Al día del ${fmtL(META.snapshot)}${META.sincronizado ? ` · puesto al día desde la carpeta el ${new Date(META.sincronizado).toLocaleString("es-MX", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).replace(/\.$/, "")}` : ""}. La carpeta manda: lo que marcas aquí, una tarea hecha o una fecha nueva, se escribe en ella en la siguiente sincronización.`);
@@ -1142,7 +1150,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("#modal"
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("button,[data-go]"); if(!b) return;
   if(b.getAttribute("role") === "tab" && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
-  if(b.dataset.go !== undefined){ VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
+  if(b.dataset.go !== undefined){ if(b.closest("#idx")) menuIdx(false); VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
   if(b.dataset.todo){ VER = {...VER, todo: true}; render(); return; }
   if(b.dataset.ver){ VER = {...VER, [b.dataset.ver === "docs-lista" ? "docs_todos" : b.dataset.ver]: true}; render(); return; }
   if(b.dataset.docs){ VER = {...VER, docs: b.dataset.docs, docs_todos: false}; render(); return; }
@@ -1151,7 +1159,8 @@ document.addEventListener("click", e => {
   if(b.dataset.fechaOk){ const inp = $("#fecha-in"); ponerFecha(b.dataset.fechaOk, inp ? inp.value : ""); return; }
   if(b.dataset.fechaNo !== undefined){ FECHA_ABIERTA = ""; render(); return; }
   if(b.dataset.copia || b.dataset.copy){ e.preventDefault(); copiar(b.dataset.copia || b.dataset.copy, b); return; }
-  if(b.dataset.irVencidas !== undefined){ const g = document.getElementById("vencidas"); if(g){ g.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start"}); g.focus({preventScroll: true}); } return; }
+  // las vencidas están en la pestaña «Proyecto»: desde «Desarrollo» se va allí y luego a ellas (revisión de la 2.0.1)
+  if(b.dataset.irVencidas !== undefined){ if(!irAVencidas() && b.dataset.irVencidas){ PESTANA = "proyecto"; IR_VENCIDAS = true; location.hash = "p-" + b.dataset.irVencidas; } return; }
   if(b.dataset.sync !== undefined){ sincronizar(); return; }
   if(b.dataset.arch !== undefined){ VER_ARCH = !VER_ARCH; try{ localStorage.setItem("ver-archivadas", VER_ARCH ? "1" : "0"); }catch(err){} render(); return; }
 });

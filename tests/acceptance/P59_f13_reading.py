@@ -153,6 +153,13 @@ def lists(problems):
                    f"Ver las {n}" if seen < n else "")
         if overdue and "Vencidas" not in section(h, "Lo que sigue"):
             problems.append("«Lo que sigue» of the sample has overdue tasks and no group «Vencidas»")
+        # 2.0.1 (review): each overdue task says «Vencida · <fecha> · hace N días», and the header's pill jumps to them,
+        # naming its project so it can do it from the «Desarrollo» tab too
+        if overdue:
+            if len(re.findall(r"Vencida · [^<]+ · hace \d+ días?", h)) != overdue:
+                problems.append(f"«Lo que sigue» does not say «Vencida · fecha · hace N días» on each of its {overdue} overdue tasks")
+            if not re.search(r"""<button\b[^>]*\bdata-ir-vencidas\s*=\s*["']ventas--cuentas["']""", h):
+                problems.append("with overdue tasks, the header's pill is not a button data-ir-vencidas=\"ventas--cuentas\"")
     return problems
 
 
