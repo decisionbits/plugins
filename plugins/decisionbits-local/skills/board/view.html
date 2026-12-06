@@ -689,10 +689,25 @@ function botonDesarrollo(x){
   const frase = `haz el seguimiento de ${x.proyecto || ""}`, porque = String(x.error || x.falta || "").replace(/\s*\n+\s*/g, " ").trim();
   if(porque) return {etiqueta: "Copiar la frase", frase, linea: porque, ocupado: false, gira: false};
   if(x.estado === "lanzando") return {etiqueta: "Lanzando…", frase, linea: "", ocupado: true, gira: true};
-  if(x.estado === "corriendo") return {etiqueta: "Actualizando desarrollo…", frase, linea: "Tarda unos minutos; al terminar, la página te pide volver a cargarla.", ocupado: true, gira: true};
+  if(x.estado === "corriendo") return {etiqueta: "Actualizando desarrollo…", frase, linea: "Tarda unos minutos.", ocupado: true, gira: true};
   if(x.estado === "ocupado") return {etiqueta: "Actualizar desarrollo", frase, linea: "Espera: el tablero se está poniendo al día.", ocupado: true, gira: false};
-  if(x.estado === "vencida") return {etiqueta: "Actualizar desarrollo", frase, linea: "No terminó en 20 minutos: mira el aviso en tu teléfono y vuelve a pulsar.", ocupado: false, gira: false};
+  if(x.estado === "vencida") return {etiqueta: "Actualizar desarrollo", frase, linea: "No terminó en 20 minutos. Si te llegó un aviso al teléfono, dice por qué; puedes volver a pulsar.", ocupado: false, gira: false};
   return {etiqueta: "Actualizar desarrollo", frase, linea: "", ocupado: false, gira: false};
+}
+// 2.2.1: cómo avanza la corrida de desarrollo r = {proyecto, fase, en, desde, hayNuevo}, puro (lo prueba
+// tests/board/test_dev_button.py): se apaga cuando el tablero se renueva después de lanzarla (otro «sincronizado» u otra
+// página publicada); «corriendo» pasa a «vencida» a los 20 minutos; «vencida» se apaga también al renovarse
+const devActivo = r => !!(r && (r.fase === "lanzando" || r.fase === "corriendo"));
+function pasoDev(r, ahora){
+  if(!r || r.fase === "lanzando") return r || null;
+  if((ahora.sincronizado && ahora.sincronizado !== r.desde) || (ahora.hayNuevo && !r.hayNuevo)) return null;
+  if(r.fase === "corriendo" && ahora.ahora - r.en > 20 * 60000) return {...r, fase: "vencida"};
+  return r;
+}
+function estadoDevDe(r, proyecto, syncState){
+  if(devActivo(r) && r.proyecto === proyecto) return r.fase;
+  if(devActivo(r) || syncState) return "ocupado";
+  return r && r.fase === "vencida" && r.proyecto === proyecto ? "vencida" : "";
 }
 const ICO_SYNC = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16.5 8.5A6.5 6.5 0 0 0 5 6.2M3.5 11.5A6.5 6.5 0 0 0 15 13.8"/><path d="M16.5 3.5v5h-5M3.5 16.5v-5h5"/></svg>`;
 const proyectoDe = p => `${p.area}/${p.slug || String(p.id).split("--")[1]}`;
@@ -1097,7 +1112,7 @@ const syncFalta = () => !MCP ? "falta el conector de tareas programadas (Claude 
 async function sincronizar(){
   if(!META) return;
   const falta = syncFalta(); if(falta){ flash("Para sincronizar desde aquí " + falta + "."); return; }
-  if(SYNC_STATE || (DEV_RUN && DEV_RUN.fase !== "vencida")) return;
+  avanzaDev(); if(SYNC_STATE || devActivo(DEV_RUN)) return;
   SYNC_STATE = "corriendo"; SYNC_DESDE = META.sincronizado || null; render();
   try{
     await MCP.callTool("Claude Code Remote", "fire_trigger", {trigger_id: META.tarea});
@@ -1111,15 +1126,11 @@ async function sincronizar(){
 // 2.2.0 (P81): «Actualizar desarrollo» lanza la misma tarea con el proyecto en el mensaje; la tarea hace el seguimiento de
 // ese proyecto, lo guarda y regenera. Si no se puede lanzar, la pestaña dice por qué y ofrece copiar la frase
 const DEV_ERROR = {};
-// 2.2.1: la puesta al día de desarrollo que lanzó esta página: {proyecto, fase: "lanzando"|"corriendo", en}. Se apaga
-// cuando el tablero se renueva (HAY_NUEVO o un «sincronizado» nuevo) y, a los 20 minutos sin renovarse, queda «vencida»
+// 2.2.1: la puesta al día de desarrollo que lanzó esta página (pasoDev, en el bloque de las páginas). Avanza en cada
+// render, en cualquier página, para que el botón de sincronizar no quede bloqueado fuera de la del proyecto
 let DEV_RUN = null;
-function estadoDev(proyecto){
-  if(DEV_RUN && DEV_RUN.fase === "corriendo" && ((META && META.sincronizado && META.sincronizado !== SYNC_DESDE) || HAY_NUEVO)) DEV_RUN = null;
-  if(DEV_RUN && DEV_RUN.fase === "corriendo" && Date.now() - DEV_RUN.en > 20 * 60000) DEV_RUN = {proyecto: DEV_RUN.proyecto, fase: "vencida"};
-  if(DEV_RUN && DEV_RUN.proyecto === proyecto) return DEV_RUN.fase;
-  return (DEV_RUN && DEV_RUN.fase !== "vencida") || SYNC_STATE ? "ocupado" : "";
-}
+const avanzaDev = () => { DEV_RUN = pasoDev(DEV_RUN, {sincronizado: (META && META.sincronizado) || null, hayNuevo: HAY_NUEVO, ahora: Date.now()}); };
+const estadoDev = proyecto => estadoDevDe(DEV_RUN, proyecto, SYNC_STATE);
 // 2.2.0 (revisión): la línea junto a «Copiar la frase» dice qué hacer con esa frase, no «sincroniza el tablero», que no hace el seguimiento
 const devFalta = () => !OWNER ? "solo quien montó el tablero lanza su tarea; pega la frase en una conversación de Claude con la carpeta conectada"
   : !MCP ? "falta el conector de tareas programadas (Claude Code Remote) en tu cuenta de Claude; mientras tanto, pega la frase en una conversación con la carpeta conectada"
@@ -1127,13 +1138,14 @@ const devFalta = () => !OWNER ? "solo quien montó el tablero lanza su tarea; pe
 async function actualizarDesarrollo(proyecto){
   if(!META || !proyecto) return;
   const falta = devFalta(); if(falta){ DEV_ERROR[proyecto] = falta; render(); return; }
-  if(SYNC_STATE || (DEV_RUN && DEV_RUN.fase !== "vencida")) return;
-  DEV_RUN = {proyecto, fase: "lanzando", en: Date.now()}; render();
+  avanzaDev(); if(SYNC_STATE || devActivo(DEV_RUN)) return;
+  const desde = META.sincronizado || null, hayNuevo = HAY_NUEVO;
+  DEV_RUN = {proyecto, fase: "lanzando", en: Date.now(), desde, hayNuevo}; render();
   try{
     await MCP.callTool("Claude Code Remote", "fire_trigger", {trigger_id: META.tarea, text: `Actualizar desarrollo de ${proyecto}`});
     delete DEV_ERROR[proyecto]; SYNC_STATE = "lanzada"; SYNC_DESDE = META.sincronizado || null; SYNC_LANZADA_EN = Date.now();
-    DEV_RUN = {proyecto, fase: "corriendo", en: Date.now()}; setTimeout(render, 20 * 60000 + 1000);
-    flash(`Lanzado: la tarea del tablero hace el seguimiento de ${proyecto} y regenera. Tarda unos minutos; al terminar, la página te pide volver a cargarla.`);
+    DEV_RUN = {proyecto, fase: "corriendo", en: Date.now(), desde, hayNuevo}; setTimeout(render, 20 * 60000 + 1000);
+    flash(`Lanzado: la tarea del tablero hace el seguimiento de ${proyecto} y regenera. Tarda unos minutos.`);
   }catch(e){
     const code = e && e.code; DEV_RUN = null;
     DEV_ERROR[proyecto] = code === "server_not_connected" ? "falta el conector de tareas programadas en tu cuenta de Claude" : code === "not_in_manifest" ? "no diste permiso a esta página para lanzar la tarea del tablero" : code === "needs_reauth" ? "reconecta el conector de tareas programadas en tu cuenta de Claude" : "la tarea del tablero no se pudo lanzar" + (e && e.message ? ` (${e.message})` : "");
@@ -1151,13 +1163,13 @@ function syncBtn(){
   // F14B (punto 1): lo que dice el tooltip y si sale el punto, de estadoSync, que corre solo
   const es = estadoSync({cierres: nCierres, marcas: marcadas, desfase, sincronizado: META.sincronizado || META.snapshot, ahora: nowISO(), falta});
   const pend = !falta && !HAY_NUEVO && es.pend;
-  const t = falta ? es.tip : SYNC_STATE === "corriendo" ? "Lanzando la sincronización…" : SYNC_STATE === "lanzada" ? "Sincronizando: tarda unos minutos."
+  const t = falta ? es.tip : devActivo(DEV_RUN) && !SYNC_STATE ? "Lanzando «Actualizar desarrollo»…" : SYNC_STATE === "corriendo" ? "Lanzando la sincronización…" : SYNC_STATE === "lanzada" ? "Sincronizando: tarda unos minutos."
     : HAY_NUEVO ? "Hay una versión más nueva del tablero: vuelve a cargar la página." : es.tip;
   // el icono de la 1.32.5: las flechas giran mientras se lanza y corre; al lado, la edad del tablero; el punto, si hace falta
   const ico = ICO_SYNC;
   const cls = (falta ? " off" : "") + (SYNC_STATE === "corriendo" ? " busy" : "") + (SYNC_STATE === "lanzada" ? " done" : "") + (!SYNC_STATE && pend ? " pend" + (es.rojo ? " rojo" : "") : "");
   const edad = edadTablero(META.sincronizado || META.snapshot, today());
-  return `<span class="sync-g"><button type="button" class="sync-ico${cls}" data-sync data-pend="${pend ? 1 : 0}" aria-label="Sincronizar ahora${pend ? ": hace falta" : ""}" ${falta || SYNC_STATE ? "disabled" : ""} ${tip(t)}>${ico}</button>${edad && !SYNC_STATE ? `<span class="sync-cuando" aria-hidden="true">${esc(edad)}</span>` : ""}</span>`;
+  return `<span class="sync-g"><button type="button" class="sync-ico${cls}" data-sync data-pend="${pend ? 1 : 0}" aria-label="Sincronizar ahora${pend ? ": hace falta" : ""}" ${falta || SYNC_STATE || devActivo(DEV_RUN) ? "disabled" : ""} ${tip(t)}>${ico}</button>${edad && !SYNC_STATE ? `<span class="sync-cuando" aria-hidden="true">${esc(edad)}</span>` : ""}</span>`;
 }
 
 // ---- pintar ----
@@ -1173,6 +1185,7 @@ function render(){
   catch(err){ console.error(err); $("#main").innerHTML = `<p class="vacio">No se pudo mostrar esta página (${esc((err && err.message) || err)}). Vuelve a cargar la página; si sigue, dile a Claude «sincroniza el tablero».</p>`; }
 }
 function _render(){
+  avanzaDev();
   const d = D(), v = destino(location.hash.slice(1), d);
   const org = (META && META.organizacion) || "Tablero";
   const sb = syncBtn();

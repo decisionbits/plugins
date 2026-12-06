@@ -37,5 +37,32 @@ r = b(estado="vencida")
 ok(r["etiqueta"] == "Actualizar desarrollo" and not r["ocupado"] and "20 minutos" in r["linea"] and "teléfono" in r["linea"], "after 20 minutes it can be pressed again and says where to look")
 r = b(estado="corriendo", error="la tarea del tablero no se pudo lanzar")
 ok(r["etiqueta"] == "Copiar la frase" and not r["ocupado"], "an error wins over the state: «Copiar la frase»")
+
+def js(fn, *args):
+    problems = []
+    r = P59.run_js(fn, list(args), problems)
+    if problems:
+        print("  FALLA " + "; ".join(problems)); sys.exit(1)
+    return r
+
+print("How the run moves (pasoDev, estadoDevDe)")
+T0 = 1_000_000_000_000
+run = {"proyecto": "ventas/portal", "fase": "corriendo", "en": T0, "desde": "2026-12-06T08:46-06:00", "hayNuevo": False}
+same = {"sincronizado": "2026-12-06T08:46-06:00", "hayNuevo": False, "ahora": T0 + 60000}
+ok(js("pasoDev", run, same) == run, "while the board has not renewed, it keeps running")
+ok(js("pasoDev", run, {**same, "sincronizado": "2026-12-06T09:01-06:00"}) is None, "a new «sincronizado» ends it")
+ok(js("pasoDev", run, {**same, "hayNuevo": True}) is None, "a new page published ends it")
+v = js("pasoDev", run, {**same, "ahora": T0 + 20 * 60000 + 1})
+ok(v and v["fase"] == "vencida", "after 20 minutes without renewing it is «vencida»")
+ok(js("pasoDev", v, {**same, "sincronizado": "2026-12-06T09:30-06:00"}) is None, "a «vencida» one ends too when the board renews")
+lan = {**run, "fase": "lanzando"}
+ok(js("pasoDev", lan, {**same, "ahora": T0 + 30 * 60000}) == lan, "while it is being launched nothing moves it")
+ok(js("estadoDevDe", run, "ventas/portal", None) == "corriendo", "its own project shows it running")
+ok(js("estadoDevDe", run, "ventas/otro", None) == "ocupado", "another project waits while it runs")
+ok(js("estadoDevDe", None, "ventas/portal", "lanzada") == "ocupado", "a sync running locks the button")
+ok(js("estadoDevDe", v, "ventas/portal", "lanzada") == "ocupado", "a «vencida» one gives way to a sync running")
+ok(js("estadoDevDe", v, "ventas/portal", None) == "vencida", "otherwise a «vencida» one says so on its project")
+ok(js("devActivo", run) is True and js("devActivo", v) is False, "only a launched or running one blocks the sync button")
+
 print("\n" + ("All good." if not failures else f"{failures} failure(s)."))
 sys.exit(1 if failures else 0)

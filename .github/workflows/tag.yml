@@ -12,10 +12,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-# two merges in a row do not upload the same file twice: the second run waits for the first
-concurrency:
-  group: tag
-  cancel-in-progress: false
 jobs:
   tag:
     if: github.ref == 'refs/heads/main'
@@ -34,6 +30,16 @@ jobs:
           git tag "v$VERSION" "$GITHUB_SHA"
           git push origin "v$VERSION"
           echo "Created v$VERSION at $GITHUB_SHA"
+  uso:
+    needs: tag
+    runs-on: ubuntu-latest
+    # two merges in a row do not upload the same file twice: the second upload waits for the first. Only this job: a
+    # third merge cancels a pending upload, never a tag, and the next upload catches up what it left
+    concurrency:
+      group: uso
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Upload the usage files that are missing
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,8 +48,13 @@ jobs:
           # catches up at the next merge
           VERSIONS="$(git ls-remote --tags origin 'refs/tags/v*' | sed -n 's#.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | awk -F. '$1 >= 2')"
           [ -n "$VERSIONS" ] || { echo "No version tag from 2.0.0 on"; exit 1; }
-          # only the files whose upload finished: a half-uploaded one is uploaded again
-          HAVE="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/uso" --jq '.assets[] | select(.state == "uploaded") | .name')"
+          # only the files whose upload finished; one left half-uploaded has no downloads and is deleted, so that it goes up again
+          ASSETS="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/uso" --jq '.assets[] | [.id, .state, .name] | @tsv')"
+          HAVE="$(printf '%s\n' "$ASSETS" | awk -F'\t' '$2 == "uploaded" {print $3}')"
+          printf '%s\n' "$ASSETS" | awk -F'\t' 'NF == 3 && $2 != "uploaded" {print $1}' | while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+            echo "Deleted a half-uploaded file ($id)"
+          done
           N="$(printf '%s\n' "$HAVE" | grep -c . || true)"
           # GitHub caps a release at 1000 files: 512 buckets and three per version leave room for about 160 versions
           [ "$N" -lt 950 ] || echo "::warning::The «uso» release has $N of the 1000 files GitHub allows"
