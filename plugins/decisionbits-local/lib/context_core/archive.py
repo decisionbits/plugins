@@ -165,6 +165,18 @@ def _restricted_head_end(d: str) -> int:
     return len(d)
 
 
+def _closed_restricted(d: str) -> bool:
+    """A restricted description carries « · cerrado:» right where with_closed_mark puts it: at the end of its head, or
+    at the end of the line when the head has no period. The same words elsewhere are prose."""
+    j = d.find(_MID_MARK)
+    if j < 0:
+        return False
+    head = d[:j]
+    if _restricted_head_end(head + " A") == len(head):
+        return True
+    return _restricted_head_end(head) == len(head) and not d[j + len(_MID_MARK):].strip()
+
+
 def line_closed(line: str) -> bool:
     """Whether an index line carries the closed marker: its description starts with «cerrado:», or, restricted (any
     spelling rules.starts_restricted reads: «Restringida:», «**restringido**:»), carries « · cerrado:» after its head.
@@ -174,7 +186,7 @@ def line_closed(line: str) -> bool:
         return False
     d = m.group(2).strip()
     if _RESTRICTED_WORD.match(d):
-        return _MID_MARK in d
+        return _closed_restricted(d)
     return d.startswith(CLOSED_MARK)
 
 
@@ -185,8 +197,8 @@ def with_closed_mark(line: str, closed: bool) -> str:
     if not m or line_closed(line) == closed:
         return line
     head, d = m.group(1), m.group(2).strip()
-    if head and not head.endswith(" "):
-        head += " "
+    if not re.search(r"[—–:-]\s*$", head) and not head.endswith(" "):
+        head += " "   # «- `p/`» with no separator: a space before the marker; a separator keeps its own spacing
     if _RESTRICTED_WORD.match(d):
         if closed:
             i = _restricted_head_end(d)

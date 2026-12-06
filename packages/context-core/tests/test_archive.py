@@ -102,6 +102,11 @@ class ClosedMark(unittest.TestCase):
 
     def test_prose_is_not_the_marker(self):
         self.assertFalse(a.line_closed("- `p/` — fase 1 cerrada el 2026-10-22; cerrado: no"))
+        self.assertFalse(a.line_closed("- `r/` — restringido: responsable Beto. Ronda; ver nota · cerrado: x"))
+
+    def test_spacing_comes_back(self):
+        for l in ("- `p/`:la feria", "- `p/`—la feria"):
+            self.assertEqual(a.with_closed_mark(a.with_closed_mark(l, True), False), l)
 
 
 class LeftOver(unittest.TestCase):

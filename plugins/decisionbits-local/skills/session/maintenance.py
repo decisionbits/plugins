@@ -488,9 +488,9 @@ def main(argv):
     for slug_v, today_v, new_v in rows_in_old_form(root, areas, account, is_ctx_owner):
         print("guia.md row · %s · says «%s» and the board only reads «Archivada el AAAA-MM-DD.»: «%s» is proposed, with the yes "
               "of %s, who answers for the common context" % (slug_v, today_v, new_v, ctx_name or "whoever answers for the common context"))
-    for slug_c, line_c, new_c, whose_c in closed_lines_unmarked(root, areas, account, is_ctx_owner, REG, who_is):
-        print("area.md line · %s · a closed project whose line has no «cerrado:»: «%s» is proposed instead of «%s», with the "
-              "yes of %s, who answers for the area (P94)" % (slug_c, new_c, line_c, whose_c or "whoever answers for the area"))
+    for slug_c, line_c, new_c, whose_c, why_c in closed_lines_unmarked(root, areas, account, is_ctx_owner, REG, who_is):
+        print("area.md line · %s · %s whose line has no «cerrado:»: «%s» is proposed instead of «%s», with the "
+              "yes of %s, who answers for the area (P94)" % (slug_c, why_c, new_c, line_c, whose_c or "whoever answers for the area"))
     for two in in_two_places_list(root, areas, account, is_ctx_owner):
         print("in two places · %s · read from one and written in the other: its owner decides which stays, and the other is "
               "merged or renamed; nothing is moved" % " and ".join(two))
@@ -628,7 +628,7 @@ def still_in_view(root, areas, account, is_ctx_owner, REG, who_is):
 def closed_lines_unmarked(root, areas, account, is_ctx_owner, REG, who_is):
     """2.2.3, P94: the closed projects (in their area's _ARCHIVO, with «Proyecto terminado» or «Proyecto archivado sin
     terminar» in their Estatus, or with no decisiones.md in their place) whose line in area.md does not carry the marker «cerrado:» that the opening skips. Each,
-    [(area/project, today's line, the proposed line, whose)]: proposed, written only with the yes of whoever answers for
+    [(area/project, today's line, the proposed line, whose, why)]: proposed, written only with the yes of whoever answers for
     the area; nothing is written here."""
     out = []
     for a in areas:
@@ -649,9 +649,13 @@ def closed_lines_unmarked(root, areas, account, is_ctx_owner, REG, who_is):
         for m in re.finditer(r"^- `([^`/]+)/?`.*$", section(body(ta), "Proyectos"), re.M):
             # scenario 7: also a line whose project has no decisiones.md in its place (an empty folder left behind, or
             # none), which every opening of the area would ask for and find refused
-            gone = not (area_dir / m.group(1) / "decisiones.md").is_file()
+            # none: a restricted project whose folder is not here may only be one Drive does not bring to this account
+            pf = area_dir / m.group(1)
+            restricted = bool(re.match(r"^- `[^`]+`\s*[—–:-]?\s*[\W_]*restringid[oa]\b", m.group(0), re.I))
+            gone = not (pf / "decisiones.md").is_file() and (pf.is_dir() or not restricted)
             if (m.group(1) in closed or gone) and not line_closed(m.group(0)):
-                out.append(("%s/%s" % (a["slug"], m.group(1)), m.group(0), with_closed_mark(m.group(0), True), whose))
+                why = "a closed project" if m.group(1) in closed else "a project with no decisiones.md in its place"
+                out.append(("%s/%s" % (a["slug"], m.group(1)), m.group(0), with_closed_mark(m.group(0), True), whose, why))
     return out
 
 

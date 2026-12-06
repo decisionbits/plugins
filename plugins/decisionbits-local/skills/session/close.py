@@ -1230,7 +1230,10 @@ def main(argv):
     # or loses it, with or without «linea» in this call (only whoever writes in the area writes that line)
     closing = (tipo_de_cierre("## Estatus\n" + status.strip() + "\n") is not None) if status else None
     mark_line = closing is not None and can_area and pa.is_file()
-    if closing is not None and not can_area and pa.is_file() and not area_ch.get("linea"):
+    def _current_line_closed():
+        cur = next((l for l in pa.read_text(encoding="utf-8").split("\n") if re.match(r"^- `" + re.escape(slug) + r"/?`", l)), None)
+        return None if cur is None else line_closed(cur)
+    if closing is not None and not can_area and pa.is_file() and not area_ch.get("linea") and _current_line_closed() not in (None, closing):
         s["rechazados"].append({"ruta": c.rel(pa), "motivo": f"la marca «cerrado:» de la línea del proyecto en area.md la escribe el responsable del área o quien colabora en ella; {account} no está en su fila de la tabla de áreas de guia.md: pásasela al responsable (sin ella, cada apertura del área pide las decisiones del proyecto)"})
     if area_ch.get("linea") or area_status or mark_line:
         def f_area(t, sm):
