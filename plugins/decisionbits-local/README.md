@@ -23,9 +23,13 @@ If you installed it under its former name, `memoria`, install Decisionbits Local
 
 Once per conversation, the opening of a session downloads two one-byte files from a public release of `decisionbits/plugins`, and GitHub counts the downloads. One file is picked by a number from 0 to 511 computed from your folder's title, which never leaves your computer; it lets us estimate how many organizations use the plugin. The other says the plugin's version and where it runs: in the cloud, on the desktop, or unknown. Nothing else is sent: not the title, your account, your files or their paths. As with any download, GitHub sees the address it comes from; nothing passes through Decisionbits. A failed download changes nothing. To turn it off for a folder, add the line `Contador de uso: no` to its `guia.md`, on a line of its own after the version in «Versión mínima del plugin», never right under that heading, or anywhere else in `guia.md`.
 
+## Reading GitHub
+
+In a project that builds software, the follow-up and the audit read the project's repositories through GitHub's REST API, only when someone asks for them. They send no credential and write nothing to GitHub. A public repository is read anonymously. A private one is read only from a Claude session in the cloud that has the repository attached; anywhere else the follow-up says «falta acceso de GitHub a <repo>» and saves nothing. They never run `gh` and never use a token saved on your computer.
+
 ## Privacy and support
 
-Decisionbits Local sends nothing to Decisionbits; the only thing it sends is the usage counter above, to GitHub. Its privacy policy is at https://decisionbits.com/privacy/local. For help, write to support@decisionbits.com or open an issue in [decisionbits/plugins](https://github.com/decisionbits/plugins/issues).
+Decisionbits Local sends nothing to Decisionbits; besides the reads of GitHub above, the only thing it sends is the usage counter, to GitHub. Its privacy policy is at https://decisionbits.com/privacy/local. For help, write to support@decisionbits.com or open an issue in [decisionbits/plugins](https://github.com/decisionbits/plugins/issues).
 
 ## Source and license
 

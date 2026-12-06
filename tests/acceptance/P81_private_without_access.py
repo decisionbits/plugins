@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""P81 · A private repository without a token (scenarios approved: Juanjo Jiménez-Alfaro, 2026-12-05, «Sí»).
+"""P81 · A private repository without access (scenarios approved: Juanjo Jiménez-Alfaro, 2026-12-05, «Sí»; 5 changed
+with his yes of 2026-12-06, «Sin token, privados desde la nube»: a «sensitive» field of the plugin reaches hooks and MCP
+servers, never a script Claude runs, so the plugin keeps no token).
 
-5. A private repository without a token. Given a repository GitHub does not answer without credentials and no token was
-   entered, when the follow-up runs, then nothing is saved and the tab says «falta el token de GitHub para <repo>», not
-   «no encontrado».
+5. A private repository without access. Given a repository GitHub does not answer without credentials, when the
+   follow-up runs, then nothing is saved and the tab says «falta acceso de GitHub a <repo>» and that it is read from a
+   cloud session with the repository attached, not «no encontrado».
+   (Until 2026-12-06: «…and no token was entered, … the tab says «falta el token de GitHub para <repo>»…».)
 
 From four sides (decided in the scenarios' brief):
 - follow_up.py --save, run as P81_never_gh.py runs it, against the fake GitHub with muestra/portal private (404 without
-  «Authorization: Bearer <token>», as GitHub answers): it exits with 3, the root stays the same byte for byte (with an
-  earlier seguimiento.md), and its output says «falta el token de GitHub para muestra/portal» and not «no encontrado»;
-  Added: with the token set, the same server answers and the entry is saved (exit 0);
+  credentials, as GitHub answers): it exits with 3, the root stays the same byte for byte (with an earlier
+  seguimiento.md), and its output says «falta acceso de GitHub a muestra/portal», names the cloud session, and not «no
+  encontrado»; Added: with the computer's GH_TOKEN and GITHUB_TOKEN set, it still sends no credential and saves nothing;
 - the board task (board-task/SKILL.md): the section that names «Actualizar desarrollo de» passes the follow-up's
   message to the generator with --aviso-desarrollo;
 - the generator: build_view.py <root> <out> --aviso-desarrollo "ventas/portal=<texto>" over the sample root of P61
   writes it as «aviso» in desarrollo/ventas--portal.json; Added: without the flag there is no «aviso»;
-- the page: paginaProyecto(D, "ventas--portal", {tab: "desarrollo"}) with dv.aviso = «falta el token de GitHub para
+- the page: paginaProyecto(D, "ventas--portal", {tab: "desarrollo"}) with dv.aviso = «falta acceso de GitHub a
   decisionbits/privado» shows that line before «Qué es», and nowhere «no encontrado».
-Usage, from the repository root: python3 -I tests/acceptance/P81_private_without_token.py (0 passes, 1 fails, 2 could
+Usage, from the repository root: python3 -I tests/acceptance/P81_private_without_access.py (0 passes, 1 fails, 2 could
 not be set up).
 """
 import pathlib, sys
@@ -31,34 +34,38 @@ import P81_never_gh as G  # noqa: E402  (the fake GitHub and how follow_up.py is
 import P81_button_updates_development as B  # noqa: E402  (the board task's text and the generator with flags)
 import json  # noqa: E402
 
-SAYS = f"falta el token de GitHub para {G.REPOSITORY}"
+SAYS = f"falta acceso de GitHub a {G.REPOSITORY}"
+CLOUD = "sesión en la nube"
 NOT_FOUND = "no encontrado"
-BOARD_NOTICE = "falta el token de GitHub para decisionbits/privado"
+BOARD_NOTICE = "falta acceso de GitHub a decisionbits/privado"
 
 
 def scenarios(inf):
     problems = []
-    # the follow-up, without a token, against a private repository
+    # the follow-up against a private repository
     gh = G.FakeGitHub(G.routes(), private={G.REPOSITORY})
     r = G.follow_up_root(G.PREVIOUS)
     before = G.snapshot(r)
     rc, out, err, ran, asked = G.follow_up(r, api=gh.url)
     if rc != 3:
-        problems.append(f"follow_up.py --save on a private repository without a token exited with {rc}, not 3"
+        problems.append(f"follow_up.py --save on a private repository without access exited with {rc}, not 3"
                         + (" (it ran `gh`)" if ran else "") + f": {G.short(out + err, 300)}")
     if G.snapshot(r) != before:
-        problems.append("follow_up.py --save on a private repository without a token changed the folder")
+        problems.append("follow_up.py --save on a private repository without access changed the folder")
     if SAYS not in out + err:
         problems.append(f"the output of follow_up.py does not say «{SAYS}»: {G.short(out + err, 300)}")
+    elif CLOUD not in out + err:
+        problems.append(f"the output of follow_up.py does not say how to read it («{CLOUD}»): {G.short(out + err, 300)}")
     if NOT_FOUND in (out + err).lower():
         problems.append(f"the output of follow_up.py says «{NOT_FOUND}»")
-    # Added: with the token, the same server answers and the entry is saved
+    # Added: with the computer's credentials set, none is sent and nothing is saved
     gh = G.FakeGitHub(G.routes(), private={G.REPOSITORY})
     r = G.follow_up_root(G.PREVIOUS)
+    before = G.snapshot(r)
     rc, out, err, ran, asked = G.follow_up(r, api=gh.url, token=G.TOKEN)
-    if rc != 0 or "| P01 | entregada" not in (r / G.FOLLOW_UP_PATH).read_text(encoding="utf-8"):
-        problems.append(f"(added) with the token set, follow_up.py --save on the private repository exited with {rc} "
-                        f"and did not save the entry: {G.short(out + err, 300)}")
+    if rc != 3 or G.snapshot(r) != before or any(a for _, a in gh.requests):
+        problems.append(f"(added) with the computer's GH_TOKEN and GITHUB_TOKEN set, follow_up.py --save on the private "
+                        f"repository exited with {rc}, changed the folder or sent a credential: {G.short(out + err, 300)}")
     # the board task passes the message to the generator
     sec = B.task_section(problems)
     if sec and "--aviso-desarrollo" not in sec:
@@ -87,7 +94,7 @@ def scenarios(inf):
             problems.append(f"the «Desarrollo» tab says «{BOARD_NOTICE}» after «Qué es», not at the top")
         if NOT_FOUND in text.lower():
             problems.append(f"the «Desarrollo» tab says «{NOT_FOUND}»")
-    inf.escenario("A private repository without a token", problems)
+    inf.escenario("A private repository without access", problems)
 
 
 if __name__ == "__main__":

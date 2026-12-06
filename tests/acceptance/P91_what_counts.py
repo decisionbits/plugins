@@ -89,7 +89,43 @@ def scenarios(inf):
             elif bool(f[key]) is not want:
                 problems.append(f"{what}: fuentes.{key} is {json.dumps(f[key], ensure_ascii=False)}, "
                                 f"not {'truthy' if want else 'falsy'}")
+    # Added (2.2.0, found on Juanjo's board on 2026-12-05): in two times, the inventory and then the generation on a copy,
+    # as the board's task does, an .md of entregables/ with «actualizado» counts as present too; before, the inventory
+    # left it out and the board said «Sin arquitectura» with the architecture in the folder
+    root = P61.root(files={K.CONFIGURATION: "---\nestado: vigente\nactualizado: 2026-12-01\n---\n\n# Configuración\n",
+                           P61.ARCHITECTURE: "---\nestado: vigente\nactualizado: 2026-12-01\n---\n\n# Arquitectura\n"})
+    d = two_times(root, problems)
+    if d is not None:
+        f = d.get("fuentes") or {}
+        for key in ("configuracion", "arquitectura"):
+            if not f.get(key):
+                problems.append(f"in two times (inventory, then the copy): fuentes.{key} is "
+                                f"{json.dumps(f.get(key), ensure_ascii=False)}, with the file in the folder")
     inf.escenario("(añadido) The generator writes fuentes.plan and fuentes.configuracion", problems)
+
+
+def two_times(root, problems):
+    """The board task's path: build_view.py --inventario on the root, the files it asks for copied, and the generation on
+    the copy with --desde-inventario. The project's development JSON, or None with the reason in problems."""
+    import shutil, subprocess, tempfile
+    gen, work = str(P61.GENERATOR), pathlib.Path(tempfile.mkdtemp(prefix="p91-dos-tiempos-"))
+    try:
+        r = subprocess.run([sys.executable, "-I", gen, str(root), "--inventario"], cwd=str(P61.REPO), stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True, timeout=120)
+        out = json.loads(r.stdout)
+        copy = work / "copia"
+        for rel in out["leer"]:
+            (copy / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / rel, copy / rel)
+        (work / "inv.json").write_text(json.dumps(out["inventario"], ensure_ascii=False), encoding="utf-8")
+        sal = work / "salida"
+        r = subprocess.run([sys.executable, "-I", gen, str(copy), str(sal), "--desde-inventario", str(work / "inv.json")],
+                           cwd=str(P61.REPO), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           text=True, timeout=120)
+        return P61.development_data(r.returncode, r.stdout, sal, problems)
+    except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as e:
+        problems.append(f"in two times, the generator could not be run: {e}")
+        return None
 
 
 if __name__ == "__main__":

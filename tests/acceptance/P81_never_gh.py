@@ -6,13 +6,15 @@
 
 How it is called (decided in the scenarios' brief): plugins/decisionbits-local/skills/development/follow_up.py keeps its
 CLI (`<root> <area/project> --asked-by "<Name>" [--save]`) and reads GitHub's REST API over HTTPS with Python's standard
-library, at https://api.github.com or at the address in DECISIONBITS_GITHUB_API; the token is
-CLAUDE_PLUGIN_OPTION_GITHUB_TOKEN, sent as «Authorization: Bearer <token>» when it is set and not sent when it is not.
+library, at https://api.github.com or at the address in DECISIONBITS_GITHUB_API, with no credential of its own. «The
+token, if any» is, since Juanjo's yes of 2026-12-06 («Sin token, privados desde la nube»: the plugin keeps no token), the
+computer's: GH_TOKEN and GITHUB_TOKEN set to a recognizable value, as a signed-in `gh` or a shell would have them; it
+must be sent in no request and appear in no file and no output.
 Here DECISIONBITS_GITHUB_API points at a fake GitHub written in this file (http.server in a thread, 127.0.0.1, port 0)
 that answers the paths the old `gh api` calls asked for (the ones tests/session/test_follow_up.py fakes), and a fake
 `gh` first in the PATH leaves a mark if anything runs it. The network is closed with a proxy that does not exist, except
-for 127.0.0.1. Added beyond the scenario: collect_github.py starts no `gh` either; the requests carry the token only when
-it is set.
+for 127.0.0.1. Added beyond the scenario: collect_github.py starts no `gh` either, nor sends or prints the computer's
+token; no request carries Authorization.
 
 This file also keeps what P81's script-side tests share (the fake GitHub, the sample root of test_follow_up.py copied as
 P69 copies it, and how a script is run against both): the other P81_* import it. How each scenario is read is in
@@ -39,7 +41,7 @@ GENERATOR = PLUGIN / "skills" / "board" / "build_view.py"
 PORTAL, REPOSITORY = "ventas/portal", "muestra/portal"
 FOLLOW_UP_PATH = "ventas/portal/entregables/seguimiento.md"
 TOKEN = "ghp_P81pruebaQueNoSeVe7c4e1a9b"   # recognizable: it must appear in no output and no file
-TOKEN_ENV = "CLAUDE_PLUGIN_OPTION_GITHUB_TOKEN"
+MACHINE_ENV = ("GH_TOKEN", "GITHUB_TOKEN")   # the computer's credentials, which the scripts never use
 API_ENV = "DECISIONBITS_GITHUB_API"
 
 # ---------- the sample root of tests/session/test_follow_up.py, copied (as P69 copies it) ----------
@@ -215,9 +217,10 @@ def fake_gh():
 
 def run(args, api=None, token=None, timeout=120):
     """Runs a script of the plugin with python3 -I from the repository root: the fake `gh` first in the PATH, the API at
-    «api», the token only if given, nothing of GH_*/GITHUB_* from whoever runs it, and the network closed but for
-    127.0.0.1. Returns (code, stdout, stderr, whether gh ran, what gh was asked)."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("GH_", "GITHUB_")) and k != TOKEN_ENV
+    «api», the computer's GH_TOKEN and GITHUB_TOKEN set to «token» only if given, nothing else of GH_*/GITHUB_* from
+    whoever runs it, and the network closed but for 127.0.0.1. Returns (code, stdout, stderr, whether gh ran, what gh
+    was asked)."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("GH_", "GITHUB_"))
            and k.upper() not in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")}
     b, mark = fake_gh()
     env["PATH"] = f"{b}{os.pathsep}{env.get('PATH', '')}"
@@ -227,7 +230,8 @@ def run(args, api=None, token=None, timeout=120):
     if api:
         env[API_ENV] = api
     if token:
-        env[TOKEN_ENV] = token
+        for k in MACHINE_ENV:
+            env[k] = token
     try:
         r = subprocess.run([sys.executable, "-I"] + [str(a) for a in args], cwd=str(REPO), env=env,
                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
@@ -257,7 +261,7 @@ def gh_problems(what, ran, asked, problems):
 def scenarios(inf):
     problems = []
     for token in (None, TOKEN):
-        what = "follow_up.py --save " + ("with the token set" if token else "without a token")
+        what = "follow_up.py --save " + ("with the computer's GH_TOKEN and GITHUB_TOKEN set" if token else "without them")
         gh = FakeGitHub(routes())
         r = follow_up_root(PREVIOUS)
         rc, out, err, ran, asked = follow_up(r, api=gh.url, token=token)
@@ -275,16 +279,10 @@ def scenarios(inf):
             for path, data in snapshot(r).items():
                 if TOKEN.encode() in data:
                     problems.append(f"{what}: the token appears in the file {path} of the root")
-            # Added: every request carries it as «Bearer»
-            bad = [p for p, a in gh.requests if a != f"Bearer {TOKEN}"]
-            if bad:
-                problems.append(f"(added) {what}: {len(bad)} requests do not carry «Authorization: Bearer <token>» "
-                                f"(the first: {bad[0]})")
-        else:
-            # Added: without a token, no Authorization at all
-            bad = [p for p, a in gh.requests if a]
-            if bad:
-                problems.append(f"(added) {what}: {len(bad)} requests carry an Authorization header (the first: {bad[0]})")
+        # Added: no request carries a credential, with or without the computer's
+        bad = [p for p, a in gh.requests if a]
+        if bad:
+            problems.append(f"(added) {what}: {len(bad)} requests carry an Authorization header (the first: {bad[0]})")
     # Added: collect_github.py starts no `gh` either
     if not COLLECT.is_file():
         problems.append(f"(added) collect_github.py is not at {COLLECT.relative_to(REPO)}")
@@ -292,10 +290,12 @@ def scenarios(inf):
         for token in (None, TOKEN):
             gh = FakeGitHub(routes())
             rc, out, err, ran, asked = run([COLLECT, REPOSITORY, "--desde", "2026-12-01"], api=gh.url, token=token)
-            what = "(added) collect_github.py " + ("with the token set" if token else "without a token")
+            what = "(added) collect_github.py " + ("with the computer's GH_TOKEN and GITHUB_TOKEN set" if token else "without them")
             gh_problems(what, ran, asked, problems)
             if token and (TOKEN in out or TOKEN in err):
                 problems.append(f"{what}: the token appears in its output")
+            if any(a for _, a in gh.requests):
+                problems.append(f"{what}: a request carries an Authorization header")
     inf.escenario("Never the computer's login (esencial)", problems)
 
 

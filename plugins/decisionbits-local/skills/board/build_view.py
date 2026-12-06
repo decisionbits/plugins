@@ -33,7 +33,7 @@ sizes; and meta/enfoque-candidatos.json, which does not go to the base: the upda
 """
 import sys, os, re, json, datetime, pathlib, hashlib, unicodedata
 
-ESTE_PLUGIN = "2.1.0"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.2.0"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 # --- quién escribe: «Quién es quién» y la tabla de áreas de guia.md, y la línea «Colabora:» de un proyecto ---
 # Since step 0 of the hosted version it lives in one place, the context_core package, and since P58 only once, as
@@ -69,7 +69,7 @@ from context_core.minimum import puerta_de_escritura  # noqa: E402
 # _ARCHIVO/ and a deliverable replaced in entregables/_ARCHIVO/; they are read by their usual name, and what is in
 # entregables/_ARCHIVO/ never counts as in force
 from context_core.archive import resolver as _resolver, tipo_de_cierre, fila_archivada, ARCHIVO  # noqa: E402
-from context_core.development import seccion_desarrollo, DESIGN, PLAN, FOLLOW_UP, ARCHITECTURE  # noqa: E402
+from context_core.development import seccion_desarrollo, DESIGN, PLAN, FOLLOW_UP, ARCHITECTURE, REPOSITORY_CONFIG, PLATFORM  # noqa: E402
 from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of, _header as _dv_header  # noqa: E402
 # --- fin de quién escribe ---
 ROOT = pathlib.Path(sys.argv[1])
@@ -172,7 +172,7 @@ PLUGIN_VERSION = _arg("--version")
 # The format of what the generator writes per project. The project and workshop fingerprints saved by an update
 # can be used to reuse their documents while this number does not change, even if the plugin version changes (1.24.3: before,
 # every version forced rereading the whole folder). Raise it as soon as what comes out for a project or an area changes.
-FORMATO_DATOS = "16"   # 2.0.1: the architecture's path and text in the Desarrollo tab, for «Diseño técnico»; 2.0.0 (F14B, second round): «docs_desarrollo», the design, the plan and the architecture linking to the Desarrollo tab; 2.0.0 (F14B): the drawings embedded in the detail and the design's text for its modal; 2.0.0 (reading of F13): each piece's pull request and the design with sections in English; 2.0.0 (P61): a development project brings «Qué es», its prototypes and its phases, without drawings; 2.0.0 (P59): no premises or challenges; 1.32.3: «base» delivered in the drawings; 1.32.0: the state of each box, «Recurso» in the infrastructure and point 4 unreviewed; 1.31.2: the drawing's warnings say «Arquitectura técnica»; 1.30.0: the plan by state, the data by groups and the system of the Desarrollo tab; 1.29.1: «En corto», the role of each box, the base and the hours of the Desarrollo tab; 1.29.0: the walkthrough, the verbs and the counts of the Desarrollo tab; 1.28.0: the mark and the Desarrollo tab of a development project; 1.26.8: the maintenance fixes go apart from the sessions; 1.25.3: «Acceso: Restringidas» is read as restricted
+FORMATO_DATOS = "17"   # 2.2.0: the configuration and the follow-up's notice of the Desarrollo tab, and an architecture with «actualizado» seen on a copy; 2.0.1: the architecture's path and text in the Desarrollo tab, for «Diseño técnico»; 2.0.0 (F14B, second round): «docs_desarrollo», the design, the plan and the architecture linking to the Desarrollo tab; 2.0.0 (F14B): the drawings embedded in the detail and the design's text for its modal; 2.0.0 (reading of F13): each piece's pull request and the design with sections in English; 2.0.0 (P61): a development project brings «Qué es», its prototypes and its phases, without drawings; 2.0.0 (P59): no premises or challenges; 1.32.3: «base» delivered in the drawings; 1.32.0: the state of each box, «Recurso» in the infrastructure and point 4 unreviewed; 1.31.2: the drawing's warnings say «Arquitectura técnica»; 1.30.0: the plan by state, the data by groups and the system of the Desarrollo tab; 1.29.1: «En corto», the role of each box, the base and the hours of the Desarrollo tab; 1.29.0: the walkthrough, the verbs and the counts of the Desarrollo tab; 1.28.0: the mark and the Desarrollo tab of a development project; 1.26.8: the maintenance fixes go apart from the sessions; 1.25.3: «Acceso: Restringidas» is read as restricted
 # --lineas: the inventory comes out in lines (inventory, how many files, their paths) to read it without another call.
 # --si-cambia <fingerprint>: if the root's fingerprint matches, it only prints «UP TO DATE» and nothing needs to be brought.
 # --sin-cambios <h1,h2,…>: the project fingerprints saved by the last update (meta/estado «huellas»). A project
@@ -1114,10 +1114,14 @@ def development_paths(project_text, project=""):
 
 def _deliverable_present(r):
     """Whether a file of entregables/ is in the folder: by the listing on a copy, or on disk."""
+    if (ROOT / r).is_file():
+        return True
     if INV is not None:
+        # the inventory lists only the deliverables whose date comes from the file (2.2.0: an .md with «actualizado», as the
+        # architecture and the configuration are, is not in it, but is in the copy: the board said «Sin arquitectura»)
         folder, _, n = r.rpartition("/entregables/")
         return "/" not in n and n in INV.get("entregables", {}).get(folder, {})
-    return (ROOT / r).is_file()
+    return False
 
 
 def architecture_of(sec):
@@ -1160,6 +1164,9 @@ def read_development(r):
 
 
 DEV_PATHS, _DEV_TEXTS = set(), {}
+# 2.2.0 (P81): --aviso-desarrollo "<area/project>=<text>", once per project, from the board task
+DEV_NOTICES = {k.strip().strip("/"): v.strip() for k, _, v in (sys.argv[i + 1].partition("=")
+               for i, a in enumerate(sys.argv[:-1]) if a == "--aviso-desarrollo") if v.strip()}
 
 
 # ---------- 1.30.0: the plan by state (P26) ----------
@@ -1653,6 +1660,14 @@ for a in guide_areas:
             pdoc["_desarrollo"]["fuentes"]["arquitectura"] = _arch
             if _arch_txt:
                 pdoc["_desarrollo"]["arquitectura_texto"] = _arch_txt
+            # 2.2.0 (P91): whether the configuration is in the folder, for «Kit incompleto» (its text is not read)
+            _cfg = next((r_ for r_ in (sec_.paths.get(REPOSITORY_CONFIG, ""), sec_.paths.get(PLATFORM, ""))
+                         if r_ and _board_may_open(r_) and _deliverable_present(r_)), "")
+            pdoc["_desarrollo"]["fuentes"]["configuracion"] = {"ruta": _cfg} if _cfg else None
+            # 2.2.0 (P81): what the follow-up of «Actualizar desarrollo» could not read, which the board task passes with
+            # --aviso-desarrollo "<area/project>=<text>", at the top of the tab
+            if DEV_NOTICES.get(rel(pc)):
+                pdoc["_desarrollo"]["aviso"] = DEV_NOTICES[rel(pc)]
             plan_by_state(pdoc["_desarrollo"], read_development(sec_.paths.get(PLAN, "")))
             # 2.0.0 (F14B, Juanjo's comment of 2026-12-04): the design, the plan and the architecture stay in «Documentos», but
             # their rows link to the Desarrollo tab; the board knows them by their file in this project's entregables/

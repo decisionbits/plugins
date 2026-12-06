@@ -14,7 +14,8 @@ the development skill says them when it connects the repository).
    instruction to connect the repository with write for a follow-up or an audit, saying in one line that it only reads
    and changing nothing; anything else stays on read, and nothing is connected at opening.
 
-Context: follow_up.py and collect_github.py read only through GitHub's REST API (`gh api`); a cloud session reaches
+Context: follow_up.py and collect_github.py read only through GitHub's REST API (`gh api` until 2.2.0; since P81, over
+HTTPS with the standard library, and the refusal reaches them through P07's GhBridge); a cloud session reaches
 that API only with the repository connected with credentials, and the connection to read gives only anonymous git: `gh api`
 answers «GitHub access to this repository is not enabled for this session».
 
@@ -137,16 +138,20 @@ def follow_up_root(previous=None):
 
 
 def run(args):
-    """Runs a script of the plugin with Python 3 -I from the repository root, with the refusing gh first in the PATH
-    and the network closed by a proxy that does not exist (as P07). Returns (code, stdout, stderr)."""
+    """Runs a script of the plugin with Python 3 -I from the repository root, with the network closed by a proxy that
+    does not exist except for 127.0.0.1, where P07's GhBridge answers from the refusing gh (since 2.2.0, P81, the
+    scripts read GitHub over HTTPS and never run `gh`). Returns (code, stdout, stderr)."""
+    import P07_audit as P07
     env = {k: v for k, v in os.environ.items() if not k.startswith("GH_") and not k.startswith("GITHUB_")
            and k.upper() not in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")}
     b = _tmp("gh-rechaza-")
     (b / "gh").write_text(f"#!{sys.executable} -I\n{GH_REFUSES}", encoding="utf-8")
     (b / "gh").chmod(0o755)
-    env["PATH"] = f"{b}{os.pathsep}{env.get('PATH', '')}"
+    bridge = P07.GhBridge(b / "gh")
+    env["DECISIONBITS_GITHUB_API"] = bridge.url
     for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
         env[k] = "http://127.0.0.1:9"
+    env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1,localhost"
     try:
         r = subprocess.run([sys.executable, "-I"] + [str(a) for a in args], cwd=str(REPO), env=env,
                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
@@ -154,6 +159,8 @@ def run(args):
         return r.returncode, r.stdout, r.stderr
     except subprocess.TimeoutExpired:
         return None, "", "took more than 120 seconds"
+    finally:
+        bridge.close()
 
 
 def short(text, n=500):

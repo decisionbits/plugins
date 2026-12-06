@@ -27,6 +27,7 @@ END = "# --- end of context_core ---"
 SCRIPTS = [PL / "skills/session/open.py", PL / "skills/session/close.py", PL / "skills/session/permissions.py",
            PL / "skills/session/maintenance.py", PL / "skills/board/apply_changes.py",
            PL / "skills/board/build_view.py", PL / "skills/development/follow_up.py", PL / "mirror.py",
+           PL / "skills/development/collect_github.py",
            PL / "skills/development/drawings.py",
            PL / "verify.sh"]
 
