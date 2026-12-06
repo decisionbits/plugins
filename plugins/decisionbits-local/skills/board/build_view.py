@@ -1121,7 +1121,7 @@ def _deliverable_present(r):
 
 
 def architecture_of(sec):
-    """2.0.1 (Juanjo, 2026-12-06): the architecture, which the design generates and the drawings come from, goes on the
+    """2.0.1 (Juanjo, 2026-12-05): the architecture, which the design generates and the drawings come from, goes on the
     board with them: {"ruta", "actualizado"} and its text, so the board opens it in place; None if it is not in the folder
     or the board may not open it. A file that came empty (a marker of a copy without a console) goes without text."""
     r = sec.paths.get(ARCHITECTURE, "")

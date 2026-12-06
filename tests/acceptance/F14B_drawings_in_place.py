@@ -17,7 +17,7 @@ the eye.
 Usage, from the repository root: python3 -I tests/acceptance/F14B_drawings_in_place.py (0 passes, 1 fails, 2 could not
 be set up).
 
-Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-06: the drawings go in «Diseño técnico», under the design
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the drawings go in «Diseño técnico», under the design
 and the architecture they come from, and that section is always there.
 """
 import pathlib, sys

@@ -20,7 +20,7 @@ plan.fases[].horas_cierre, horas_total, piezas_total, piezas_hechas and horas_fa
 read as text, for the «técnica» mark (data-marca="tecnica"), the pending decision's texts and «Cierre de fase». The
 dimming, the check, the folding, the order in the column, what the phase's header says and that the «Cierre de fase»
 line comes at the foot of the column with its hours are left to the verification: RESUMEN.md says so.
-Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-06: the board shows no «decisión pendiente» anywhere;
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the board shows no «decisión pendiente» anywhere;
 scenario 3 keeps checking only that para_antes arrives, and F14B_plan_cards.py checks that the cards do not bring it.
 Usage, from the repository's root: python3 -I tests/acceptance/P26_plan_by_state.py (0 passes, 1 fails, 2 not set up).
 """

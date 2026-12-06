@@ -15,7 +15,7 @@ other F14B_* of the development page import.
 Usage, from the repository root: python3 -I tests/acceptance/F14B_development_order.py (0 passes, 1 fails, 2 could not
 be set up).
 
-Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-06: before, the order was «Qué es» (with the design's
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: before, the order was «Qué es» (with the design's
 line), «Alcance», «Cómo funciona», «Reglas», «Prototipos», «Dibujos del diseño técnico» (only with drawings) and «Plan».
 """
 import pathlib, sys

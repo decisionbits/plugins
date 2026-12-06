@@ -3,7 +3,7 @@
 2026-12-03, «Sí y opción A»; brief decisionbits-product/plugin/taller/encargo-arreglos-lectura-F13.md).
 
 - Short lists. «Lo que sigue» shows 7 tasks, «Ahora» first, the rest behind «Ver las N»; the count stays in the header.
-  Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes (2026-12-06): the overdue tasks go first, in their own group
+  Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes (2026-12-05): the overdue tasks go first, in their own group
   «Vencidas», always in full, and the 7 count the rest.
   «Lo decidido» (area and project) shows the 5 most recent, the rest behind «Ver todas (N)»; a decision with a long
   «Por qué» shows its first sentence and the rest behind «Ver más». The same cut of 7 for the other lists that can pass

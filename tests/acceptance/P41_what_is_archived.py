@@ -9,7 +9,7 @@
   archived area with its own, in grey.
 - The choice stays. Dado the heading opened, Cuando the board is opened again in the same browser, Entonces what is
   archived still shows, and the heading still reads «Archivado · 2», now unfolded.
-(Changed on 2026-12-06 with Juanjo Jiménez-Alfaro's yes, in version 2.0.1: before, the closed project went to the end of
+(Changed on 2026-12-05 with Juanjo Jiménez-Alfaro's yes, in version 2.0.1: before, the closed project went to the end of
 its own area's list and the button at the foot read «Mostrar lo archivado (n)» / «Ocultar lo archivado».)
 - Nothing archived, no button. Dado a folder with no closed project and no archived area, Cuando the board opens,
   Entonces the menu has no button for the archived.

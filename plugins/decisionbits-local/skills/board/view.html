@@ -591,7 +591,7 @@ function paginaProyecto(D, id, ver){
   pasos.forEach((s, i) => { if(esEncabezado(s.texto)) grupos.push({h: s.texto.replace(/:$/, ""), is: []}); else { if(!grupos.length) grupos.push({h: null, is: []}); grupos[grupos.length - 1].is.push(i); } });
   const k = grupos.findIndex(g => g.h && /^ahora\b/i.test(g.h.trim()));
   if(k > 0) grupos.unshift(grupos.splice(k, 1)[0]);
-  // 2.0.1 (Juanjo, 2026-12-06): las vencidas, en un grupo propio arriba de todo y siempre enteras, con su fecha en rojo; el
+  // 2.0.1 (Juanjo, 2026-12-05): las vencidas, en un grupo propio arriba de todo y siempre enteras, con su fecha en rojo; el
   // resto sigue igual, con 7 a la vista
   const venc = p.cerrado ? [] : vencidasDe(D, p), enVenc = new Set(venc);
   grupos.forEach(g => { g.is = g.is.filter(i => !enVenc.has(i)); });
@@ -627,12 +627,12 @@ function paginaProyecto(D, id, ver){
 
 // 2.0.0 (P61, decisionbits-product/plugin#2026-12-01-6) y F14B (punto 5): lo que muestra un proyecto de desarrollo, de su
 // diseño, su plan y su último seguimiento («dv», que deja build_view.py en el detalle), en este orden (2.0.1, Juanjo,
-// 2026-12-06): «Qué es» (el objetivo), «Cómo funciona y reglas» (recortada, con «Ver todo») y el bloque «Base del desarrollo»,
+// 2026-12-05): «Qué es» (el objetivo), «Cómo funciona y reglas» (recortada, con «Ver todo») y el bloque «Base del desarrollo»,
 // siempre con sus cuatro: «Alcance» (el del diseño o, si no lo tiene, el del proyecto), «Prototipos», «Diseño técnico» (el
 // diseño, la arquitectura y sus dibujos, que se abren aquí, o lo que falta y cómo pedirlo) y «Plan», con cada fase y cada
 // pieza abriendo su tarjeta. Sin dv, «Cargando…».
 // «Para antes» (P22) ya no sale en el tablero: ni marca en la pieza, ni línea en su tarjeta, ni lista en la de la fase (2.0.1,
-// Juanjo, 2026-12-06: bastan las piezas y su estado). El plan lo sigue teniendo y la verificación lo pide.
+// Juanjo, 2026-12-05: bastan las piezas y su estado). El plan lo sigue teniendo y la verificación lo pide.
 const EST_PIEZA = e => { e = String(e || "").trim().toLowerCase(); return /^(unida|entregada)/.test(e) ? "hecha" : /^(en curso|revertida)/.test(e) ? "curso" : "pendiente"; };
 const horasTxt = n => n === null || n === undefined || n === "" ? "" : `${String(Math.round(+n * 10) / 10).replace(".", ",")} h`;
 const sinTecnicismo = x => !/^(ninguna|none|—|-)\.?$/i.test(String(x || "").trim());
@@ -654,7 +654,7 @@ function seccionDesarrollo(p, dv, ver){
   if(dv.falta) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">No se pudo traer el detalle de este proyecto: sincroniza el tablero.</p></section>`;
   const d = dv.diseno || {}, f = dv.fuentes || {}, seg = (f.seguimiento || {}).fecha || "", fd = f.diseno || {}, fa = f.arquitectura || null;
   const lista = xs => `<ul class="plain">${xs.map(x => `<li>${inline(x)}</li>`).join("")}</ul>`;
-  // «Qué es»: el objetivo; el diseño baja a «Diseño técnico», con lo que sale de él (2.0.1, Juanjo, 2026-12-06)
+  // «Qué es»: el objetivo; el diseño baja a «Diseño técnico», con lo que sale de él (2.0.1, Juanjo, 2026-12-05)
   let h = `<section><div class="sh"><h3>Qué es</h3></div>`;
   h += dv.diseno ? `<p class="lead">${inline(d.objetivo || p.objetivo || "")}</p>` : `<p class="vacio">Sin diseño que leer todavía.</p>`;
   h += `</section>`;
@@ -692,7 +692,7 @@ function seccionDesarrollo(p, dv, ver){
     : `<div class="doc" data-proto="${esc(x.nombre)}"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("") : `<p class="vacio">${TX.sinPrototipos}</p>`;
   h += `</section>`;
   // «Diseño técnico»: siempre, como cadena: el diseño, la arquitectura que se genera de él y los dibujos que salen de ella; lo
-  // que falta lo dice, con la frase para pedírselo a Claude (2.0.1, Juanjo, 2026-12-06)
+  // que falta lo dice, con la frase para pedírselo a Claude (2.0.1, Juanjo, 2026-12-05)
   const dib = dv.dibujos || [], pedir = `genera la arquitectura de ${p.nombre || p.id}`;
   h += `<section class="dtec"><div class="sh"><h3>${TX.disenoTecnico}</h3></div>`;
   if(fd.ruta) h += `<div class="doc-dev" data-doc-dev="diseno"><span><b>Diseño</b>${fd.actualizado ? " del " + fmtD(fd.actualizado) : ""}</span>${dv.diseno_texto ? `<button type="button" class="chip" data-abrir="diseno" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fd.ruta)}</code></span>`}</div>`;
@@ -789,7 +789,7 @@ function modalDibujo(dv, nombre, html){
   return marcoModal(esc(x.nombre), `<iframe class="dib-f" sandbox="allow-scripts" title="${esc(x.nombre)}" srcdoc="${esc(src)}"></iframe>`,
     `<button type="button" class="chip" data-abrir-pagina="${esc(x.nombre)}">${TX.abrirPagina}</button>`, "ancho alto");
 }
-// la tarjeta de una fase: para qué es, su versión, horas y piezas (2.0.1: sin «decisiones pendientes», decisión de Juanjo del 2026-12-06)
+// la tarjeta de una fase: para qué es, su versión, horas y piezas (2.0.1: sin «decisiones pendientes», decisión de Juanjo del 2026-12-05)
 function tarjetaFase(dv, fid){
   const pl = (dv || {}).plan || {}, x = (pl.fases || []).find(y => y.id === fid);
   if(!x) return marcoModal(esc(fid), `<p class="vacio">Esta fase ya no está en el plan.</p>`);
@@ -828,7 +828,7 @@ const ICONO_CODIGO = `<span class="dev-m" role="img" aria-label="Proyecto de des
 // restringido lo decide la página antes de llamarla. Un área está archivada si lo dice su fila de guia.md («archivada», que da
 // el generador); con todos sus proyectos cerrados y sin esa fila sigue vigente (arreglo 9 de la revisión de F13).
 function menuArchivado(areas, proyectos, ver){
-  // 2.0.1 (Juanjo, 2026-12-06): todo lo cerrado va junto al final, bajo un solo rótulo plegable «Archivado · n» que se abre y
+  // 2.0.1 (Juanjo, 2026-12-05): todo lo cerrado va junto al final, bajo un solo rótulo plegable «Archivado · n» que se abre y
   // se cierra en el mismo sitio; dentro, cada área en el orden de la guía con sus proyectos cerrados (archivo: true), y las
   // áreas archivadas con los suyos. Arriba, las áreas vigentes solo con lo abierto.
   const porId = {}; (proyectos||[]).forEach(p=>{ porId[p.id] = p; });

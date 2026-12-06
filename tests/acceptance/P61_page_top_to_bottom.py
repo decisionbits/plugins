@@ -20,7 +20,7 @@ funciona», «Reglas», «Prototipos» (and «Dibujos del diseño técnico» whe
 y piezas»; the scope, the steps and the rules are looked for in their own sections, and the open items anywhere in the
 development part. A design from before 2.0.0 names what it lacks once, with no empty list; «Alcance» is no longer
 counted in that line, since it is now a section of its own (F14B_development_order.py tests its fallback).
-Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-06: «Qué es», «Cómo funciona y reglas» (one box, its first
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: «Qué es», «Cómo funciona y reglas» (one box, its first
 three steps in view and «Ver todo»; the rules and the open items with ver.funciona) and the group «Base del desarrollo»
 with «Alcance», «Prototipos», «Diseño técnico» and «Plan»; the design's line goes down to «Diseño técnico».
 Usage, from the repository root: python3 -I tests/acceptance/P61_page_top_to_bottom.py (0 passes, 1 fails, 2 could not

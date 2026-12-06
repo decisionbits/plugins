@@ -16,7 +16,7 @@ changed here, and paginaProyecto of the «paginas» block of view.html with node
 Superseded by F14B (Juanjo's board comments, 2026-12-04): «Qué es» links the design and no longer the plan (no plan
 line and no plan path in the page); the section «Fases y piezas» is now «Plan»; and a piece's pull request is linked from
 its card (tarjetaPieza), since the piece's box opens that card: the box keeps its tooltip.
-Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-06: the design's line is in «Diseño técnico», not in «Qué es»,
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the design's line is in «Diseño técnico», not in «Qué es»,
 and «El diseño no tiene …» in «Cómo funciona y reglas»; the checks look there.
 Usage, from the repository root: python3 -I tests/acceptance/P61_f13_reading.py (0 passes, 1 fails, 2 could not be set
 up).

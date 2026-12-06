@@ -13,7 +13,7 @@ checked on its own: the piece's card brings «Qué entrega», which says it. The
 Usage, from the repository root: python3 -I tests/acceptance/F14B_plan_cards.py (0 passes, 1 fails, 2 could not be
 set up).
 
-Scenario changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-06: the phase's card no longer lists «the decisions
+Scenario changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the phase's card no longer lists «the decisions
 blocking it» and the piece's card no longer says «decisión pendiente»; the board shows no «Para antes» at all, and the
 test checks that neither card brings it.
 """
