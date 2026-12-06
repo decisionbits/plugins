@@ -10,17 +10,8 @@
   "license": "MIT",
   "homepage": "https://decisionbits.com",
   "repository": "https://github.com/decisionbits/plugins",
-  "icon": "./icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://decisionbits.com/en/docs/method/",
   "supportUrl": "https://decisionbits.com/en/contact/",
-  "privacyPolicyUrl": "https://decisionbits.com/en/privacy/local/",
-  "network": {
-    "hosts": [
-      "github.com",
-      "raw.githubusercontent.com",
-      "api.github.com",
-      "objects.githubusercontent.com",
-      "release-assets.githubusercontent.com"
-    ]
-  }
+  "privacyPolicyUrl": "https://decisionbits.com/en/privacy/local/"
 }

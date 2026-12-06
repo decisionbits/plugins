@@ -269,7 +269,7 @@ body.con-modal{overflow:hidden}
 // Los textos de pantalla que añade o cambia la ronda del tablero de F14 (F14B), juntos aquí para revisarlos y, con las raíces en
 // varios idiomas, pasarlos al paquete de idioma (decisionbits-product/plugin#2026-12-04). Siguen en español dentro de la página.
 const TX = {
-  estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance", alcanceDelProyecto: "del proyecto; el diseño no tiene Alcance",
+  estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
   sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
@@ -682,7 +682,7 @@ function seccionDesarrollo(p, dv, ver){
   // «Alcance», lo primero: el del diseño; sin él, el del proyecto, con su nota
   const ap = (d.alcance || []).length ? null : alcanceDeProyecto(p.alcance);
   if((d.alcance || []).length) h += `<section class="alcance" data-alcance="diseno"><div class="sh"><h3>${TX.alcance}</h3></div><p class="sub-h0">${TX.entra}</p>${lista(d.alcance)}${d.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(d.no_entra)}</p>` : ""}</section>`;
-  else if(ap) h += `<section class="alcance" data-alcance="proyecto"><div class="sh"><h3>${TX.alcance}</h3><small>${TX.alcanceDelProyecto}</small></div>${ap.intro ? `<p class="pq">${inline(ap.intro)}</p>` : ""}<p class="sub-h0">${TX.entra}</p>${lista(ap.entra)}${ap.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(ap.no_entra)}</p>` : ""}</section>`;
+  else if(ap) h += `<section class="alcance" data-alcance="proyecto"><div class="sh"><h3>${TX.alcance}</h3></div>${ap.intro ? `<p class="pq">${inline(ap.intro)}</p>` : ""}<p class="sub-h0">${TX.entra}</p>${lista(ap.entra)}${ap.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(ap.no_entra)}</p>` : ""}</section>`;
   else h += `<section class="alcance"><div class="sh"><h3>${TX.alcance}</h3></div><p class="vacio">${TX.sinAlcance}</p></section>`;
   // «Prototipos»: siempre; en el método, un prototipo es lo que se discute antes de construir, y que falte se ve
   const pr = dv.prototipos || [];

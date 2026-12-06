@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the «Claude outputs» guard (PreToolUse and PostToolUse hooks): it never exits with an error; it refuses writing
+# Tests the «Claude outputs» guard (PreToolUse and PostToolUse hooks): it refuses writing
 # into «Claude outputs» of a memory root (and into mnt/outputs when it is that folder) and lets writing anywhere else;
 # after a tool it warns of what newly appeared there, once per file, and stays silent without a root or on a failure.
 # Usage: tests/hook/test_outputs.sh
@@ -19,12 +19,13 @@ run() { # run <HOME> <json>
 pre() { run "$1" "{\"session_id\":\"s1\",\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"$2\",\"tool_input\":{\"$3\":\"$4\",\"content\":\"x\"}}"; }
 post() { run "$1" "{\"session_id\":\"$2\",\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"${3:-ls}\"},\"tool_response\":{}}"; }
 silent() { [ "$(cat "$tmp/rc")" = 0 ] && [ ! -s "$tmp/out" ] && [ ! -s "$tmp/err" ]; }
-refuses() { [ "$(cat "$tmp/rc")" = 0 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["hookSpecificOutput"]; assert d["hookEventName"]=="PreToolUse" and d["permissionDecision"]=="deny" and d["permissionDecisionReason"].startswith("[memoria-salidas]")' "$tmp/out" 2>/dev/null; }
+# 2.0.2: it refuses with exit 2 and the reason on stderr, and prints nothing on stdout (no permission decision)
+refuses() { [ "$(cat "$tmp/rc")" = 2 ] && [ ! -s "$tmp/out" ] && head -n 1 "$tmp/err" | grep -q '^\[memoria-salidas\]'; }
 warns() { [ "$(cat "$tmp/rc")" = 0 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["hookSpecificOutput"]; assert d["hookEventName"]=="PostToolUse" and d["additionalContext"].startswith("[memoria-salidas]") and sys.argv[2] in d["additionalContext"]' "$tmp/out" "$1" 2>/dev/null; }
 
 echo "Before writing"
 pre "$tmp/home" Write file_path "$M/Claude outputs/propuesta.pdf"; refuses; ok $? "refuses writing into the memory's «Claude outputs» (path with spaces), without error"
-grep -q 'restringido/' "$tmp/out" && grep -q 'outside mnt/' "$tmp/out"; ok $? "and says where it goes, what is confidential and what is temporary"
+grep -q 'restringido/' "$tmp/err" && grep -q 'outside mnt/' "$tmp/err"; ok $? "and says where it goes, what is confidential and what is temporary"
 pre "$tmp/home" Edit file_path "$M/claude OUTPUTS/notas.md"; refuses; ok $? "ignoring case, also when editing"
 pre "$tmp/home" NotebookEdit notebook_path "$M/Claude outputs/a.ipynb"; refuses; ok $? "and in a notebook"
 pre "$tmp/home" Write file_path "$M/ventas/cuentas/entregables/propuesta.md"; silent; ok $? "lets writing into a project"
