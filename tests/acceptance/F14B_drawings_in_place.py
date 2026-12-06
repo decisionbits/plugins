@@ -4,7 +4,8 @@
 
 - Drawings and documents open in place. The sync embeds `modelo-de-datos.html` and `arquitectura.html` when they
   exist. Each opens in a modal (`iframe` `srcdoc`, nothing loaded from outside), with «Abrir en página nueva». The
-  design opens rendered in the same modal. A project without drawings shows no section.
+  design opens rendered in the same modal. A project without drawings shows no section (2.0.1: it shows «Diseño técnico»
+  with no drawing buttons and says they are missing).
 
 From two sides: the board's generator (build_view.py) over P61's sample root after drawings.py wrote the two pages,
 and what it leaves in desarrollo/ventas--portal.json («dibujos», each with its page, byte for byte, in a file of its own
@@ -15,6 +16,9 @@ and modalDiseno(dv) of the «paginas» block of view.html, run with node as P59 
 the eye.
 Usage, from the repository root: python3 -I tests/acceptance/F14B_drawings_in_place.py (0 passes, 1 fails, 2 could not
 be set up).
+
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the drawings go in «Diseño técnico», under the design
+and the architecture they come from, and that section is always there.
 """
 import pathlib, sys
 
@@ -22,7 +26,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from F14B_development_order import *  # noqa: E402,F401,F403  (P61's harness, dv_full, real_data, inner)
 
-H_DRAWINGS = "Dibujos del diseño técnico"
+H_DRAWINGS = "Diseño técnico"   # 2.0.1; F14B: «Dibujos del diseño técnico»
 
 
 def front_matter_off(t):
@@ -119,14 +123,17 @@ def scenarios(inf):
         if not check_modal_drawing(problems, dv_full(), x["nombre"], x["html"], "by hand"):
             break
     check_modal_design(problems, dv_full(), "by hand", "Objetivo", "Pedir en línea")
-    # without the two pages: no «dibujos» and no section
+    # without the two pages: no «dibujos», and the section says what is missing (2.0.1)
     _, d0 = real_data(problems, with_drawings=False)
     if d0 is not None:
         if d0.get("dibujos") not in (None, []):
             problems.append(f"without the two pages, dibujos is {json.dumps(d0.get('dibujos'), ensure_ascii=False)[:120]}")
         h = page(d0, problems)
-        if h is not None and H_DRAWINGS in [t for t, _, _ in P59.headings(h)]:
-            problems.append(f"without the two pages, the page still has the <h3> «{H_DRAWINGS}»")
+        if h is not None:
+            if with_tag(P59.section(h, H_DRAWINGS), "data-dibujo"):
+                problems.append(f"without the two pages, «{H_DRAWINGS}» still has drawing buttons")
+            if not P59.elements(P59.section(h, H_DRAWINGS), "data-dtec-falta"):
+                problems.append(f"without the two pages, «{H_DRAWINGS}» does not say what is missing")
     inf.escenario("Drawings and documents open in place", problems)
 
 

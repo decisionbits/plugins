@@ -16,6 +16,8 @@ changed here, and paginaProyecto of the «paginas» block of view.html with node
 Superseded by F14B (Juanjo's board comments, 2026-12-04): «Qué es» links the design and no longer the plan (no plan
 line and no plan path in the page); the section «Fases y piezas» is now «Plan»; and a piece's pull request is linked from
 its card (tarjetaPieza), since the piece's box opens that card: the box keeps its tooltip.
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the design's line is in «Diseño técnico», not in «Qué es»,
+and «El diseño no tiene …» in «Cómo funciona y reglas»; the checks look there.
 Usage, from the repository root: python3 -I tests/acceptance/P61_f13_reading.py (0 passes, 1 fails, 2 could not be set
 up).
 """
@@ -24,6 +26,7 @@ import pathlib, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from P61_page_top_to_bottom import *  # noqa: E402,F401,F403  (what P61 shares)
+TECH = "Diseño técnico"   # 2.0.1
 
 # the sample's design with the headings in English, and «Scope» and «Open» added
 IN_ENGLISH = [
@@ -56,15 +59,15 @@ def design_in_english(problems):
     P05.igual(problems, "diseno.faltan (everything is there, in English)", P05.saca(d, "diseno", "faltan"), [])
     # the page: no «El diseño no tiene»
     h = P59.html_of("paginaProyecto", [d_with_development(d), PORTAL_ID, DEV_TAB], problems)
-    if h is not None and "El diseño no tiene" in P59.text_of(P59.section(h, "Qué es")):
-        problems.append("with the sections in English, «Qué es» still says «El diseño no tiene …»")
+    if h is not None and "El diseño no tiene" in P59.text_of(h):   # 2.0.1: the line moved to «Cómo funciona y reglas»
+        problems.append("with the sections in English, the page still says «El diseño no tiene …»")
 
 
 def design_documents(problems):
     h = P59.html_of("paginaProyecto", [d_with_development(dev_by_hand()), PORTAL_ID, DEV_TAB], problems)
     if h is None:
         return
-    q = P59.section(h, "Qué es")
+    q = P59.section(h, TECH)   # 2.0.1: the design's line moved from «Qué es» to «Diseño técnico»
     docs = {a.get("data-doc-dev"): t for _, a, t in with_tag(q, "data-doc-dev")}
     if "plan" in docs:   # F14B: no line for the plan
         problems.append("«Qué es» still links the plan (data-doc-dev=\"plan\")")
@@ -78,7 +81,7 @@ def design_documents(problems):
     dev["fuentes"]["plan"] = None
     h = P59.html_of("paginaProyecto", [d_with_development(dev), PORTAL_ID, DEV_TAB], problems)
     if h is not None:
-        ks = [a.get("data-doc-dev") for _, a, _ in with_tag(P59.section(h, "Qué es"), "data-doc-dev")]
+        ks = [a.get("data-doc-dev") for _, a, _ in with_tag(P59.section(h, TECH), "data-doc-dev")]
         if ks != ["diseno"]:
             problems.append(f"without a plan, «Qué es» links {ks}, not only the design")
 

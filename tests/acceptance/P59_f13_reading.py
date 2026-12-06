@@ -3,6 +3,8 @@
 2026-12-03, «Sí y opción A»; brief decisionbits-product/plugin/taller/encargo-arreglos-lectura-F13.md).
 
 - Short lists. «Lo que sigue» shows 7 tasks, «Ahora» first, the rest behind «Ver las N»; the count stays in the header.
+  Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes (2026-12-05): the overdue tasks go first, in their own group
+  «Vencidas», always in full, and the 7 count the rest.
   «Lo decidido» (area and project) shows the 5 most recent, the rest behind «Ver todas (N)»; a decision with a long
   «Por qué» shows its first sentence and the rest behind «Ver más». The same cut of 7 for the other lists that can pass
   about 10: an area's projects and the documents of an area and of a project.
@@ -142,9 +144,22 @@ def lists(problems):
     D2 = sample()
     h = html_of("paginaProyecto", [D2, "ventas--cuentas"], problems)
     if h is not None:
-        n = len([s for s in D2["proyectos"][0]["pasos"] if not str(s["texto"]).endswith(":")])
-        short_list(problems, "«Lo que sigue» of the sample", section(h, "Lo que sigue"), "data-paso", min(7, n), n, "pasos",
-                   f"Ver las {n}")
+        pasos = [s for s in D2["proyectos"][0]["pasos"] if not str(s["texto"]).endswith(":")]
+        n = len(pasos)
+        # 2.0.1: the overdue ones (date before «hoy») always in view, and 7 of the rest
+        overdue = len([s for s in pasos if s.get("fecha") and s["fecha"] < D2["hoy"]])
+        seen = min(n, overdue + 7)
+        short_list(problems, "«Lo que sigue» of the sample", section(h, "Lo que sigue"), "data-paso", seen, n, "pasos",
+                   f"Ver las {n}" if seen < n else "")
+        if overdue and "Vencidas" not in section(h, "Lo que sigue"):
+            problems.append("«Lo que sigue» of the sample has overdue tasks and no group «Vencidas»")
+        # 2.0.1 (review): each overdue task says «Vencida · <fecha> · hace N días», and the header's pill jumps to them,
+        # naming its project so it can do it from the «Desarrollo» tab too
+        if overdue:
+            if len(re.findall(r"Vencida · [^<]+ · hace \d+ días?", h)) != overdue:
+                problems.append(f"«Lo que sigue» does not say «Vencida · fecha · hace N días» on each of its {overdue} overdue tasks")
+            if not re.search(r"""<button\b[^>]*\bdata-ir-vencidas\s*=\s*["']ventas--cuentas["']""", h):
+                problems.append("with overdue tasks, the header's pill is not a button data-ir-vencidas=\"ventas--cuentas\"")
     return problems
 
 

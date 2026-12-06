@@ -13,18 +13,19 @@
 @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/inter-latin-600-normal.woff2") format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2")}
+/* 2.0.1: the neutrals, light and dark, are 1.32.5's, without the green tint; the accent and the warnings stay the design system's */
 :root{
-  --paper:#F4F5F3; --card:#FFFFFF; --ink:#17201C; --ink-soft:#3D4743; --soft:#5D6964; --line:#DFE3DF;
+  --paper:#F4F5F5; --card:#FFFFFF; --ink:#17191A; --ink-soft:#40474A; --soft:#666D70; --line:#DCDFE0;
   --accent:#0F6B4F; --accent-soft:#E3F1EA; --amber:#D29922; --warn:#8A5A00; --warn-soft:#FBF0D6; --late:#B3261E; --late-soft:#FBE6E3;
   --display:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --code:#EEF0F1;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
-  --paper:#141A17; --card:#1C2420; --ink:#E8EDE9; --ink-soft:#C9D2CD; --soft:#9AA8A1; --line:#2C3833;
+  --paper:#0E1112; --card:#171A1B; --ink:#E8EAEB; --ink-soft:#B0B6B8; --soft:#868D90; --line:#272C2E;
   --accent:#5FC49F; --accent-soft:#1D3A2F; --amber:#D29922; --warn:#E3B65A; --warn-soft:#3A2F14; --late:#F08A80; --late-soft:#3D1E1B;
   --code:#1F2425}}
 :root[data-theme="dark"]{color-scheme:dark;
-  --paper:#141A17; --card:#1C2420; --ink:#E8EDE9; --ink-soft:#C9D2CD; --soft:#9AA8A1; --line:#2C3833;
+  --paper:#0E1112; --card:#171A1B; --ink:#E8EAEB; --ink-soft:#B0B6B8; --soft:#868D90; --line:#272C2E;
   --accent:#5FC49F; --accent-soft:#1D3A2F; --amber:#D29922; --warn:#E3B65A; --warn-soft:#3A2F14; --late:#F08A80; --late-soft:#3D1E1B;
   --code:#1F2425}
 *{box-sizing:border-box}
@@ -51,6 +52,10 @@ code{font:13px var(--mono);background:var(--code);padding:1px 4px;border-radius:
 .idx .cerr{color:var(--soft)}
 .idx .sep{border-top:1px solid var(--line);margin:12px 0 4px}
 .idx .lnk{border:0;background:none;color:var(--accent);padding:6px 8px;font-size:13px}
+/* lo archivado (2.0.1): un rótulo plegable, en versalitas, y debajo sus áreas en gris y sin raya, como subtítulos */
+.idx .arch-t{font:600 11.5px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.idx .arch-c{display:inline-block;width:12px;font-size:11px}
+.idx .ar.en-arch{font:600 13.5px/1.2 var(--body);color:var(--soft);margin-top:6px;padding-top:6px;border-top:0}
 /* sincronizar: el icono de la 1.32.5 con la edad del tablero al lado («hoy», «1 d», «15 d») y el punto si hace falta */
 .sync-g{display:inline-flex;align-items:center;gap:2px;flex:none}
 .sync-cuando{font:500 12px/1 var(--body);color:var(--soft);white-space:nowrap}
@@ -137,7 +142,9 @@ section{color:var(--ink-soft);font-size:14.5px;background:var(--card);border:1px
 .row.done .t{text-decoration:line-through;color:var(--soft)}
 .sub-h{font-weight:600;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)}
 .pill{display:inline-block;font:500 12px var(--body);padding:2px 7px;border-radius:999px;white-space:nowrap}
-.pill.late{background:var(--late-soft);color:var(--late)} .pill.soon{background:var(--warn-soft);color:var(--warn)}
+.pill.late{background:var(--late-soft);color:var(--late)}
+.venc-f{color:var(--late);font-weight:600} .sub-h.venc-h{color:var(--late)} .sub-h.venc-h .pill{margin-left:4px;font-size:11px;padding:1px 7px}
+button.pill.a-venc{cursor:pointer;font:inherit;font-size:inherit} button.pill.a-venc:hover{text-decoration:underline} .pill.soon{background:var(--warn-soft);color:var(--warn)}
 .pill.dec{background:var(--accent-soft);color:var(--accent)} .pill.esp{background:var(--paper);color:var(--soft);border:1px solid var(--line)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;font-size:13px}
@@ -161,7 +168,7 @@ ul.plain{margin:6px 0 0;padding-left:18px} ul.plain li{margin:4px 0}
 .flash{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:6px;font-size:13px;max-width:min(560px,90vw);z-index:9}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #tip{position:fixed;z-index:20;background:var(--ink);color:var(--paper);font-size:12.5px;line-height:1.4;padding:6px 9px;border-radius:6px;pointer-events:none}
-@media (max-width:760px){.app{grid-template-columns:1fr} .idx{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)} main{padding:18px 16px 24px} footer{padding:0 16px 40px} .row{grid-template-columns:1fr} dl.est{grid-template-columns:1fr} .app>*{min-width:0} main{overflow-wrap:anywhere} .act{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:760px){.app{grid-template-columns:1fr} main{padding:18px 16px 24px} footer{padding:0 16px 40px} .row{grid-template-columns:1fr} dl.est{grid-template-columns:1fr} .app>*{min-width:0} main{overflow-wrap:anywhere} .act{grid-template-columns:minmax(0,1fr)!important}}
 
 .side-nombre{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side-i .dev-m{flex-shrink:0;margin-left:0}
@@ -183,8 +190,17 @@ h1 .dev-m svg{width:15px;height:15px}
 ol.prios{margin:0;padding-left:20px} ol.prios li{margin:2px 0}
 ul.est-proy{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:6px}
 ul.est-proy .pl{border:0;background:none;padding:0;color:var(--accent);font-weight:600}
-/* F14B (punto 5): «Alcance» lleva el borde del acento; el diseño y los dibujos se abren aquí */
-section.alcance{border-left:3px solid var(--accent)}
+/* 2.0.1: «Base del desarrollo» agrupa Alcance, Prototipos, Diseño técnico y Plan con el borde del acento y su rótulo, sin fondo
+   que compita con «Qué es»; el diseño técnico, como cadena: diseño → arquitectura → dibujos */
+.base{border-left:3px solid var(--accent);padding-left:14px;margin:26px 0 0}
+.base-h{margin:0 0 12px} .base-t{margin:0;font:700 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.base-h .w{margin:2px 0 0}
+.dtec .de{margin-left:18px;position:relative} .dtec .doc-dev.de{border-top:0;margin-top:4px;padding-top:2px}
+.dtec .de::before{content:"↳";position:absolute;left:-18px;color:var(--soft)}
+.dtec .dibs.de::before{content:none} .dtec .sub-h.de{margin-top:12px;padding-top:0;border-top:0}
+.dtec code.pedir{white-space:normal;user-select:all}
+section.funciona .more{margin-top:6px}
+@media (max-width:760px){.base{padding-left:8px}}
 .sub-h0{font-weight:600;margin:4px 0 0}
 .doc-dev{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:14px}
 .dibs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
@@ -194,7 +210,6 @@ section.alcance{border-left:3px solid var(--accent)}
 .fase-b{all:unset;cursor:pointer;border-radius:4px} .fase-b:hover b{color:var(--accent)} .fase-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pz button{font:500 12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--card);color:var(--ink);position:relative}
 .pz button:hover{border-color:var(--accent)!important}
-.pz-dec{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);margin-left:4px;vertical-align:middle}
 /* una fase completa (2026-12-04): una ✓ verde delante y su título más quieto; sus piezas, en verde, a la vista */
 .fase.completa .fase-b b{color:var(--soft);font-weight:600} .fase.completa .fase-b:hover b{color:var(--accent)} .fase.completa .ok-f{color:var(--accent);font-style:normal;font-weight:700}
 .doc-abre{all:unset;cursor:pointer;border-radius:4px} .doc-abre:hover b{color:var(--accent)} .doc-abre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -215,8 +230,30 @@ body.con-modal{overflow:hidden}
 .dib-f{border:0;width:100%;height:100%;display:block;background:#fff}
 .md h3,.md h4,.md h5{font-family:var(--display);font-weight:700;margin:18px 0 6px} .md h3:first-child{margin-top:0} .md p{margin:6px 0} .md pre{background:var(--code);padding:8px;border-radius:4px;overflow:auto}
 @media (max-width:760px){.modal{padding:0} .modal-c,.modal-c.ancho{width:100%;max-height:100vh;border-radius:0} .modal-c.alto{height:100vh}}
+/* 2.0.1: en el teléfono, el índice es un menú plegado, como en la 1.32.5: barra fija arriba con ☰, organización y sincronizar; el índice entra desde la izquierda con un velo detrás */
+.mob-bar,.idx-veil{display:none}
+@media (max-width:760px){
+  .mob-bar{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;z-index:30;height:calc(52px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 12px 0;background:var(--card);border-bottom:1px solid var(--line);transition:transform .2s ease}
+  .mob-tog{all:unset;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:10px;color:var(--ink);cursor:pointer;flex:none;font:400 22px/1 var(--body)}
+  .mob-tog:hover{background:var(--accent-soft)}
+  .mob-tog:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .mob-org{font:700 17px/1.1 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+  .mob-sync{flex:none;display:inline-flex}
+  .mob-sync .sync-ico{width:40px;height:40px}
+  .idx{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);height:100%;z-index:40;border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.2);padding-top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility 0s .2s}
+  .idx h1{display:none}
+  body.idx-open .idx{transform:none;visibility:visible;transition:transform .2s}
+  body.idx-open .idx-veil{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.35)}
+  body.idx-open .mob-bar{z-index:45}
+  body.idx-open{overflow:hidden}
+  .pane{padding-top:calc(52px + env(safe-area-inset-top,0px))}
+  body.bar-oculta:not(.idx-open) .mob-bar{transform:translateY(-100%)}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){.mob-bar,.idx,body.idx-open .idx{transition:none}}
 </style>
 
+<div class="mob-bar"><button type="button" id="mob-tog" class="mob-tog" aria-expanded="false" aria-controls="idx" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><span id="mob-org" class="mob-org"></span><span id="mob-sync" class="mob-sync"></span></div>
+<div class="idx-veil" data-idx-close></div>
 <div class="app">
   <nav id="idx" class="idx" aria-label="Índice de áreas y proyectos"></nav>
   <div class="pane">
@@ -233,11 +270,16 @@ body.con-modal{overflow:hidden}
 // varios idiomas, pasarlos al paquete de idioma (decisionbits-product/plugin#2026-12-04). Siguen en español dentro de la página.
 const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance", alcanceDelProyecto: "del proyecto; el diseño no tiene Alcance",
-  entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
-  sinPrototipos: "Sin prototipos todavía.", dibujos: "Dibujos del diseño técnico", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
+  entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
+  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
-  pulsa: "pulsa una fase o una pieza para ver su tarjeta", decisionPendiente: "decisión pendiente",
-  decisionesPendientes: "Decisiones pendientes", ninguna: "ninguna", piezasHechas: (h, t) => `${h} de ${t} piezas hechas`,
+  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", archivado: "Archivado",
+  base: "Base del desarrollo", baseSub: "Contra esto se construye, se sigue y se revisa.", sinAlcance: "Ni el diseño ni el proyecto dicen su alcance todavía.",
+  dtecSinDiseno: "El diseño técnico se genera del diseño: primero, el diseño.",
+  dtecSinArq: "Sin arquitectura todavía. Se genera del diseño y es la base del plan y de las revisiones.",
+  dtecSinDibujos: "Faltan los diagramas de la arquitectura: salen al generarla de nuevo.",
+  dtecSinDiagrama: n => `Falta el diagrama «${n}»: sale al generar de nuevo la arquitectura.`, pideloA: "Pídeselo a Claude:",
+  piezasHechas: (h, t) => `${h} de ${t} piezas hechas`,
   haceFalta: "Hace falta sincronizar", carpeta: "Mantenimiento y actividad", tabProyecto: "Proyecto", tabDesarrollo: "Desarrollo", alDia: "Al día", sinNada: "nada"
 };
 const plural = (n, uno, varios) => n === 1 ? uno : varios;
@@ -314,7 +356,8 @@ const faltaDecidir = p => { const x = estatus(p.en_corto).puntos.find(([k]) => /
 const enlaceP = p => `<button type="button" data-go="p-${esc(p.id)}">${esc(p.nombre)}</button>`;
 // listas cortas (arreglos de la lectura de F13): lo que sigue y los documentos y proyectos de 7 en 7, lo decidido de 5 en 5;
 // el resto tras un botón «Ver …» que pone ver[que] y pinta la lista entera
-const A_LA_VISTA_LISTA = 7, A_LA_VISTA_DEC = 5;
+const A_LA_VISTA_LISTA = 7, A_LA_VISTA_DEC = 5, A_LA_VISTA_PASOS = 3;
+const DIAGRAMAS = ["Modelo de datos", "Arquitectura"];   // los dos que escribe drawings.py (2.0.1)
 const botonVer = (que, txt) => `<button type="button" class="more" data-ver="${que}">${txt}</button>`;
 // la primera frase de un texto y lo que sigue, para «Ver más»
 function partirFrase(t){
@@ -412,6 +455,11 @@ function teToca(D){
 }
 
 // los botones de una tarea: «hecho» y «fecha»; la que habla de decidir, «Decidir con Claude»
+// las tareas abiertas de un proyecto cuya fecha ya pasó, con la misma regla que «En riesgo» (estadoProyecto): sus índices en p.pasos
+function vencidasDe(D, p){
+  if(!D || !D.hoy) return [];
+  return (p.pasos || []).map((s, i) => i).filter(i => { const s = p.pasos[i]; if(esEncabezado(s.texto) || hecho(D, p, s)) return false; const f = fechaDe(D, p, s); return f && diasEntre(f, D.hoy) > 0; });
+}
 function marcas(D, p, s, i){
   const k = `${esc(p.id)}|${i}`, f = fechaDe(D, p, s);
   if(hablaDeDecidir(s.texto)) return `<div class="acts"><button type="button" class="chip" data-copia="${esc(frasePaso(p))}">Decidir con Claude</button><button type="button" class="chip" data-marca="fecha" data-k="${k}">${f ? "Nueva fecha" : "Poner fecha"}</button></div>`;
@@ -526,12 +574,12 @@ function paginaProyecto(D, id, ver){
   // el objetivo, y debajo, más pequeña y separada, la línea del estado (la etiqueta, con la forma de su punto del lateral), quién
   // responde y la última sesión (2026-12-04, comentarios de Juanjo)
   const est = estadoProyecto(p, D.hoy, D);
-  h += `<div class="meta obj">${inline(p.objetivo || "")}</div><div class="meta2"><span class="pill est-p ${est.cls}" data-estado-cabecera="${esc(est.k)}" data-tip="${esc(est.tip)}"><i class="dot ${est.cls}" aria-hidden="true"></i>${esc(est.k.charAt(0).toUpperCase() + est.k.slice(1))}</span>${p.dueno ? `<span>Responsable <b>${esc(p.dueno)}</b></span>` : ""}${p.ultima_sesion ? `<span>Última sesión <b>${fmtD(p.ultima_sesion)}</b></span>` : ""}</div>`;
+  h += `<div class="meta obj">${inline(p.objetivo || "")}</div><div class="meta2">${(() => { const nV = vencidasDe(D, p).length, txt = `<i class="dot ${est.cls}" aria-hidden="true"></i>${esc(est.k.charAt(0).toUpperCase() + est.k.slice(1))}`; return nV && !p.cerrado ? `<button type="button" class="pill est-p ${est.cls} a-venc" data-estado-cabecera="${esc(est.k)}" data-ir-vencidas="${esc(p.id)}" data-tip="${esc(est.tip + " Pulsa para ir a las vencidas.")}">${txt}</button>` : `<span class="pill est-p ${est.cls}" data-estado-cabecera="${esc(est.k)}" data-tip="${esc(est.tip)}">${txt}</span>`; })()}${p.dueno ? `<span>Responsable <b>${esc(p.dueno)}</b></span>` : ""}${p.ultima_sesion ? `<span>Última sesión <b>${fmtD(p.ultima_sesion)}</b></span>` : ""}</div>`;
   // un proyecto de desarrollo, en dos pestañas: «Proyecto» (su seguimiento) y «Desarrollo» (lo que es, su alcance y su plan)
   if(p.desarrollo){
     const dev = ver.tab === "desarrollo", pid = esc(p.id);
     h += `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${!dev}" data-go="p-${pid}">${TX.tabProyecto}</button><button type="button" role="tab" aria-selected="${dev}" data-go="p-${pid}-t-desarrollo">${TX.tabDesarrollo}</button></div>`;
-    if(dev) return h + seccionDesarrollo(p, (D.desarrollo || {})[p.id]);
+    if(dev) return h + seccionDesarrollo(p, (D.desarrollo || {})[p.id], ver);
   }
   const e = estatus(p.en_corto);
   if(!e.tit && !e.puntos.length) e.tit = p.estado_resumen || primeraFrase(p.estado_actual) || "";   // sin «En corto», el primer párrafo de su estado
@@ -543,14 +591,19 @@ function paginaProyecto(D, id, ver){
   pasos.forEach((s, i) => { if(esEncabezado(s.texto)) grupos.push({h: s.texto.replace(/:$/, ""), is: []}); else { if(!grupos.length) grupos.push({h: null, is: []}); grupos[grupos.length - 1].is.push(i); } });
   const k = grupos.findIndex(g => g.h && /^ahora\b/i.test(g.h.trim()));
   if(k > 0) grupos.unshift(grupos.splice(k, 1)[0]);
-  const nTareas = grupos.reduce((n, g) => n + g.is.length, 0), lim = ver.pasos ? nTareas : A_LA_VISTA_LISTA;
+  // 2.0.1 (Juanjo, 2026-12-05): las vencidas, en un grupo propio arriba de todo y siempre enteras, con su fecha en rojo; el
+  // resto sigue igual, con 7 a la vista
+  const venc = p.cerrado ? [] : vencidasDe(D, p), enVenc = new Set(venc);
+  grupos.forEach(g => { g.is = g.is.filter(i => !enVenc.has(i)); });
+  if(venc.length){ grupos.forEach(g => { if(!g.h) g.h = "Lo demás"; }); grupos.unshift({h: "Vencidas", id: "vencidas", todas: true, is: venc}); }   // sin encabezado, el resto quedaría bajo «Vencidas»
+  const nTareas = grupos.reduce((n, g) => n + g.is.length, 0), lim = ver.pasos ? nTareas : A_LA_VISTA_LISTA + venc.length;
   let vistas = 0;
   for(const g of grupos){
-    const is = g.is.slice(0, Math.max(0, lim - vistas)); vistas += is.length;
+    const is = g.todas ? g.is : g.is.slice(0, Math.max(0, lim - vistas)); vistas += is.length;
     if(!is.length) continue;
-    if(g.h) h += `<p class="sub-h">${esc(g.h)}</p>`;
+    if(g.h) h += `<p class="sub-h${g.id ? " venc-h" : ""}"${g.id ? ` id="${g.id}" tabindex="-1"` : ""}>${esc(g.h)}${g.id ? ` <span class="pill late">${is.length}</span>` : ""}</p>`;
     h += is.map(i => { const s = pasos[i], f = fechaDe(D, p, s);
-      return `<div class="row dos${hecho(D, p, s) ? " done" : ""}" data-paso="${i}"><div><div class="t">${inline(s.texto)}</div>${f ? `<div class="w">${fmtD(f)}${f !== (s.fecha || null) ? " · fecha nueva, se escribe al sincronizar" : ""}</div>` : ""}</div>${p.cerrado ? "" : marcas(D, p, s, i)}</div>`; }).join("");
+      return `<div class="row dos${hecho(D, p, s) ? " done" : ""}" data-paso="${i}"><div><div class="t">${inline(s.texto)}</div>${f ? `<div class="w">${enVenc.has(i) ? `<span class="venc-f">Vencida · ${fmtD(f)} · hace ${diasEntre(f, D.hoy)} ${diasEntre(f, D.hoy) === 1 ? "día" : "días"}</span>` : fmtD(f)}${f !== (s.fecha || null) ? " · fecha nueva, se escribe al sincronizar" : ""}</div>` : ""}</div>${p.cerrado ? "" : marcas(D, p, s, i)}</div>`; }).join("");
   }
   if(!nTareas) h += `<p class="vacio">Sin siguientes pasos.</p>`;
   if(nTareas > vistas) h += botonVer("pasos", `Ver las ${nTareas}`);
@@ -573,16 +626,19 @@ function paginaProyecto(D, id, ver){
 }
 
 // 2.0.0 (P61, decisionbits-product/plugin#2026-12-01-6) y F14B (punto 5): lo que muestra un proyecto de desarrollo, de su
-// diseño, su plan y su último seguimiento («dv», que deja build_view.py en el detalle), en este orden: «Qué es» (con la línea del
-// diseño, que se abre aquí), «Alcance» (el del diseño o, si no lo tiene, el del proyecto), «Cómo funciona», «Reglas»,
-// «Prototipos» (siempre, aunque no haya), «Dibujos del diseño técnico» (si sus páginas existen; se abren aquí) y «Plan», con
-// cada fase y cada pieza abriendo su tarjeta. Sin dv, «Cargando…».
+// diseño, su plan y su último seguimiento («dv», que deja build_view.py en el detalle), en este orden (2.0.1, Juanjo,
+// 2026-12-05): «Qué es» (el objetivo), «Cómo funciona y reglas» (recortada, con «Ver todo») y el bloque «Base del desarrollo»,
+// siempre con sus cuatro: «Alcance» (el del diseño o, si no lo tiene, el del proyecto), «Prototipos», «Diseño técnico» (el
+// diseño, la arquitectura y sus dibujos, que se abren aquí, o lo que falta y cómo pedirlo) y «Plan», con cada fase y cada
+// pieza abriendo su tarjeta. Sin dv, «Cargando…».
+// «Para antes» (P22) ya no sale en el tablero: ni marca en la pieza, ni línea en su tarjeta, ni lista en la de la fase (2.0.1,
+// Juanjo, 2026-12-05: bastan las piezas y su estado). El plan lo sigue teniendo y la verificación lo pide.
 const EST_PIEZA = e => { e = String(e || "").trim().toLowerCase(); return /^(unida|entregada)/.test(e) ? "hecha" : /^(en curso|revertida)/.test(e) ? "curso" : "pendiente"; };
 const horasTxt = n => n === null || n === undefined || n === "" ? "" : `${String(Math.round(+n * 10) / 10).replace(".", ",")} h`;
 const sinTecnicismo = x => !/^(ninguna|none|—|-)\.?$/i.test(String(x || "").trim());
 function chipPieza(z){
   const h = horasTxt(z.horas);
-  return `<button type="button" class="pz-${EST_PIEZA(z.estado)}" data-pieza="${esc(z.id)}" data-estado="${esc(z.estado || "")}" aria-haspopup="dialog" ${tip(`${z.id}${z.nombre ? " · " + z.nombre : ""} · ${z.estado || "sin estado"}${h ? " · " + h : ""}`)}>${esc(z.id)}${z.para_antes ? `<i class="pz-dec" role="img" aria-label="${esc(TX.decisionPendiente)}"></i>` : ""}</button>`;
+  return `<button type="button" class="pz-${EST_PIEZA(z.estado)}" data-pieza="${esc(z.id)}" data-estado="${esc(z.estado || "")}" aria-haspopup="dialog" ${tip(`${z.id}${z.nombre ? " · " + z.nombre : ""} · ${z.estado || "sin estado"}${h ? " · " + h : ""}`)}>${esc(z.id)}</button>`;
 }
 // «Entra: …» y «No entra: …» del Alcance de proyecto.md, en sus dos partes: lo que entra como lista (sus puntos o su texto)
 function alcanceDeProyecto(txt){
@@ -592,29 +648,42 @@ function alcanceDeProyecto(txt){
   const intro = ls.filter(l => !/^([-*]|\d+[.)])\s+/.test(l)).join(" ");
   return {intro: items.length ? intro : "", entra: items.length ? items : (intro ? [intro] : []), no_entra: m ? m[2].trim().replace(/\n+/g, " ") : ""};
 }
-function seccionDesarrollo(p, dv){
+function seccionDesarrollo(p, dv, ver){
+  ver = ver || {};
   if(!dv) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">Cargando…</p></section>`;
   if(dv.falta) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">No se pudo traer el detalle de este proyecto: sincroniza el tablero.</p></section>`;
-  const d = dv.diseno || {}, f = dv.fuentes || {}, seg = (f.seguimiento || {}).fecha || "", fd = f.diseno || {};
+  const d = dv.diseno || {}, f = dv.fuentes || {}, seg = (f.seguimiento || {}).fecha || "", fd = f.diseno || {}, fa = f.arquitectura || null;
   const lista = xs => `<ul class="plain">${xs.map(x => `<li>${inline(x)}</li>`).join("")}</ul>`;
-  // «Qué es»: el objetivo y la línea del diseño, que se abre aquí mismo; ya no se enlaza el plan, que se dibuja abajo
+  // «Qué es»: el objetivo; el diseño baja a «Diseño técnico», con lo que sale de él (2.0.1, Juanjo, 2026-12-05)
   let h = `<section><div class="sh"><h3>Qué es</h3></div>`;
   h += dv.diseno ? `<p class="lead">${inline(d.objetivo || p.objetivo || "")}</p>` : `<p class="vacio">Sin diseño que leer todavía.</p>`;
-  if(fd.ruta) h += `<div class="doc-dev" data-doc-dev="diseno"><span>Diseño${fd.actualizado ? " del " + fmtD(fd.actualizado) : ""}</span>${dv.diseno_texto ? `<button type="button" class="chip" data-abrir="diseno" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fd.ruta)}</code></span>`}</div>`;
-  const faltan = (d.faltan || []).filter(x => !/^alcance$/i.test(x));
-  if(faltan.length) h += `<p class="vacio">El diseño no tiene ${faltan.map(x => `«${esc(x)}»`).join(" ni ")}.</p>`;
   h += `</section>`;
-  // «Alcance», lo principal: el del diseño; sin él, el del proyecto, con su nota
+  // «Cómo funciona y reglas», una caja bajo «Qué es» (2.0.1): los primeros pasos a la vista; las reglas y lo abierto, con «Ver todo»
+  const pasos = d.como_funciona || [], reglas = d.reglas || [], abierto = d.abierto || [];
+  const faltan = (d.faltan || []).filter(x => !/^alcance$/i.test(x));
+  if(pasos.length || reglas.length || abierto.length || faltan.length){
+    const corto = !ver.funciona && (pasos.length > A_LA_VISTA_PASOS || reglas.length > 0 || abierto.length > 0);
+    h += `<section class="funciona"><div class="sh"><h3>${TX.comoFunciona}</h3></div>`;
+    if(pasos.length) h += `<ol class="plain">${(corto ? pasos.slice(0, A_LA_VISTA_PASOS) : pasos).map(x => `<li>${inline(x)}</li>`).join("")}</ol>`;
+    if(corto){
+      const n = pasos.length - A_LA_VISTA_PASOS, resto = [n > 0 ? `${n} paso${n === 1 ? "" : "s"} más` : "",
+        reglas.length ? `${reglas.length} regla${reglas.length === 1 ? "" : "s"}` : "", abierto.length ? `${abierto.length} tema${abierto.length === 1 ? "" : "s"} abierto${abierto.length === 1 ? "" : "s"}` : ""].filter(Boolean);
+      h += `<p class="w" data-funciona-resto>${resto.join(" · ")}</p>` + botonVer("funciona", TX.verTodo);
+    } else {
+      if(reglas.length) h += `<p class="sub-h">${TX.reglas}</p><ul class="plain">${reglas.map(r => `<li>${inline(r.regla)}${r.excepcion && sinTecnicismo(r.excepcion) ? ` <span class="w">· salvo: ${inline(r.excepcion)}</span>` : ""}</li>`).join("")}</ul>`;
+      if(abierto.length) h += `<p class="sub-h">${TX.abierto}</p>` + lista(abierto);
+    }
+    if(faltan.length) h += `<p class="vacio">El diseño no tiene ${faltan.map(x => `«${esc(x)}»`).join(" ni ")}.</p>`;
+    h += `</section>`;
+  }
+  // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico y Plan, juntos y siempre; contra ellos se construye,
+  // se sigue y se revisa. Un grupo con su rótulo, no un <h3>, para que cada caja siga siendo una sección
+  h += `<div class="base" role="group" aria-labelledby="base-t"><div class="base-h"><p class="base-t" id="base-t">${TX.base}</p><p class="w">${TX.baseSub}</p></div>`;
+  // «Alcance», lo primero: el del diseño; sin él, el del proyecto, con su nota
   const ap = (d.alcance || []).length ? null : alcanceDeProyecto(p.alcance);
   if((d.alcance || []).length) h += `<section class="alcance" data-alcance="diseno"><div class="sh"><h3>${TX.alcance}</h3></div><p class="sub-h0">${TX.entra}</p>${lista(d.alcance)}${d.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(d.no_entra)}</p>` : ""}</section>`;
   else if(ap) h += `<section class="alcance" data-alcance="proyecto"><div class="sh"><h3>${TX.alcance}</h3><small>${TX.alcanceDelProyecto}</small></div>${ap.intro ? `<p class="pq">${inline(ap.intro)}</p>` : ""}<p class="sub-h0">${TX.entra}</p>${lista(ap.entra)}${ap.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(ap.no_entra)}</p>` : ""}</section>`;
-  if((d.como_funciona || []).length) h += `<section><div class="sh"><h3>${TX.comoFunciona}</h3></div><ol class="plain">${d.como_funciona.map(x => `<li>${inline(x)}</li>`).join("")}</ol></section>`;
-  if((d.reglas || []).length || (d.abierto || []).length) {
-    h += `<section><div class="sh"><h3>${TX.reglas}</h3></div>`;
-    if((d.reglas || []).length) h += `<ul class="plain">${d.reglas.map(r => `<li>${inline(r.regla)}${r.excepcion && sinTecnicismo(r.excepcion) ? ` <span class="w">· salvo: ${inline(r.excepcion)}</span>` : ""}</li>`).join("")}</ul>`;
-    if((d.abierto || []).length) h += `<p class="sub-h">${TX.abierto}</p>` + lista(d.abierto);
-    h += `</section>`;
-  }
+  else h += `<section class="alcance"><div class="sh"><h3>${TX.alcance}</h3></div><p class="vacio">${TX.sinAlcance}</p></section>`;
   // «Prototipos»: siempre; en el método, un prototipo es lo que se discute antes de construir, y que falte se ve
   const pr = dv.prototipos || [];
   h += `<section><div class="sh"><h3>${TX.prototipos}</h3><small>${pr.length || ""}</small></div>`;
@@ -622,11 +691,21 @@ function seccionDesarrollo(p, dv){
     : x.pagina ? `<div class="doc"><button type="button" class="pl" data-proto="${esc(x.nombre)}" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog"><b>${esc(x.nombre)}</b> · ${TX.abrir}</button></div>`
     : `<div class="doc" data-proto="${esc(x.nombre)}"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("") : `<p class="vacio">${TX.sinPrototipos}</p>`;
   h += `</section>`;
-  // «Dibujos del diseño técnico»: el modelo de datos y la arquitectura, si sus páginas existen; se abren aquí
-  const dib = dv.dibujos || [];
-  if(dib.length) h += `<section><div class="sh"><h3>${TX.dibujos}</h3></div><div class="dibs">${dib.map(x => x.html || x.pagina
+  // «Diseño técnico»: siempre, como cadena: el diseño, la arquitectura que se genera de él y los dibujos que salen de ella; lo
+  // que falta lo dice, con la frase para pedírselo a Claude (2.0.1, Juanjo, 2026-12-05)
+  const dib = dv.dibujos || [], pedir = `genera la arquitectura de ${p.nombre || p.id}`;
+  h += `<section class="dtec"><div class="sh"><h3>${TX.disenoTecnico}</h3></div>`;
+  if(fd.ruta) h += `<div class="doc-dev" data-doc-dev="diseno"><span><b>Diseño</b>${fd.actualizado ? " del " + fmtD(fd.actualizado) : ""}</span>${dv.diseno_texto ? `<button type="button" class="chip" data-abrir="diseno" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fd.ruta)}</code></span>`}</div>`;
+  if(fa) h += `<div class="doc-dev de" data-doc-dev="arquitectura"><span><b>Arquitectura</b> <span class="w">· generada del diseño${fa.actualizado ? ", del " + fmtD(fa.actualizado) : ""}</span></span>${dv.arquitectura_texto ? `<button type="button" class="chip" data-abrir="arquitectura" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fa.ruta)}</code></span>`}</div>`;
+  if(dib.length) h += `<p class="sub-h de">${TX.dibujosDe}</p><div class="dibs de">${dib.map(x => x.html || x.pagina
     ? `<button type="button" class="dib" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog"><b>${esc(x.nombre)}</b><span>${TX.abrir}</span></button>`
-    : `<div class="doc"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("")}</div></section>`;
+    : `<div class="doc"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("")}</div>`;
+  // un diagrama de los dos que falta también se dice, por su nombre
+  const sinDiag = dib.length ? DIAGRAMAS.filter(n => !dib.some(x => x.nombre === n)) : [];
+  const falta = !dv.diseno && !fd.ruta ? "diseno" : !fa ? "arquitectura" : !dib.length || sinDiag.length ? "dibujos" : "";
+  if(falta === "diseno") h += `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`;
+  else if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
+  h += `</section>`;
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
   const fases = pl.fases || [], vivas = fases.filter(x => x.estado !== "cerrada"), cerradas = fases.filter(x => x.estado === "cerrada");
@@ -641,8 +720,8 @@ function seccionDesarrollo(p, dv){
       + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; }).join("");
   if(cerradas.length) h += `<div class="fase" data-fases-cerradas="${cerradas.length}"><b>${cerradas.length} fase${cerradas.length === 1 ? " cerrada" : "s cerradas"}</b> <span class="w">${cerradas.reduce((n, x) => n + (x.piezas || []).length, 0)} piezas</span></div>`;
   if(!fases.length) h += `<p class="vacio">${dv.plan ? "El plan no tiene fases." : "Sin plan todavía."}</p>`;
-  else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"], ["pendiente", `<i class="pz-dec" aria-hidden="true"></i>`, TX.decisionPendiente]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
-  return h + `</section>`;
+  else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
+  return h + `</section></div>`;
 }
 
 // lo que se abre en la ventana (F14B, puntos 5 y 5e): el marco, el diseño, un dibujo y las tarjetas de fase y de pieza.
@@ -696,6 +775,11 @@ function modalDiseno(dv){
   const fd = (dv && dv.fuentes && dv.fuentes.diseno) || {};
   return marcoModal(`Diseño${fd.actualizado ? " del " + fmtD(fd.actualizado) : ""}`, `<div class="md">${mdHtml((dv || {}).diseno_texto)}</div>`, "", "ancho");
 }
+// 2.0.1: la arquitectura, que se genera del diseño, se abre igual
+function modalArquitectura(dv){
+  const fa = (dv && dv.fuentes && dv.fuentes.arquitectura) || {};
+  return marcoModal(`Arquitectura${fa.actualizado ? " del " + fmtD(fa.actualizado) : ""}`, `<div class="md">${mdHtml((dv || {}).arquitectura_texto)}</div>`, "", "ancho");
+}
 // un dibujo, en un iframe con srcdoc y sandbox: no se trae nada de fuera; «Abrir en página nueva» lo abre aparte
 // un dibujo o un prototipo que es un archivo HTML: su página llega aparte (datos/paginas/<huella>.json) y se pasa en html
 const paginaDe = (dv, nombre) => [...((dv || {}).dibujos || []), ...((dv || {}).prototipos || [])].find(y => y.nombre === nombre) || null;
@@ -705,24 +789,22 @@ function modalDibujo(dv, nombre, html){
   return marcoModal(esc(x.nombre), `<iframe class="dib-f" sandbox="allow-scripts" title="${esc(x.nombre)}" srcdoc="${esc(src)}"></iframe>`,
     `<button type="button" class="chip" data-abrir-pagina="${esc(x.nombre)}">${TX.abrirPagina}</button>`, "ancho alto");
 }
-// la tarjeta de una fase: para qué es, su versión, horas y piezas, y las decisiones que la bloquean
+// la tarjeta de una fase: para qué es, su versión, horas y piezas (2.0.1: sin «decisiones pendientes», decisión de Juanjo del 2026-12-05)
 function tarjetaFase(dv, fid){
   const pl = (dv || {}).plan || {}, x = (pl.fases || []).find(y => y.id === fid);
   if(!x) return marcoModal(esc(fid), `<p class="vacio">Esta fase ya no está en el plan.</p>`);
   const zs = (x.piezas || []).map(i => (pl.piezas || []).find(z => z.id === i)).filter(Boolean);
   const hechas = x.piezas_hechas !== null && x.piezas_hechas !== undefined ? x.piezas_hechas : zs.filter(z => EST_PIEZA(z.estado) === "hecha").length;
   const total = x.piezas_total !== null && x.piezas_total !== undefined ? x.piezas_total : zs.length;
-  const bloquean = zs.filter(z => z.para_antes && EST_PIEZA(z.estado) !== "hecha");
   const obj = String(x.en_llano || "").trim() || String(x.listo_cuando || "").trim();
   let b = obj ? `<p class="lead">${inline(obj)}</p>` : `<p class="vacio">El plan no dice para qué es esta fase.</p>`;
   if(x.que_podra) b += `<p class="pq">${inline(x.que_podra)}</p>`;
   b += `<dl class="est"><dt>Versión</dt><dd>${x.version ? esc(x.version) : "por fijar"}</dd>`;
   if(x.horas_total !== null && x.horas_total !== undefined) b += `<dt>Horas</dt><dd>${x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)}</dd>`;
-  b += `<dt>Piezas</dt><dd>${TX.piezasHechas(hechas, total)}</dd>`;
-  b += `<dt>${TX.decisionesPendientes}</dt><dd>${bloquean.length ? `<ul class="plain">${bloquean.map(z => `<li>${inline(z.para_antes)} <span class="w">(${esc(z.id)})</span></li>`).join("")}</ul>` : TX.ninguna}</dd></dl>`;
+  b += `<dt>Piezas</dt><dd>${TX.piezasHechas(hechas, total)}</dd></dl>`;
   return marcoModal(`${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}`, b);
 }
-// la tarjeta de una pieza: qué entrega y para quién, su estado y su pull request, sus horas y si espera una decisión
+// la tarjeta de una pieza: qué entrega y para quién, su estado y su pull request y sus horas (2.0.1: sin «decisión pendiente»)
 function tarjetaPieza(dv, pid){
   const pl = (dv || {}).plan || {}, z = (pl.piezas || []).find(y => y.id === pid);
   if(!z) return marcoModal(esc(pid), `<p class="vacio">Esta pieza ya no está en el plan.</p>`);
@@ -731,7 +813,6 @@ function tarjetaPieza(dv, pid){
   b += `<dl class="est"><dt>Estado</dt><dd>${esc(z.estado || "sin estado")}${z.fecha_estado ? ` <span class="w">· seguimiento del ${fmtD(z.fecha_estado)}</span>` : ""}</dd>`;
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
   if(z.horas !== null && z.horas !== undefined) b += `<dt>Horas</dt><dd>${horasTxt(z.horas)} de sesión con IA</dd>`;
-  if(z.para_antes) b += `<dt>${TX.decisionPendiente}</dt><dd>${inline(z.para_antes)}</dd>`;
   if(z.tecnica) b += `<dt>Técnica</dt><dd>sin escenarios ni verificación</dd>`;
   return marcoModal(`${esc(z.id)}${z.nombre ? " · " + esc(z.nombre) : ""}`, b + `</dl>`);
 }
@@ -747,15 +828,19 @@ const ICONO_CODIGO = `<span class="dev-m" role="img" aria-label="Proyecto de des
 // restringido lo decide la página antes de llamarla. Un área está archivada si lo dice su fila de guia.md («archivada», que da
 // el generador); con todos sus proyectos cerrados y sin esa fila sigue vigente (arreglo 9 de la revisión de F13).
 function menuArchivado(areas, proyectos, ver){
+  // 2.0.1 (Juanjo, 2026-12-05): todo lo cerrado va junto al final, bajo un solo rótulo plegable «Archivado · n» que se abre y
+  // se cierra en el mismo sitio; dentro, cada área en el orden de la guía con sus proyectos cerrados (archivo: true), y las
+  // áreas archivadas con los suyos. Arriba, las áreas vigentes solo con lo abierto.
   const porId = {}; (proyectos||[]).forEach(p=>{ porId[p.id] = p; });
-  const vigentes = [], archivadas = []; let n = 0;
+  const vigentes = [], archivo = []; let n = 0;
   for(const a of (areas||[])){
     const ps = (a.proyectos||[]).map(i=>porId[i]).filter(Boolean);
-    if(a.archivada){ n++; archivadas.push({slug:a.slug, archivada:true, proyectos:ps.map(p=>({id:p.id, cerrado:true}))}); continue; }
+    if(a.archivada){ n++; archivo.push({slug:a.slug, archivada:true, archivo:true, proyectos:ps.map(p=>({id:p.id, cerrado:true}))}); continue; }
     const cerrados = ps.filter(p=>p.cerrado); n += cerrados.length;
-    vigentes.push({slug:a.slug, archivada:false, proyectos:ps.filter(p=>!p.cerrado).map(p=>({id:p.id, cerrado:false})).concat(ver ? cerrados.map(p=>({id:p.id, cerrado:true})) : [])});
+    vigentes.push({slug:a.slug, archivada:false, proyectos:ps.filter(p=>!p.cerrado).map(p=>({id:p.id, cerrado:false}))});
+    if(cerrados.length) archivo.push({slug:a.slug, archivada:false, archivo:true, proyectos:cerrados.map(p=>({id:p.id, cerrado:true}))});
   }
-  return {boton: n ? (ver ? "Ocultar lo archivado" : `Mostrar lo archivado (${n})`) : null, grupos: ver ? vigentes.concat(archivadas) : vigentes};
+  return {boton: n ? `Archivado · ${n}` : null, abierto: !!(n && ver), grupos: n && ver ? vigentes.concat(archivo) : vigentes};
 }
 // <<< archivado
 // el índice: inicio, «Mantenimiento y actividad» (la página «Carpeta» de P60, solo para quien administra) y la ayuda en
@@ -764,19 +849,20 @@ function menuArchivado(areas, proyectos, ver){
 function indice(D, filtro){
   const q = String(filtro || "").trim().toLowerCase(), m = D.meta || {};
   const ps = (D.proyectos || []).map(p => ({...p, cerrado: !!p.cerrado && legible(p)}));
-  const {boton, grupos} = menuArchivado(D.areas || [], ps, !!D.verArchivado || !!q);
+  const {boton, abierto, grupos} = menuArchivado(D.areas || [], ps, !!D.verArchivado || !!q);
+  const rotuloArch = () => `<li class="sep"></li><li><button type="button" class="nv arch-t" data-arch aria-expanded="${abierto}"><span class="arch-c" aria-hidden="true">${abierto ? "▾" : "▸"}</span><span class="side-nombre">${esc(boton)}</span></button></li>`;
   let h = `<li><button type="button" class="nv top" data-go="">Inicio</button></li>`;
   if(!q) h += `${veCarpeta(D) ? `<li><button type="button" class="nv top" data-go="carpeta">${TX.carpeta}</button></li>` : ""}<li><a class="nv top" href="${AYUDA}" target="_blank" rel="noopener">Cómo funciona ↗</a></li>`;
   let rotulo = false;
   for(const g of grupos){
     const a = areaDe(D, g.slug); if(!a) continue;
-    if(g.archivada && !rotulo && !q){ h += `<li class="sep"></li><li class="w" style="padding:4px 8px">Archivado</li>`; rotulo = true; }
     const lista = g.proyectos.map(x => proyDe(D, x.id)).filter(p => p && (!q || String(p.nombre).toLowerCase().includes(q) || String(a.nombre).toLowerCase().includes(q)));
     if(q && !lista.length) continue;
-    h += `<li><button type="button" class="nv ar${g.archivada ? " cerr" : ""}" data-go="a-${esc(a.slug)}"${g.archivada ? " data-archivado" : ""}><span class="side-nombre">${esc(a.nombre)}</span>${g.archivada ? ` <span class="pill esp">archivada</span>` : ""}</button></li>`;
+    if(g.archivo && !rotulo){ h += q ? `<li class="sep"></li><li class="nv arch-t arch-q">${esc(TX.archivado)}</li>` : rotuloArch(); rotulo = true; }
+    h += `<li><button type="button" class="nv ar${g.archivo ? " cerr en-arch" : ""}" data-go="a-${esc(a.slug)}"${g.archivada ? " data-archivado" : ""}><span class="side-nombre">${esc(a.nombre)}</span></button></li>`;
     for(const p of lista) h += `<li><button type="button" class="nv pr${p.cerrado ? " cerr" : ""}" data-go="p-${esc(p.id)}${p.desarrollo && PESTANA === "desarrollo" ? "-t-desarrollo" : ""}"${p.cerrado ? " data-archivado" : ""}>${legible(p) ? puntoEstado(p, D.hoy, D) : ""}<span class="side-nombre">${esc(p.nombre)}</span>${p.desarrollo ? ICONO_CODIGO : ""}</button></li>`;
   }
-  if(boton && !q) h += `<li><button type="button" class="lnk" data-arch>${esc(boton)}</button></li>`;
+  if(boton && !q && !rotulo) h += rotuloArch();
     h += `<li class="sep"></li><li class="logo-li"><a class="logo-db" data-logo href="https://decisionbits.com" target="_blank" rel="noopener" aria-label="Decisionbits, en decisionbits.com" data-tip="Abre decisionbits.com en otra pestaña">${MARCA_DB}</a></li>`;
   return `<ul>${h}</ul>`;
 }
@@ -986,6 +1072,12 @@ function syncBtn(){
 
 // ---- pintar ----
 const sinDatosTxt = () => SIN_DATOS === "falta" ? `<p class="vacio">Este tablero todavía no tiene sus datos con la versión nueva del plugin. Dile a Claude, con la carpeta conectada, «sincroniza el tablero», o espera a su puesta al día.</p>` : `<p class="vacio">No se pudieron traer los datos del tablero. Vuelve a cargar la página; si sigue, dile a Claude «sincroniza el tablero».</p>`;
+let IR_VENCIDAS = false;
+function irAVencidas(){
+  const g = document.getElementById("vencidas"); if(!g) return false;
+  g.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start"}); g.focus({preventScroll: true});
+  return true;
+}
 function render(){
   try{ _render(); }
   catch(err){ console.error(err); $("#main").innerHTML = `<p class="vacio">No se pudo mostrar esta página (${esc((err && err.message) || err)}). Vuelve a cargar la página; si sigue, dile a Claude «sincroniza el tablero».</p>`; }
@@ -995,11 +1087,14 @@ function _render(){
   const org = (META && META.organizacion) || "Tablero";
   const sb = syncBtn();
   $("#idx").innerHTML = `<h1><span>${esc(org)}</span>${sb}</h1>${sb ? "" : `<div class="sync">${META && META.snapshot ? "al día del " + fmtD(META.snapshot) : ""}</div>`}<label for="q" style="position:absolute;left:-9999px">Buscar</label><input id="q" type="search" placeholder="Buscar área o proyecto" value="${esc(FILTRO)}">${META ? indice(d, FILTRO) : ""}`;
+  const mo = $("#mob-org"); if(mo) mo.textContent = org; const ms = $("#mob-sync"); if(ms) ms.innerHTML = sb;
   const cur = v.nivel === "area" ? "a-" + v.id : v.nivel === "proyecto" ? "p-" + v.id : v.nivel === "carpeta" ? "carpeta" : "";
-  document.querySelectorAll("#idx [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go.replace(/-t-desarrollo$/, "") === cur ? "page" : "false"));
+  let yaActual = false;   // un área con proyectos cerrados sale dos veces: solo la primera es la página actual
+  document.querySelectorAll("#idx [data-go]").forEach(b => { const es = !yaActual && b.dataset.go.replace(/-t-desarrollo$/, "") === cur; if(es) yaActual = true; b.setAttribute("aria-current", es ? "page" : "false"); });
   const q = $("#q"); if(q && document.activeElement !== q && FILTRO){ /* conserva lo escrito */ }
   if(!META){ $("#main").innerHTML = SIN_DATOS ? sinDatosTxt() : `<p class="vacio">Cargando…</p>`; $("#foot").innerHTML = ""; return; }
   $("#main").innerHTML = v.nivel === "carpeta" ? paginaCarpeta(d) : v.nivel === "proyecto" ? paginaProyecto(d, v.id, {...VER, tab: v.tab}) : v.nivel === "area" ? paginaArea(d, v.id, VER) : paginaInicio(d, VER);
+  if(IR_VENCIDAS){ IR_VENCIDAS = false; requestAnimationFrame(irAVencidas); }
   if(FECHA_ABIERTA){ const [pid, i] = FECHA_ABIERTA.split("|"); const r = document.querySelector(`[data-marca="fecha"][data-k="${CSS.escape(FECHA_ABIERTA)}"]`); if(r){ r.closest(".acts").insertAdjacentHTML("afterend", formFecha(FECHA_ABIERTA)); const inp = $("#fecha-in"); if(inp) inp.focus(); } else FECHA_ABIERTA = ""; void pid; void i; }
   if(v.nivel === "proyecto" && byId[v.id] && byId[v.id].desarrollo) traerTextos(v.id);
   $("#foot").innerHTML = esc(`Al día del ${fmtL(META.snapshot)}${META.sincronizado ? ` · puesto al día desde la carpeta el ${new Date(META.sincronizado).toLocaleString("es-MX", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).replace(/\.$/, "")}` : ""}. La carpeta manda: lo que marcas aquí, una tarea hecha o una fecha nueva, se escribe en ella en la siguiente sincronización.`);
@@ -1049,13 +1144,13 @@ document.addEventListener("click", e => {
   const o = e.target.closest && e.target.closest("[data-abrir],[data-dibujo],[data-fase],[data-pieza]");
   if(o && o.tagName === "BUTTON"){ const dv = dvActual(); if(!dv) return;
     if(o.dataset.dibujo){ verPagina(o.dataset.dibujo); return; }
-    abrirModal(o.dataset.abrir === "diseno" ? modalDiseno(dv) : o.dataset.fase ? tarjetaFase(dv, o.dataset.fase) : tarjetaPieza(dv, o.dataset.pieza)); return; }
+    abrirModal(o.dataset.abrir === "diseno" ? modalDiseno(dv) : o.dataset.abrir === "arquitectura" ? modalArquitectura(dv) : o.dataset.fase ? tarjetaFase(dv, o.dataset.fase) : tarjetaPieza(dv, o.dataset.pieza)); return; }
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("#modal").hidden){ e.stopImmediatePropagation(); cerrarModal(); } }, true);
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("button,[data-go]"); if(!b) return;
   if(b.getAttribute("role") === "tab" && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
-  if(b.dataset.go !== undefined){ VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
+  if(b.dataset.go !== undefined){ if(b.closest("#idx")) menuIdx(false); VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
   if(b.dataset.todo){ VER = {...VER, todo: true}; render(); return; }
   if(b.dataset.ver){ VER = {...VER, [b.dataset.ver === "docs-lista" ? "docs_todos" : b.dataset.ver]: true}; render(); return; }
   if(b.dataset.docs){ VER = {...VER, docs: b.dataset.docs, docs_todos: false}; render(); return; }
@@ -1064,12 +1159,42 @@ document.addEventListener("click", e => {
   if(b.dataset.fechaOk){ const inp = $("#fecha-in"); ponerFecha(b.dataset.fechaOk, inp ? inp.value : ""); return; }
   if(b.dataset.fechaNo !== undefined){ FECHA_ABIERTA = ""; render(); return; }
   if(b.dataset.copia || b.dataset.copy){ e.preventDefault(); copiar(b.dataset.copia || b.dataset.copy, b); return; }
+  // las vencidas están en la pestaña «Proyecto»: desde «Desarrollo» se va allí y luego a ellas (revisión de la 2.0.1)
+  if(b.dataset.irVencidas !== undefined){ if(!irAVencidas() && b.dataset.irVencidas){ PESTANA = "proyecto"; IR_VENCIDAS = true; location.hash = "p-" + b.dataset.irVencidas; } return; }
   if(b.dataset.sync !== undefined){ sincronizar(); return; }
   if(b.dataset.arch !== undefined){ VER_ARCH = !VER_ARCH; try{ localStorage.setItem("ver-archivadas", VER_ARCH ? "1" : "0"); }catch(err){} render(); return; }
 });
 document.addEventListener("input", e => { if(e.target.id !== "q") return; FILTRO = e.target.value; const pos = e.target.selectionStart; clearTimeout(render.t); render.t = setTimeout(() => { render(); const q = $("#q"); if(q){ q.focus(); try{ q.setSelectionRange(pos, pos); }catch(x){} } }, 150); });
 document.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.id === "fecha-in"){ const b = document.querySelector("[data-fecha-ok]"); if(b) b.click(); } if(e.key === "Escape" && FECHA_ABIERTA){ FECHA_ABIERTA = ""; render(); } });
 window.addEventListener("hashchange", () => { VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; cerrarModal(); render(); });
+
+// ---- teléfono: el índice como menú plegado (2.0.1, el mecanismo de la 1.32.5); sus iconos son caracteres, no SVG, que P61 deja solo para los iconos del tipo de proyecto ----
+const MENU_ICO = '<span aria-hidden="true">☰</span>', CERRAR_ICO = '<span aria-hidden="true">✕</span>';
+function menuIdx(abrir){
+  document.body.classList.toggle("idx-open", !!abrir);
+  const t = $("#mob-tog"); if(!t) return;
+  t.setAttribute("aria-expanded", String(!!abrir)); t.setAttribute("aria-label", abrir ? "Cerrar menú" : "Abrir menú"); t.innerHTML = abrir ? CERRAR_ICO : MENU_ICO;
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest ? e.target : null; if(!c) return;
+  if(c.closest("#mob-tog")){ menuIdx(!document.body.classList.contains("idx-open")); return; }
+  if(c.closest("[data-idx-close]") || (c.closest("#idx [data-go]") && document.body.classList.contains("idx-open"))) menuIdx(false);
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape" && document.body.classList.contains("idx-open") && $("#modal").hidden){ menuIdx(false); const t = $("#mob-tog"); if(t) t.focus(); } });
+window.addEventListener("hashchange", () => menuIdx(false));
+// la barra se esconde al bajar y vuelve en cuanto se sube; siempre visible arriba, con el menú abierto o con el foco en ella
+(function(){
+  const angosta = window.matchMedia ? matchMedia("(max-width:760px)") : {matches: false};
+  let y0 = window.scrollY || 0, pendiente = 0;
+  const fijar = oculta => document.body.classList.toggle("bar-oculta", !!oculta);
+  window.addEventListener("scroll", () => { if(pendiente || !angosta.matches) return; pendiente = requestAnimationFrame(() => { pendiente = 0;
+    const y = window.scrollY || 0, bar = document.querySelector(".mob-bar"), alto = bar ? bar.offsetHeight : 52;
+    if(y <= alto || document.body.classList.contains("idx-open") || (bar && bar.contains(document.activeElement))){ fijar(false); y0 = y; return; }
+    if(y - y0 > 8){ fijar(true); y0 = y; } else if(y0 - y > 4){ fijar(false); y0 = y; } }); }, {passive: true});
+  document.addEventListener("focusin", e => { if(e.target.closest && e.target.closest(".mob-bar")) fijar(false); });
+  const cambio = () => { fijar(false); if(!angosta.matches) menuIdx(false); };
+  if(angosta.addEventListener) angosta.addEventListener("change", cambio); else if(angosta.addListener) angosta.addListener(cambio);
+})();
 
 // ---- de dónde vienen los datos ----
 const leerArchivo = async n => { const r = await fetch("datos/" + n, {cache: "no-store"}); if(!r.ok){ const e = new Error(n + " " + r.status); e.status = r.status; throw e; } return r.json(); };

@@ -3,7 +3,7 @@
 
 - (esencial) Data model and architecture as pages. When the `development` skill generates the architecture, it writes
   the data model and the architecture as one HTML page each, beside `arquitectura.md`, and the board links them like a
-  prototype (since F14B: shows them apart, in «Dibujos del diseño técnico»). A sync that does not regenerate the architecture does not touch them.
+  prototype (since F14B: shows them apart, in «Dibujos del diseño técnico»; since 2.0.1, in «Diseño técnico»). A sync that does not regenerate the architecture does not touch them.
 
 Through drawings.py of the skill development (python3 -I plugins/decisionbits-local/skills/development/drawings.py
 <root> <area/project>, and with --datos) over the sample root of P05_readers.py in a folder, and through the board's

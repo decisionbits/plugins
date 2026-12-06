@@ -54,7 +54,9 @@ def scenarios(inf):
         check_order(problems, what, p, H_PROJECT)
         no_tabs(problems, what, p)
         contains(problems, what, p, "Estatus", STATUS)
-        contains(problems, what, p, "Lo que sigue", "Preparar el contrato de Cliente Uno" if view else f"Ver las {len(ACCOUNT_STEPS)}")
+        # 2.0.1 (Juanjo's yes, 2026-12-05): the eight overdue steps go first, in «Vencidas», always in view, so with
+        # ten steps nothing stays behind the button; without «ver» the page carries that group
+        contains(problems, what, p, "Lo que sigue", "Preparar el contrato de Cliente Uno" if view else "Vencidas")
         contains(problems, what, p, "Lo decidido", DECISION)
         contains(problems, what, p, "Documentos", IN_FORCE)
         contains(problems, what, p, "Últimas sesiones", SESSION_TITLE)

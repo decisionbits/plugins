@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """F14B · The plan's cards (Juanjo's board comments, approved by Juanjo Jiménez-Alfaro on 2026-12-04).
 
-- The plan's cards. A phase box opens a card with its objective, version, hours left out of total, pieces done out of
-  total and the decisions blocking it. A piece box opens a card with what it delivers and for whom, its state, its pull
-  request, its hours and «decisión pendiente» when it has one. A piece whose phase is missing says «<piece> no tiene
+- The plan's cards. A phase box opens a card with its objective, version, hours left out of total and pieces done out
+  of total. A piece box opens a card with what it delivers and for whom, its state, its pull request and its hours. A piece whose phase is missing says «<piece> no tiene
   fase en el plan: no sale en ninguna».
 
 Through paginaProyecto(D, "ventas--portal", {}) and the new pure functions tarjetaFase(dv, fid) and tarjetaPieza(dv,
@@ -13,6 +12,10 @@ The phase's objective is its «en llano», or «Listo cuando» when that is empt
 checked on its own: the piece's card brings «Qué entrega», which says it. The card opening is left to the eye.
 Usage, from the repository root: python3 -I tests/acceptance/F14B_plan_cards.py (0 passes, 1 fails, 2 could not be
 set up).
+
+Scenario changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the phase's card no longer lists «the decisions
+blocking it» and the piece's card no longer says «decisión pendiente»; the board shows no «Para antes» at all, and the
+test checks that neither card brings it.
 """
 import pathlib, sys
 
@@ -64,25 +67,28 @@ def scenarios(inf):
     c = card(problems, "tarjetaFase", dv, "F3")
     if c is not None:
         _, t = c
-        for e in ("El cliente arma su carrito y lo paga en línea.", "2.0.0", "faltan 6 h de 10 h", "1 de 2 piezas hechas",
-                  "Si el envío se cobra aparte"):
+        for e in ("El cliente arma su carrito y lo paga en línea.", "2.0.0", "faltan 6 h de 10 h", "1 de 2 piezas hechas"):
             if e not in t:
                 problems.append(f"the card of F3 does not say «{e}»: «{t[:200]}»")
+        for e in ("Si el envío se cobra aparte", "Decisiones pendientes"):
+            if e.lower() in t.lower():
+                problems.append(f"the card of F3 says «{e}» (2.0.1: the board shows no «Para antes»)")
         c = card(problems, "tarjetaFase", dv, "F4")
         if c is not None:
             _, t = c
             for e in ("P05 pasa", "2.1.0", "faltan 4 h de 4 h", "0 de 1 piezas hechas"):
                 if e not in t:
                     problems.append(f"the card of F4 (no «en llano») does not say «{e}»: «{t[:200]}»")
-            if "Si el envío se cobra aparte" in t:
-                problems.append("the card of F4 brings a decision of a piece of F3")
     # the piece's card
     c = card(problems, "tarjetaPieza", dv, "P04")
     if c is not None:
         h4, t = c
-        for e in ("El cliente paga con tarjeta", "en curso", "6 h", "decisión pendiente"):
+        for e in ("El cliente paga con tarjeta", "en curso", "6 h"):
             if e not in t:
                 problems.append(f"the card of P04 does not say «{e}»: «{t[:200]}»")
+        for e in ("decisión pendiente", "Si el envío se cobra aparte"):
+            if e.lower() in t.lower():
+                problems.append(f"the card of P04, with «Para antes», says «{e}» (2.0.1: the board shows no «Para antes»)")
         if "https://example.test/pr/9" in h4 and re.search(r"<a\b[^>]*href\s*=\s*[\"']https://example\.test/pr/9", h4):
             problems.append("the card of P04 links a pull request that is not on github.com")
         c = card(problems, "tarjetaPieza", dv, "P03")

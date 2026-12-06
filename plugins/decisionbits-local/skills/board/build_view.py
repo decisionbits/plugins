@@ -70,7 +70,7 @@ from context_core.minimum import puerta_de_escritura  # noqa: E402
 # entregables/_ARCHIVO/ never counts as in force
 from context_core.archive import resolver as _resolver, tipo_de_cierre, fila_archivada, ARCHIVO  # noqa: E402
 from context_core.development import seccion_desarrollo, DESIGN, PLAN, FOLLOW_UP, ARCHITECTURE  # noqa: E402
-from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of  # noqa: E402
+from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of, _header as _dv_header  # noqa: E402
 # --- fin de quién escribe ---
 ROOT = pathlib.Path(sys.argv[1])
 # 1.25.3: the folder hangs from $HOME/mnt with the last segment of its path as its name, or with «<parent>--<segment>» if another
@@ -1112,6 +1112,25 @@ def development_paths(project_text, project=""):
     return sec, paths
 
 
+def _deliverable_present(r):
+    """Whether a file of entregables/ is in the folder: by the listing on a copy, or on disk."""
+    if INV is not None:
+        folder, _, n = r.rpartition("/entregables/")
+        return "/" not in n and n in INV.get("entregables", {}).get(folder, {})
+    return (ROOT / r).is_file()
+
+
+def architecture_of(sec):
+    """2.0.1 (Juanjo, 2026-12-05): the architecture, which the design generates and the drawings come from, goes on the
+    board with them: {"ruta", "actualizado"} and its text, so the board opens it in place; None if it is not in the folder
+    or the board may not open it. A file that came empty (a marker of a copy without a console) goes without text."""
+    r = sec.paths.get(ARCHITECTURE, "")
+    if not r or not _board_may_open(r) or not _deliverable_present(r):
+        return None, None
+    txt = read(ROOT / r) or ""
+    return {"ruta": r, "actualizado": _dv_header(txt).get("actualizado") or None}, (txt if txt.strip() else None)
+
+
 def drawing_pages_of(sec, embed=False):
     """2.0.0 (P61): the data model and the architecture, pages that drawings.py writes beside the architecture; the board
     shows them only if they exist, and never writes them. 2.0.0 (F14B): with embed, each carries «pagina», the file of the
@@ -1119,13 +1138,7 @@ def drawing_pages_of(sec, embed=False):
     console) goes without it, and the board names it by its path."""
     out = []
     for r, name in drawing_pages(sec.paths.get(ARCHITECTURE, "")):
-        p = ROOT / r
-        if INV is not None:
-            folder, _, n = r.rpartition("/entregables/")
-            present = "/" not in n and n in INV.get("entregables", {}).get(folder, {})
-        else:
-            present = p.is_file()
-        if present:
+        if _deliverable_present(r):
             d = {"nombre": name, "ruta": r}
             if embed:
                 h_ = page_of(r)
@@ -1635,6 +1648,11 @@ for a in guide_areas:
             _design_txt = read_development(sec_.paths.get(DESIGN, ""))
             if _design_txt:
                 pdoc["_desarrollo"]["diseno_texto"] = _design_txt
+            # 2.0.1: the architecture, between the design and its drawings («Diseño técnico»)
+            _arch, _arch_txt = architecture_of(sec_)
+            pdoc["_desarrollo"]["fuentes"]["arquitectura"] = _arch
+            if _arch_txt:
+                pdoc["_desarrollo"]["arquitectura_texto"] = _arch_txt
             plan_by_state(pdoc["_desarrollo"], read_development(sec_.paths.get(PLAN, "")))
             # 2.0.0 (F14B, Juanjo's comment of 2026-12-04): the design, the plan and the architecture stay in «Documentos», but
             # their rows link to the Desarrollo tab; the board knows them by their file in this project's entregables/

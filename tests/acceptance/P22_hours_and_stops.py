@@ -12,6 +12,8 @@ Through F2's entry: the board generator on P05_readers.py's sample root, and wha
 desarrollo/ventas--portal.json: plan.piezas[].horas (number or null) and para_antes (text, "" without it), and
 plan.fases[].horas (the sum of its pieces', or null). That the card shows the hours and the mark, the sum in the phase
 and what the window says are left for the verification: RESUMEN.md says so.
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the board no longer shows the stop's mark nor its line
+in the window; the generator still carries para_antes, which is what this test checks.
 Usage, from the repository root: python3 -I tests/acceptance/P22_hours_and_stops.py (0 passes, 1 fails, 2 not set up).
 """
 import pathlib, sys

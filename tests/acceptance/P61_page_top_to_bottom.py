@@ -20,6 +20,9 @@ funciona», «Reglas», «Prototipos» (and «Dibujos del diseño técnico» whe
 y piezas»; the scope, the steps and the rules are looked for in their own sections, and the open items anywhere in the
 development part. A design from before 2.0.0 names what it lacks once, with no empty list; «Alcance» is no longer
 counted in that line, since it is now a section of its own (F14B_development_order.py tests its fallback).
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: «Qué es», «Cómo funciona y reglas» (one box, its first
+three steps in view and «Ver todo»; the rules and the open items with ver.funciona) and the group «Base del desarrollo»
+with «Alcance», «Prototipos», «Diseño técnico» and «Plan»; the design's line goes down to «Diseño técnico».
 Usage, from the repository root: python3 -I tests/acceptance/P61_page_top_to_bottom.py (0 passes, 1 fails, 2 could not
 be set up).
 """
@@ -40,7 +43,8 @@ DELIVERABLES = "ventas/portal/entregables"
 DATA_PAGE = DELIVERABLES + "/modelo-de-datos.html"
 ARCH_PAGE = DELIVERABLES + "/arquitectura.html"
 ARCHITECTURE = DELIVERABLES + "/arquitectura.md"
-H_DEVELOPMENT = ["Qué es", "Alcance", "Cómo funciona", "Reglas", "Prototipos", "Plan"]   # F14B; before: Qué es, Prototipos, Fases y piezas
+H_DEVELOPMENT = ["Qué es", "Cómo funciona y reglas", "Alcance", "Prototipos", "Diseño técnico", "Plan"]   # 2.0.1; F14B: Qué es, Alcance, Cómo funciona, Reglas, Prototipos, Plan; before: Qué es, Prototipos, Fases y piezas
+HOW = "Cómo funciona y reglas"
 DRAWING_KEYS = ("entidades", "conceptos", "componentes", "infraestructura", "grupos", "datos_disposicion",
                 "componentes_flujo", "infraestructura_contenedores", "sistema")
 
@@ -289,20 +293,28 @@ def check_data(d, problems):
         P05.igual(problems, f"the date of the state of {pid}", seen_pieces.get(pid, {}).get("fecha_estado"), P05.FECHA_ULTIMO)
 
 
-def check_page(h, problems, what):
-    """The page of a development project with the data of dev_by_hand()."""
+def check_page(h, problems, what, full=True):
+    """The page of a development project with the data of dev_by_hand(); full: with ver.funciona (2.0.1: «Cómo funciona y
+    reglas» shows its first steps and «Ver todo»; with ver.funciona, everything)."""
     P59.check_order(problems, what, h, H_DEVELOPMENT)   # the tab «Desarrollo» (F14B: the seven, from the top)
     no_drawing_or_tabs(problems, what, h)
     if any(t not in [x for x, _, _ in P59.headings(h)] for t in H_DEVELOPMENT):
         return   # without its sections there is nothing to look at inside: check_order() already said it
     # «Qué es» and, since F14B, «Alcance», «Cómo funciona» and «Reglas» in their own sections
     dev = h[[s for x, s, _ in P59.headings(h) if x == "Qué es"][0]:]
-    for title, texts in (("Qué es", [P05.OBJETIVO]), ("Cómo funciona", P05.PASOS), ("Reglas", [r["regla"] for r in P05.REGLAS])):
+    rules = [r["regla"] for r in P05.REGLAS]
+    for title, texts in (("Qué es", [P05.OBJETIVO]), (HOW, P05.PASOS[:3] + (rules if full else []))):
         tq = P59.text_of(P59.section(h, title))
         for t in texts:
             if t not in tq:
                 problems.append(f"«{title}» does not bring «{t}»")
-    for t in OPEN_ITEMS:
+    if not full:
+        sh = P59.section(h, HOW)
+        if not re.search(r"""<button\b[^>]*\bdata-ver\s*=\s*["']funciona["']""", sh) or "Ver todo" not in P59.text_of(sh):
+            problems.append(f"«{HOW}» without ver.funciona has no button «Ver todo» data-ver=\"funciona\"")
+        if any(r in P59.text_of(sh) for r in rules):
+            problems.append(f"«{HOW}» without ver.funciona already brings the rules")
+    for t in (OPEN_ITEMS if full else []):
         if t not in P59.text_of(dev):
             problems.append(f"the development part does not bring the open item «{t}»")
     items = lis(P59.section(h, "Alcance"))
@@ -362,11 +374,12 @@ def scenarios(inf):
                 problems.append(f"with a design without «{part}», diseno.faltan is {json.dumps(missing, ensure_ascii=False)}: it does not name it")
         P05.igual(problems, "diseno.objetivo (design from before)", P05.saca(d0, "diseno", "objetivo"), P05.OBJETIVO)
     # the page's side
-    for view in ([DEV_TAB], [{"todo": False, "docs": "vigentes", **DEV_TAB}]):
+    for view, full in (([DEV_TAB], False), ([{"todo": False, "docs": "vigentes", **DEV_TAB}], False),
+                       ([{"funciona": True, **DEV_TAB}], True)):
         h = P59.html_of("paginaProyecto", [d_with_development(dev_by_hand()), PORTAL_ID] + view, problems)
         if h is None:
             break
-        check_page(h, problems, "the page of ventas--portal" + (" (with ver)" if view else ""))
+        check_page(h, problems, "the page of ventas--portal" + (" (with ver.funciona)" if full else " (with ver)"), full)
     # a design from before: what it has, one line that names what is missing, nothing empty
     h = P59.html_of("paginaProyecto", [d_with_development(dev_by_hand(("Alcance", "Lo que está abierto"))), PORTAL_ID, DEV_TAB],
                     problems)
