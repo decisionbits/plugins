@@ -1230,13 +1230,19 @@ def main(argv):
     # or loses it, with or without «linea» in this call (only whoever writes in the area writes that line)
     closing = (tipo_de_cierre("## Estatus\n" + status.strip() + "\n") is not None) if status else None
     mark_line = closing is not None and can_area and pa.is_file()
+    if closing is not None and not can_area and pa.is_file() and not area_ch.get("linea"):
+        s["rechazados"].append({"ruta": c.rel(pa), "motivo": f"la marca «cerrado:» de la línea del proyecto en area.md la escribe el responsable del área o quien colabora en ella; {account} no está en su fila de la tabla de áreas de guia.md: pásasela al responsable (sin ella, cada apertura del área pide las decisiones del proyecto)"})
     if area_ch.get("linea") or area_status or mark_line:
         def f_area(t, sm):
             t0 = t
             if area_ch.get("linea"):
                 existing = sublines_of(t, slug)
                 lines = deliverable_lines(pd, area_ch.get("entregables"), sm, c.rel(pa), existing) if "entregables" in area_ch else list(existing.values())
-                new_line = with_closed_mark(area_ch["linea"], closing) if closing is not None else area_ch["linea"]
+                if closing is None:   # no new Estatus: the line keeps the marker it had (2.2.3 review)
+                    old_l = next((l for l in t.split("\n") if re.match(r"^- `" + re.escape(slug) + r"/?`", l)), "")
+                    new_line = with_closed_mark(area_ch["linea"], line_closed(old_l)) if old_l else area_ch["linea"]
+                else:
+                    new_line = with_closed_mark(area_ch["linea"], closing)
                 t, ok = with_project_line(t, slug, new_line, lines)
                 if not ok:
                     sm.append({"ruta": c.rel(pa), "de": "(bloque Proyectos)", "veces": 0, "motivo": "area.md no tiene bloque «## Proyectos»: la línea no se escribió"})

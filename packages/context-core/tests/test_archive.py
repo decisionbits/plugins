@@ -77,6 +77,33 @@ class OnDisk(unittest.TestCase):
             self.assertEqual(a.conflictos, a.conflicts)
 
 
+class ClosedMark(unittest.TestCase):
+    # 2.2.3, P94 and its review: the marker never makes a restricted line read open, never splits a name, and takes
+    # every separator the index parser takes
+    def test_restricted_spellings_stay_restricted(self):
+        from context_core.parse import project_index
+        for l in ("- `r/` — Restringida: responsable Beto Prueba. Ronda.",
+                  "- `r/` — **restringido**: responsable Beto",
+                  "- `r/` — restringido: responsable Ana P. Gómez. Ronda",
+                  "- `r/` — restringido: responsable ana@tuopinas.mx. Ronda"):
+            x = a.with_closed_mark(l, True)
+            self.assertTrue(a.line_closed(x), x)
+            self.assertTrue(project_index("## Proyectos\n" + x + "\n")["r"].restricted, x)
+            self.assertEqual(a.with_closed_mark(x, False), l)
+        self.assertIn("Ana P. Gómez. · cerrado: Ronda",
+                      a.with_closed_mark("- `r/` — restringido: responsable Ana P. Gómez. Ronda", True))
+
+    def test_every_separator(self):
+        for l in ("- `p/` — la feria", "- `p/` – la feria", "- `p/`: la feria", "- `p/` - la feria", "- `p/`"):
+            x = a.with_closed_mark(l, True)
+            self.assertNotEqual(x, l)
+            self.assertTrue(a.line_closed(x), x)
+            self.assertEqual(a.with_closed_mark(x, False), l)
+
+    def test_prose_is_not_the_marker(self):
+        self.assertFalse(a.line_closed("- `p/` — fase 1 cerrada el 2026-10-22; cerrado: no"))
+
+
 class LeftOver(unittest.TestCase):
     def test_unused_helpers_are_gone(self):
         # fix 9 of F13's review: area_dirs, carpetas_de_areas and resolve's exists= had no caller

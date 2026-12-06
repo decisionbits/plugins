@@ -626,8 +626,8 @@ def still_in_view(root, areas, account, is_ctx_owner, REG, who_is):
 
 
 def closed_lines_unmarked(root, areas, account, is_ctx_owner, REG, who_is):
-    """2.2.3, P94: the closed projects (in their area's _ARCHIVO, or with «Proyecto terminado» or «Proyecto archivado sin
-    terminar» in their Estatus) whose line in area.md does not carry the marker «cerrado:» that the opening skips. Each,
+    """2.2.3, P94: the closed projects (in their area's _ARCHIVO, with «Proyecto terminado» or «Proyecto archivado sin
+    terminar» in their Estatus, or with no decisiones.md in their place) whose line in area.md does not carry the marker «cerrado:» that the opening skips. Each,
     [(area/project, today's line, the proposed line, whose)]: proposed, written only with the yes of whoever answers for
     the area; nothing is written here."""
     out = []
@@ -647,7 +647,10 @@ def closed_lines_unmarked(root, areas, account, is_ctx_owner, REG, who_is):
             if archived or (tp is not None and proyecto_terminado(body(tp))):
                 closed.add(slug)
         for m in re.finditer(r"^- `([^`/]+)/?`.*$", section(body(ta), "Proyectos"), re.M):
-            if m.group(1) in closed and not line_closed(m.group(0)):
+            # scenario 7: also a line whose project has no decisiones.md in its place (an empty folder left behind, or
+            # none), which every opening of the area would ask for and find refused
+            gone = not (area_dir / m.group(1) / "decisiones.md").is_file()
+            if (m.group(1) in closed or gone) and not line_closed(m.group(0)):
                 out.append(("%s/%s" % (a["slug"], m.group(1)), m.group(0), with_closed_mark(m.group(0), True), whose))
     return out
 

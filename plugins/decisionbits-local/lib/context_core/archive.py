@@ -148,37 +148,54 @@ def closure_kind(body: str, lang: Pack = ES) -> Optional[str]:
 # fixed marker, so whoever reads the index (mirror.py rutas) skips it without opening anything and never reads «closed»
 # from prose: «- `slug/` — cerrado: …», or, restricted, «- `slug/` — restringido: responsable X. · cerrado: …»
 CLOSED_MARK = "cerrado:"
-_INDEX_LINE = re.compile(r"^(\s*-\s+`[^`]+`\s*(?:—|--|-)\s*)(.*)$")
-_RESTRICTED_HEAD = re.compile(r"^(restringido:[^.\n]*\.?)(\s*)(.*)$", re.I)
+# the separators project_index accepts after the name: «—», «–», «--», «-», «:» or none
+_INDEX_LINE = re.compile(r"^(\s*-\s+`[^`]+`\s*(?:—|–|--|-|:)?\s*)(.*)$")
+_RESTRICTED_WORD = re.compile(r"^[\W_]*restringid[oa]\b", re.I)
+_MID_MARK = " · " + CLOSED_MARK
+
+
+def _restricted_head_end(d: str) -> int:
+    """Where the head of a restricted description («restringido: responsable Ana Gómez.») ends: after the first period
+    followed by a space and a capital («, `), whose word is not an initial or an abbreviation of one or two letters
+    («P.», «Ma.»); the whole text if there is none."""
+    for m in re.finditer(r"\.(?=\s+[A-ZÁÉÍÓÚÑ«`¿¡])", d):
+        word = re.search(r"(\S*)$", d[:m.start()]).group(1)
+        if len(re.sub(r"[^\w]", "", word)) > 2:
+            return m.end()
+    return len(d)
 
 
 def line_closed(line: str) -> bool:
-    """Whether an index line carries the closed marker: its description starts with «cerrado:», or with
-    «restringido: … · cerrado:». A «cerrado» anywhere else (prose) is not the marker."""
+    """Whether an index line carries the closed marker: its description starts with «cerrado:», or, restricted (any
+    spelling rules.starts_restricted reads: «Restringida:», «**restringido**:»), carries « · cerrado:» after its head.
+    A «cerrado» anywhere else (prose) is not the marker."""
     m = _INDEX_LINE.match(line or "")
     if not m:
         return False
     d = m.group(2).strip()
-    if d.startswith(CLOSED_MARK):
-        return True
-    r = _RESTRICTED_HEAD.match(d)
-    return bool(r) and r.group(3).startswith("· " + CLOSED_MARK)
+    if _RESTRICTED_WORD.match(d):
+        return _MID_MARK in d
+    return d.startswith(CLOSED_MARK)
 
 
 def with_closed_mark(line: str, closed: bool) -> str:
-    """The index line with the marker put (closed) or taken off (open); a line that is not a project's goes as it is."""
+    """The index line with the marker put (closed) or taken off (open); a line that is not a project's goes as it is.
+    A restricted line keeps its restricted word first, so it never reads open (2.2.3 review)."""
     m = _INDEX_LINE.match(line or "")
     if not m or line_closed(line) == closed:
         return line
     head, d = m.group(1), m.group(2).strip()
-    r = _RESTRICTED_HEAD.match(d)
+    if head and not head.endswith(" "):
+        head += " "
+    if _RESTRICTED_WORD.match(d):
+        if closed:
+            i = _restricted_head_end(d)
+            rest = d[i:].strip()
+            return (f"{head}{d[:i].rstrip()}{_MID_MARK} {rest}").rstrip()
+        j = d.index(_MID_MARK)
+        return (f"{head}{d[:j].rstrip()} {d[j + len(_MID_MARK):].strip()}").rstrip()
     if closed:
-        if r:
-            return f"{head}{r.group(1)} · {CLOSED_MARK} {r.group(3)}".rstrip()
         return f"{head}{CLOSED_MARK} {d}".rstrip()
-    if r:
-        rest = r.group(3)[len("· " + CLOSED_MARK):].strip()
-        return f"{head}{r.group(1)} {rest}".rstrip()
     return f"{head}{d[len(CLOSED_MARK):].strip()}".rstrip()
 
 

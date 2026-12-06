@@ -901,7 +901,7 @@ def response(loose, complete=False, no_project=False, repeated=None):
     steps.append(f"Say in one line that «{ACTIVE}» is the title of " + " and of ".join(f"{c}/" for c in repeated) + " and ask which of them is opened; "
                  "open none until they choose." if no_project and repeated else
                  f"Say in one line that «{ACTIVE}» is not found (it does not exist, is restricted or is not downloaded) and ask which one is opened, with "
-                 + ("the list of projects above" if "/" not in (ACTIVE or "") else "the projects of its area in the Proyectos block above")
+                 + ("the list of projects below" if "/" not in (ACTIVE or "") else "the projects of its area in the Proyectos block below")
                  + "; do not create it unless they ask (the new skill)." if no_project else
                  "Answer with the session: where everything stands, the memory's boxes and the warnings, as «What I answer» of the session skill says; the opening does not propose where to start."
                  if complete else "Answer what was asked.")
@@ -996,17 +996,12 @@ if _both_p and not (pc / "proyecto.md").is_file():
     pc = next((ROOT / c for c in _both_p if (ROOT / c / "proyecto.md").is_file()), pc)
 area_text = read(_F(f"{active_area}/area.md"))
 heading(f"AREA {active_area} · Proyectos block")
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ«¿¡`])")
-
-
 def _first_sentence(line):
-    """A project's line of area.md up to the end of its first sentence, with « …» when something was left out (2.2.3,
-    P95). A restricted line keeps its «restringido: ….» head and the sentence after it."""
-    m = re.match(r"^(\s*-\s+`[^`]+`\s*(?:—|--|-)\s*)(restringido:[^.\n]*\.\s*)?(.*)$", line)
-    if not m:
-        return line
-    parts = _SENTENCE_END.split(m.group(3), 1)
-    return m.group(1) + (m.group(2) or "") + parts[0] + (" …" if len(parts) > 1 else "")
+    """A project's line of area.md up to the end of its first sentence (first_sentence, with no length cap), with « …»
+    when something was left out (2.2.3, P95)."""
+    head = re.match(r"^\s*-\s+`[^`]+`\s*[—–:-]?\s*", line)
+    s = first_sentence(line, minimum=head.end() if head else 0, maximum=10 ** 6)
+    return line if s == line else s + " …"
 
 
 def _only_own_deliverables(block, active_slug):
@@ -1424,12 +1419,14 @@ for name_r, text_r, printed in (("decisiones", dec_text, 5), ("sesiones", ses_te
 # 2.2.3, P94: the projects whose index line carries «cerrado:», which the copy does not bring and this opening did not read
 _shut = []
 for _a in areas:
+    if _a["restringida"] and not of_this_account(_a):
+        continue   # a restricted area that is not this account's names none of its projects (2.2.3 review)
     _at = read(_F(f"{_a['slug']}/area.md")) or ""
     for _m in re.finditer(r"^- `([^`/]+)/?`.*$", section(front_matter(_at)[1], "Proyectos"), re.M):
         if line_closed(_m.group(0)) and f"{_a['slug']}/{_m.group(1)}" != ACTIVE:
             _shut.append(f"{_a['slug']}/{_m.group(1)}")
 if _shut:
-    print("Closed projects, skipped (their line in area.md says «cerrado:»; their decisions do not warn): " + ", ".join(_shut) + ".")
+    print("Closed projects, skipped (their line in area.md says «cerrado:», so their decisions were not brought to the copy): " + ", ".join(_shut) + ".")
 # without a console, mirror.py's copy does not bring taller/ or fuentes/ (or only what the session created or the migration brought): they are
 # never counted, so as not to take a part for the whole
 if NO_DATES:
