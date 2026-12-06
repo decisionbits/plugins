@@ -201,7 +201,6 @@ section.alcance{border-left:3px solid var(--accent)}
 .fase-b{all:unset;cursor:pointer;border-radius:4px} .fase-b:hover b{color:var(--accent)} .fase-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pz button{font:500 12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--card);color:var(--ink);position:relative}
 .pz button:hover{border-color:var(--accent)!important}
-.pz-dec{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);margin-left:4px;vertical-align:middle}
 /* una fase completa (2026-12-04): una ✓ verde delante y su título más quieto; sus piezas, en verde, a la vista */
 .fase.completa .fase-b b{color:var(--soft);font-weight:600} .fase.completa .fase-b:hover b{color:var(--accent)} .fase.completa .ok-f{color:var(--accent);font-style:normal;font-weight:700}
 .doc-abre{all:unset;cursor:pointer;border-radius:4px} .doc-abre:hover b{color:var(--accent)} .doc-abre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -265,8 +264,8 @@ const TX = {
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
   sinPrototipos: "Sin prototipos todavía.", dibujos: "Dibujos del diseño técnico", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
-  pulsa: "pulsa una fase o una pieza para ver su tarjeta", decisionPendiente: "decisión pendiente",
-  decisionesPendientes: "Decisiones pendientes", ninguna: "ninguna", piezasHechas: (h, t) => `${h} de ${t} piezas hechas`,
+  pulsa: "pulsa una fase o una pieza para ver su tarjeta",
+  piezasHechas: (h, t) => `${h} de ${t} piezas hechas`,
   haceFalta: "Hace falta sincronizar", carpeta: "Mantenimiento y actividad", tabProyecto: "Proyecto", tabDesarrollo: "Desarrollo", alDia: "Al día", sinNada: "nada"
 };
 const plural = (n, uno, varios) => n === 1 ? uno : varios;
@@ -616,18 +615,14 @@ function paginaProyecto(D, id, ver){
 // diseño, que se abre aquí), «Alcance» (el del diseño o, si no lo tiene, el del proyecto), «Cómo funciona», «Reglas»,
 // «Prototipos» (siempre, aunque no haya), «Dibujos del diseño técnico» (si sus páginas existen; se abren aquí) y «Plan», con
 // cada fase y cada pieza abriendo su tarjeta. Sin dv, «Cargando…».
-// «Para antes» (P22): una decisión que se pide antes de construir la pieza, o, si solo nombra piezas («P51», «P53 · P55», «P51 to
-// P61»), de qué piezas depende. La marca de decisión pendiente sale solo mientras la pieza no está unida ni entregada (2.0.1,
-// Juanjo, 2026-12-06: una pieza terminada no tiene nada pendiente)
-const SOLO_PIEZAS = /^\s*P\d+[a-z]?(\s*(·|,|;|\by\b|\band\b|\bto\b|\ba\b)\s*P\d+[a-z]?)*\s*$/i;
-const esDependencia = t => SOLO_PIEZAS.test(String(t || ""));
-const decPendiente = z => !!(z.para_antes && !esDependencia(z.para_antes) && EST_PIEZA(z.estado) !== "hecha");
+// «Para antes» (P22) ya no sale en el tablero: ni marca en la pieza, ni línea en su tarjeta, ni lista en la de la fase (2.0.1,
+// Juanjo, 2026-12-06: bastan las piezas y su estado). El plan lo sigue teniendo y la verificación lo pide.
 const EST_PIEZA = e => { e = String(e || "").trim().toLowerCase(); return /^(unida|entregada)/.test(e) ? "hecha" : /^(en curso|revertida)/.test(e) ? "curso" : "pendiente"; };
 const horasTxt = n => n === null || n === undefined || n === "" ? "" : `${String(Math.round(+n * 10) / 10).replace(".", ",")} h`;
 const sinTecnicismo = x => !/^(ninguna|none|—|-)\.?$/i.test(String(x || "").trim());
 function chipPieza(z){
   const h = horasTxt(z.horas);
-  return `<button type="button" class="pz-${EST_PIEZA(z.estado)}" data-pieza="${esc(z.id)}" data-estado="${esc(z.estado || "")}" aria-haspopup="dialog" ${tip(`${z.id}${z.nombre ? " · " + z.nombre : ""} · ${z.estado || "sin estado"}${h ? " · " + h : ""}`)}>${esc(z.id)}${decPendiente(z) ? `<i class="pz-dec" role="img" aria-label="${esc(TX.decisionPendiente)}"></i>` : ""}</button>`;
+  return `<button type="button" class="pz-${EST_PIEZA(z.estado)}" data-pieza="${esc(z.id)}" data-estado="${esc(z.estado || "")}" aria-haspopup="dialog" ${tip(`${z.id}${z.nombre ? " · " + z.nombre : ""} · ${z.estado || "sin estado"}${h ? " · " + h : ""}`)}>${esc(z.id)}</button>`;
 }
 // «Entra: …» y «No entra: …» del Alcance de proyecto.md, en sus dos partes: lo que entra como lista (sus puntos o su texto)
 function alcanceDeProyecto(txt){
@@ -686,7 +681,7 @@ function seccionDesarrollo(p, dv){
       + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; }).join("");
   if(cerradas.length) h += `<div class="fase" data-fases-cerradas="${cerradas.length}"><b>${cerradas.length} fase${cerradas.length === 1 ? " cerrada" : "s cerradas"}</b> <span class="w">${cerradas.reduce((n, x) => n + (x.piezas || []).length, 0)} piezas</span></div>`;
   if(!fases.length) h += `<p class="vacio">${dv.plan ? "El plan no tiene fases." : "Sin plan todavía."}</p>`;
-  else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"], ["pendiente", `<i class="pz-dec" aria-hidden="true"></i>`, TX.decisionPendiente]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
+  else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
   return h + `</section>`;
 }
 
@@ -750,24 +745,22 @@ function modalDibujo(dv, nombre, html){
   return marcoModal(esc(x.nombre), `<iframe class="dib-f" sandbox="allow-scripts" title="${esc(x.nombre)}" srcdoc="${esc(src)}"></iframe>`,
     `<button type="button" class="chip" data-abrir-pagina="${esc(x.nombre)}">${TX.abrirPagina}</button>`, "ancho alto");
 }
-// la tarjeta de una fase: para qué es, su versión, horas y piezas, y las decisiones que la bloquean
+// la tarjeta de una fase: para qué es, su versión, horas y piezas (2.0.1: sin «decisiones pendientes», decisión de Juanjo del 2026-12-06)
 function tarjetaFase(dv, fid){
   const pl = (dv || {}).plan || {}, x = (pl.fases || []).find(y => y.id === fid);
   if(!x) return marcoModal(esc(fid), `<p class="vacio">Esta fase ya no está en el plan.</p>`);
   const zs = (x.piezas || []).map(i => (pl.piezas || []).find(z => z.id === i)).filter(Boolean);
   const hechas = x.piezas_hechas !== null && x.piezas_hechas !== undefined ? x.piezas_hechas : zs.filter(z => EST_PIEZA(z.estado) === "hecha").length;
   const total = x.piezas_total !== null && x.piezas_total !== undefined ? x.piezas_total : zs.length;
-  const bloquean = zs.filter(z => z.para_antes && EST_PIEZA(z.estado) !== "hecha");
   const obj = String(x.en_llano || "").trim() || String(x.listo_cuando || "").trim();
   let b = obj ? `<p class="lead">${inline(obj)}</p>` : `<p class="vacio">El plan no dice para qué es esta fase.</p>`;
   if(x.que_podra) b += `<p class="pq">${inline(x.que_podra)}</p>`;
   b += `<dl class="est"><dt>Versión</dt><dd>${x.version ? esc(x.version) : "por fijar"}</dd>`;
   if(x.horas_total !== null && x.horas_total !== undefined) b += `<dt>Horas</dt><dd>${x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)}</dd>`;
-  b += `<dt>Piezas</dt><dd>${TX.piezasHechas(hechas, total)}</dd>`;
-  b += `<dt>${TX.decisionesPendientes}</dt><dd>${bloquean.length ? `<ul class="plain">${bloquean.map(z => `<li>${inline(z.para_antes)} <span class="w">(${esc(z.id)})</span></li>`).join("")}</ul>` : TX.ninguna}</dd></dl>`;
+  b += `<dt>Piezas</dt><dd>${TX.piezasHechas(hechas, total)}</dd></dl>`;
   return marcoModal(`${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}`, b);
 }
-// la tarjeta de una pieza: qué entrega y para quién, su estado y su pull request, sus horas y si espera una decisión
+// la tarjeta de una pieza: qué entrega y para quién, su estado y su pull request y sus horas (2.0.1: sin «decisión pendiente»)
 function tarjetaPieza(dv, pid){
   const pl = (dv || {}).plan || {}, z = (pl.piezas || []).find(y => y.id === pid);
   if(!z) return marcoModal(esc(pid), `<p class="vacio">Esta pieza ya no está en el plan.</p>`);
@@ -776,7 +769,6 @@ function tarjetaPieza(dv, pid){
   b += `<dl class="est"><dt>Estado</dt><dd>${esc(z.estado || "sin estado")}${z.fecha_estado ? ` <span class="w">· seguimiento del ${fmtD(z.fecha_estado)}</span>` : ""}</dd>`;
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
   if(z.horas !== null && z.horas !== undefined) b += `<dt>Horas</dt><dd>${horasTxt(z.horas)} de sesión con IA</dd>`;
-  if(z.para_antes) b += `<dt>${esDependencia(z.para_antes) ? "Después de" : decPendiente(z) ? TX.decisionPendiente : "Se pidió antes de construirla"}</dt><dd>${inline(z.para_antes)}</dd>`;
   if(z.tecnica) b += `<dt>Técnica</dt><dd>sin escenarios ni verificación</dd>`;
   return marcoModal(`${esc(z.id)}${z.nombre ? " · " + esc(z.nombre) : ""}`, b + `</dl>`);
 }
