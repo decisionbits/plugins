@@ -71,8 +71,8 @@ was declared new is returned, and never a .md that is empty, loses its header or
       replaced, what the maintenance moves), done also in the copy and in its state. It is run after moving it there.
 
   mirror.py carpetas <copia> <area>/<proyecto>
-      Which folders to list with device_list_dir (recursive) so that existe() covers what the opening checks: the
-      project's and, in a development project, that of each path of its «Desarrollo» section that falls outside it.
+      Which folders to list with device_list_dir, not recursive, so that existe() covers what the follow-up checks
+      (2.1.0): the project's, its taller/ and the folder of each path of its «Desarrollo» section.
 
   mirror.py marcadores <copia> <file with one path per line>
       Creates empty, with their name, the files that are not brought but the board has to list (the deliverables that are
