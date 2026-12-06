@@ -616,12 +616,18 @@ function paginaProyecto(D, id, ver){
 // diseño, que se abre aquí), «Alcance» (el del diseño o, si no lo tiene, el del proyecto), «Cómo funciona», «Reglas»,
 // «Prototipos» (siempre, aunque no haya), «Dibujos del diseño técnico» (si sus páginas existen; se abren aquí) y «Plan», con
 // cada fase y cada pieza abriendo su tarjeta. Sin dv, «Cargando…».
+// «Para antes» (P22): una decisión que se pide antes de construir la pieza, o, si solo nombra piezas («P51», «P53 · P55», «P51 to
+// P61»), de qué piezas depende. La marca de decisión pendiente sale solo mientras la pieza no está unida ni entregada (2.0.1,
+// Juanjo, 2026-12-06: una pieza terminada no tiene nada pendiente)
+const SOLO_PIEZAS = /^\s*P\d+[a-z]?(\s*(·|,|;|\by\b|\band\b|\bto\b|\ba\b)\s*P\d+[a-z]?)*\s*$/i;
+const esDependencia = t => SOLO_PIEZAS.test(String(t || ""));
+const decPendiente = z => !!(z.para_antes && !esDependencia(z.para_antes) && EST_PIEZA(z.estado) !== "hecha");
 const EST_PIEZA = e => { e = String(e || "").trim().toLowerCase(); return /^(unida|entregada)/.test(e) ? "hecha" : /^(en curso|revertida)/.test(e) ? "curso" : "pendiente"; };
 const horasTxt = n => n === null || n === undefined || n === "" ? "" : `${String(Math.round(+n * 10) / 10).replace(".", ",")} h`;
 const sinTecnicismo = x => !/^(ninguna|none|—|-)\.?$/i.test(String(x || "").trim());
 function chipPieza(z){
   const h = horasTxt(z.horas);
-  return `<button type="button" class="pz-${EST_PIEZA(z.estado)}" data-pieza="${esc(z.id)}" data-estado="${esc(z.estado || "")}" aria-haspopup="dialog" ${tip(`${z.id}${z.nombre ? " · " + z.nombre : ""} · ${z.estado || "sin estado"}${h ? " · " + h : ""}`)}>${esc(z.id)}${z.para_antes ? `<i class="pz-dec" role="img" aria-label="${esc(TX.decisionPendiente)}"></i>` : ""}</button>`;
+  return `<button type="button" class="pz-${EST_PIEZA(z.estado)}" data-pieza="${esc(z.id)}" data-estado="${esc(z.estado || "")}" aria-haspopup="dialog" ${tip(`${z.id}${z.nombre ? " · " + z.nombre : ""} · ${z.estado || "sin estado"}${h ? " · " + h : ""}`)}>${esc(z.id)}${decPendiente(z) ? `<i class="pz-dec" role="img" aria-label="${esc(TX.decisionPendiente)}"></i>` : ""}</button>`;
 }
 // «Entra: …» y «No entra: …» del Alcance de proyecto.md, en sus dos partes: lo que entra como lista (sus puntos o su texto)
 function alcanceDeProyecto(txt){
@@ -770,7 +776,7 @@ function tarjetaPieza(dv, pid){
   b += `<dl class="est"><dt>Estado</dt><dd>${esc(z.estado || "sin estado")}${z.fecha_estado ? ` <span class="w">· seguimiento del ${fmtD(z.fecha_estado)}</span>` : ""}</dd>`;
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
   if(z.horas !== null && z.horas !== undefined) b += `<dt>Horas</dt><dd>${horasTxt(z.horas)} de sesión con IA</dd>`;
-  if(z.para_antes) b += `<dt>${TX.decisionPendiente}</dt><dd>${inline(z.para_antes)}</dd>`;
+  if(z.para_antes) b += `<dt>${esDependencia(z.para_antes) ? "Después de" : decPendiente(z) ? TX.decisionPendiente : "Se pidió antes de construirla"}</dt><dd>${inline(z.para_antes)}</dd>`;
   if(z.tecnica) b += `<dt>Técnica</dt><dd>sin escenarios ni verificación</dd>`;
   return marcoModal(`${esc(z.id)}${z.nombre ? " · " + esc(z.nombre) : ""}`, b + `</dl>`);
 }
