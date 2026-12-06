@@ -269,7 +269,7 @@ except fu.Failure as ex:
     ok("no listing covers" in str(ex), f"the reason names the listing: {ex}")
 shutil.rmtree(d, True)
 
-print("The board's «Actualizar desarrollo» (2.2.0): the repositories, and saving only where the task's account writes")
+print("The repositories (2.2.0), and saving only where the account writes")
 c, o, e = run(root(), {"routes": {}}, "--repositorios")
 ok(c == 0 and o == "muestra/portal\n", f"--repositorios prints one per line: {o!r} {e[-200:]}")
 r = root()

@@ -28,8 +28,8 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
                 [...], "sin_leer": [...], "completa", "guardada", "ruta"}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
-  --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the board's «Actualizar desarrollo»
-                attaches them before reading; 2.2.0)
+  --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the session attaches them before
+                reading; 2.2.0)
   --cuenta      with --save, the account that saves: if it neither answers for the project nor collaborates in it, nothing
                 is read or saved and it exits with 4
 
@@ -156,8 +156,8 @@ def section(root, project):
 
 def writes_in(root, project, account):
     """Whether the account writes in the project: its area's row of guia.md (Responsable, Colabora or the old Cuenta cell)
-    or the «Responsable:» and «Colabora:» lines of its «Quién participa», the rule close.py uses (P57). For the board's
-    «Actualizar desarrollo» (2.2.0), which saves the follow-up only where the task's account writes."""
+    or the «Responsable:» and «Colabora:» lines of its «Quién participa», the rule close.py uses (P57): the follow-up is
+    saved only where the account writes (2.2.0)."""
     account = (account or "").strip().lower()
     guide = read(root / "guia.md") or ""
     reg = registro_personas(guide)
@@ -469,6 +469,8 @@ def main(argv=None):
             sys.stdout.write(f"\nSaved in {r['ruta']}.\n" if r["guardada"] else "\nNot saved: something is left to read.\n")
             if r.get("archivado"):
                 sys.stdout.write(f"The earlier entries went whole to {r['archivado']}.\n")
+            if r["guardada"]:   # 2.2.2 (P81): the board shows it once it is synced
+                sys.stdout.write("Si tienes tablero, sincronízalo para verlo.\n")
     return 0 if r["completa"] else 3
 
 
