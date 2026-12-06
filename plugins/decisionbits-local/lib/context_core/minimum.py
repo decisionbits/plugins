@@ -118,7 +118,7 @@ def puerta_de_escritura(plugin_version: str, guia: str) -> tuple:
     if state == "unknown":
         return False, txt, (f"No sé qué versión del plugin corre aquí («{plugin_version}») y esta carpeta pide la {txt} o una más "
                             "nueva para escribir: no se escribe nada. Leer y consultar siguen funcionando.")
-    return False, txt, (f"Tu plugin memoria es la {plugin_version} y esta carpeta pide la {txt} o una más nueva para escribir: "
+    return False, txt, (f"Tu plugin Decisionbits Local es la {plugin_version} y esta carpeta pide la {txt} o una más nueva para escribir: "
                         "puedes leer y consultar, pero no se escribe nada (ni sesiones, ni decisiones, ni documentos, ni el tablero) "
                         f"hasta que lo actualices: {RECETA_ACTUALIZAR}.")
 

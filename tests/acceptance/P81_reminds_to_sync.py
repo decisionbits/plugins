@@ -34,7 +34,9 @@ def scenarios(inf):
         problems.append(f"«{LINE}» comes before «Saved in», not at the end")
     gh = G.FakeGitHub(G.routes(), private={G.REPOSITORY})
     rc, out, err, ran, asked = G.follow_up(G.follow_up_root(G.PREVIOUS), api=gh.url)
-    if rc == 3 and LINE in out + err:
+    if rc != 3:
+        problems.append(f"follow_up.py --save on a private repository without access exited with {rc}, not 3: {G.short(out + err, 300)}")
+    elif LINE in out + err:
         problems.append(f"follow_up.py says «{LINE}» although it saved nothing (exit 3)")
     inf.escenario("Reminds to sync", problems)
 

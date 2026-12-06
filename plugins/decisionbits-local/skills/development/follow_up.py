@@ -28,8 +28,8 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
                 [...], "sin_leer": [...], "completa", "guardada", "ruta"}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
-  --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the session attaches them before
-                reading; 2.2.0)
+  --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the session attaches those it lacks
+                before reading; 2.2.0)
   --cuenta      with --save, the account that saves: if it neither answers for the project nor collaborates in it, nothing
                 is read or saved and it exits with 4
 

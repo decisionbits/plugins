@@ -679,13 +679,13 @@ const avisoKit = (p, dv, hoy) => { const falta = kitIncompleto(p, dv, hoy); retu
 // el tablero cuando termine. x = {proyecto}
 function botonDesarrollo(x){
   const frase = `haz el seguimiento de ${(x && x.proyecto) || ""}`;
-  return {etiqueta: "Copiar la frase", frase, linea: "Pégala en una conversación de Claude con la carpeta conectada; cuando termine, sincroniza el tablero."};
+  return {etiqueta: "Copiar la frase", frase, linea: "Pégala en una conversación de Claude con la carpeta conectada; cuando termine, sincroniza el tablero (o pídeselo a quien lo montó)."};
 }
 const ICO_SYNC = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16.5 8.5A6.5 6.5 0 0 0 5 6.2M3.5 11.5A6.5 6.5 0 0 0 15 13.8"/><path d="M16.5 3.5v5h-5M3.5 16.5v-5h5"/></svg>`;
 const proyectoDe = p => `${p.area}/${p.slug || String(p.id).split("--")[1]}`;
 function botonDesarrolloHtml(p){
   const b = botonDesarrollo({proyecto: proyectoDe(p)});
-  return `<button type="button" class="chip" data-copia="${esc(b.frase)}" data-copy-msg="Copiado. Pégalo en una conversación de Claude con la carpeta conectada; cuando termine, sincroniza el tablero.">${esc(b.etiqueta)}</button><span class="w boton-linea" data-boton-linea>${esc(b.linea)}</span>`;
+  return `<button type="button" class="chip" data-copia="${esc(b.frase)}" data-copy-msg="Copiado.">${esc(b.etiqueta)}</button><code class="pedir">${esc(b.frase)}</code><span class="w boton-linea" data-boton-linea>${esc(b.linea)}</span>`;
 }
 function seccionDesarrollo(p, dv, ver, hoy){
   ver = ver || {};

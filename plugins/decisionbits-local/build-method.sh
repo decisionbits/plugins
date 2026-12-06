@@ -102,7 +102,7 @@ FINGERPRINT="$({ shasum -a 256 2>/dev/null || sha256sum; } < "$BODY" | cut -c1-7
 [ ${#FINGERPRINT} -eq 7 ] || { echo "Could not compute the fingerprint" >&2; exit 1; }
 {
   # the opening, verify.sh and the start notice read this line exactly as it is: do not reword it here (P62)
-  echo "# Método de trabajo · versión $VERSION · huella $FINGERPRINT · generado desde el plugin memoria, no se edita a mano"
+  echo "# Método de trabajo · versión $VERSION · huella $FINGERPRINT · generado desde el plugin Decisionbits Local, no se edita a mano"
   echo
   cat "$BODY"
 } > "$OUT"
