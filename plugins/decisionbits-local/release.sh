@@ -135,7 +135,7 @@ echo "     .github/workflows/tag.yml on reaching main; it is where the sessions 
 echo "     Check it afterwards with:  git ls-remote --tags origin v$VERSION"
 # the usage counter (2.0.0, P78): tag.yml also uploads the version's three files to the «uso» release (2.2.1)
 echo "     The same action uploads this version's three usage files to the «uso» release; check them with:"
-echo "     gh release view uso --repo decisionbits/plugins --json assets --jq '.assets[].name' | grep v-$VERSION"
+echo "     gh api repos/decisionbits/plugins/releases/tags/uso --jq '.assets[].name' | grep -F \"v-$VERSION-\""
 echo "  2. Copy metodo.md to each root: it is copied by itself at the next session or sync of any account with the new plugin."
 echo "     Check it with:  head -1 plugins/decisionbits-local/metodo.md <root>/metodo.md"
 [ -n "$BOARD_CHANGED" ] && echo "  2b. The board changed: each board republishes its page at its next update (with the button, with «sincroniza el tablero» or with the daily task); otherwise, «actualiza el tablero»."

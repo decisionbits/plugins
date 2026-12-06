@@ -12,6 +12,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# two merges in a row do not upload the same file twice: the second run waits for the first
+concurrency:
+  group: tag
+  cancel-in-progress: false
 jobs:
   tag:
     if: github.ref == 'refs/heads/main'
@@ -36,9 +40,13 @@ jobs:
         run: |
           # every version from 2.0.0 on, the one just tagged included: a version whose files were never uploaded
           # catches up at the next merge
-          VERSIONS="$(git ls-remote --tags origin 'refs/tags/v*' | sed -n 's#.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | awk -F. '$1 >= 2')"
+          VERSIONS="$(git ls-remote --tags origin 'refs/tags/v*' | sed -n 's#.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | awk -F. '$1 >= 2')"
           [ -n "$VERSIONS" ] || { echo "No version tag from 2.0.0 on"; exit 1; }
-          HAVE="$(gh release view uso --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          # only the files whose upload finished: a half-uploaded one is uploaded again
+          HAVE="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/uso" --jq '.assets[] | select(.state == "uploaded") | .name')"
+          N="$(printf '%s\n' "$HAVE" | grep -c . || true)"
+          # GitHub caps a release at 1000 files: 512 buckets and three per version leave room for about 160 versions
+          [ "$N" -lt 950 ] || echo "::warning::The «uso» release has $N of the 1000 files GitHub allows"
           python3 scripts/usage_assets.py "$RUNNER_TEMP/uso" $VERSIONS --solo-version
           for f in "$RUNNER_TEMP"/uso/*; do
             name="$(basename "$f")"
