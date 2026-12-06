@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""P23 · Opening connects the repositories (scenarios approved: Juanjo Jiménez-Alfaro, 2026-11-23, in the plan).
+"""P23 · Opening connects the repositories (scenarios approved: Juanjo Jiménez-Alfaro, 2026-11-23, in the plan; scenarios 1
+and 2 changed by P87 with his yes of 2026-12-05: the development skill connects them when the work touches code).
 
 - The opening names the repositories to connect. Given a development project with «Repositorios: org/repo», When its
   session opens, Then the opening's answer tells the session to connect each one with write access before working.
@@ -13,7 +14,7 @@ Through the session opening (plugins/decisionbits-local/skills/session/open.py) 
 connects the repositories is left for the verification: RESUMEN.md says so.
 Usage, from the repository root: python3 -I tests/acceptance/P23_repositories_at_opening.py (0 passes, 1 fails, 2 not set up).
 """
-import atexit, json, pathlib, re, shutil, subprocess, sys, tempfile
+import atexit, pathlib, re, shutil, subprocess, sys, tempfile
 
 sys.dont_write_bytecode = True   # leaves no __pycache__ in the folder
 HERE = pathlib.Path(__file__).resolve().parent
@@ -85,54 +86,22 @@ def steps(text):
     return out
 
 
-def step_naming(text, repos, problems):
-    """The RESPONSE's step that names every repository, as it is; None (with the reason) if there is none."""
-    every = steps(text)
-    if not every:
-        problems.append("the RESPONSE has no numbered steps («1. …»)")
-        return None
-    with_all = [p for p in every if all(r in p for r in repos)]
-    if not with_all:
-        problems.append(f"no step of the RESPONSE names {' and '.join('«' + r + '»' for r in repos)}"
-                        + (" in the same step" if len(repos) > 1 else "")
-                        + f": steps = {json.dumps(every, ensure_ascii=False)}")
-        return None
-    return with_all[0]
-
-
-def contains(problems, step, *phrases):
-    for f in phrases:
-        if f.lower() not in step.lower():
-            problems.append(f"the step that names the repositories does not say «{f}»: {json.dumps(step, ensure_ascii=False)}")
-
-
 def scenarios(rep):
-    # 1 · The opening names the repositories to connect: the portal, with «Repositorios: muestra/portal»
-    problems = []
-    text = response(*open_session(PORTAL), problems)
-    if text is not None:
-        step = step_naming(text, ["muestra/portal"], problems)
-        if step is not None:
-            contains(problems, step, "with write access", "before working")
-    rep.escenario("The opening names the repositories to connect", problems)
-
-    #     … and each one: with two repositories, both in the same step
-    problems = []
-    text = response(*open_session(PORTAL, [(PROJECT_MD, ONE_REPO, TWO_REPOS)]), problems)
-    if text is not None:
-        step = step_naming(text, ["muestra/portal", "muestra/api"], problems)
-        if step is not None:
-            contains(problems, step, "with write access", "before working")
-    rep.escenario("The opening names the repositories to connect (two repositories)", problems)
-
-    # 2 · A repository that cannot be connected is said: the same step asks to say so in one line with the reason, and go on
-    problems = []
-    text = response(*open_session(PORTAL), problems)
-    if text is not None:
-        step = step_naming(text, ["muestra/portal"], problems)
-        if step is not None:
-            contains(problems, step, "one line", "reason", "go on")
-    rep.escenario("A repository that cannot be connected is said", problems)
+    # Changed by P87 (2.1.0) with Juanjo Jiménez-Alfaro's yes of 2026-12-05 (decisionbits-product/plugin#2026-12-05-5): the
+    # opening connects no repository; the session connects them when the work touches code, as development/SKILL.md says.
+    # Scenarios 1 and 2 now check that the opening names no repository and that the skill's section says it.
+    from repositories_moved import moved_problems
+    rep.escenario("The opening names the repositories to connect",
+                  moved_problems(["connects each repository of «Repositorios:»", "with write access", "never on the person's computer"],
+                                 MUESTRA, PORTAL, ACCOUNT, ["muestra/portal"]))
+    two = dict(MUESTRA)
+    two[PROJECT_MD] = two[PROJECT_MD].replace(ONE_REPO, TWO_REPOS)
+    rep.escenario("The opening names the repositories to connect (two repositories)",
+                  moved_problems(["connects each repository of «Repositorios:»", "with write access"],
+                                 two, PORTAL, ACCOUNT, ["muestra/portal", "muestra/api"]))
+    rep.escenario("A repository that cannot be connected is said",
+                  moved_problems(["for another reason is said in one line with the reason", "the rest goes on"],
+                                 MUESTRA, PORTAL, ACCOUNT, ["muestra/portal"]))
 
     # 3 · Nothing is said in other projects: the campaign, without «## Desarrollo». That there is a RESPONSE with steps,
     #     so that it does not pass by saying nothing at all

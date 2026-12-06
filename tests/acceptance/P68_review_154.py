@@ -23,6 +23,10 @@ From the review of fix 10 (#157), fix 12 (fixes approved by Juanjo Jiménez-Alfa
 
 Reuses the sample root of P68_readers.py and what P68_copy_and_computer.py has. Runs close.py, open.py and
 mirror.py as subprocesses.
+Changed by P87 (2.1.0) with Juanjo Jiménez-Alfaro's yes of 2026-12-05 (decisionbits-product/plugin#2026-12-05-5): the
+opening no longer reads what is archived (P87's S3 and S4). «One round less for an archived area's projects» now checks that the
+rounds ask for nothing of the archived area, in its place or in _ARCHIVO/; «An archived area's closed projects can still
+be in <area>/_ARCHIVO», that with the area still in place nothing of it is asked for either, and the opening runs.
 Usage, from the repository root: python3 -I tests/acceptance/P68_review_154.py (0 passes, 1 fails, 2 not set up).
 """
 import json, pathlib, re, shutil, sys
@@ -32,7 +36,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from P68_readers import *  # noqa: E402,F401,F403
 from P68_readers import flow  # noqa: E402
 from P68_copy_and_computer import (CAMPAIGN, sample_campaign, save_listing, close_copy, closing_changes,  # noqa: E402
-                                     project_in_the_copy, copy_by_rounds, with_affects)
+                                     project_in_the_copy, copy_by_rounds, with_affects,
+                                     archived_not_asked)
 
 
 def flat_list(root, name, entries):
@@ -124,13 +129,11 @@ def missing_area(p):
 
 
 def one_round_less(p):
+    # changed by P87, Juanjo Jiménez-Alfaro's yes of 2026-12-05: an archived area costs nothing (it was: the rounds asked
+    # for _ARCHIVO/eventos/feria2025/ and never for eventos/_ARCHIVO/)
     root = new_root(with_affects(), OPEN, MIRROR)
     _copy, requested = copy_by_rounds(root, CAMPAIGN, p)
-    extra_ones = [r for r in requested if r.startswith("eventos/_ARCHIVO/")]
-    if extra_ones:
-        p.append(f"with eventos archived, the rounds ask for {extra_ones[0]} before _ARCHIVO/eventos/")
-    if not any(r.startswith("_ARCHIVO/eventos/feria2025/") for r in requested):
-        p.append(f"the rounds do not ask for _ARCHIVO/eventos/feria2025/: they asked for {requested}")
+    archived_not_asked(requested, ("eventos/", "_ARCHIVO/eventos/"), p)
 
 
 def without_round_count(p):
@@ -157,21 +160,14 @@ def archived_in_the_area(p):
     root = new_root(area_still_in_place(), OPEN, MIRROR)
     if not (root / "eventos/_ARCHIVO/feria2025/decisiones.md").is_file() or (root / "_ARCHIVO").exists():
         raise flow.Montaje("the sample root does not have eventos in its place with feria2025 in eventos/_ARCHIVO")
+    # changed by P87, Juanjo Jiménez-Alfaro's yes of 2026-12-05: nothing of the archived area is asked for, in its place
+    # or in _ARCHIVO, and its closed project's decision no longer warns (it was: asked for eventos/_ARCHIVO/feria2025/
+    # after the root's _ARCHIVO, and the decision warned ventas/campana)
     copy, requested = copy_by_rounds(root, CAMPAIGN, p)
-    if "eventos/_ARCHIVO/feria2025/decisiones.md" not in requested:
-        p.append(f"with eventos archived and still in its place, the rounds do not ask for eventos/_ARCHIVO/feria2025/decisiones.md: "
-                 f"they asked for {requested}")
-    else:
-        i = requested.index("eventos/_ARCHIVO/feria2025/decisiones.md")
-        before = [r for r in requested[:i] if r.startswith("_ARCHIVO/eventos/feria2025/")]
-        if not before:
-            p.append(f"the rounds ask for eventos/_ARCHIVO/feria2025/ before the root's _ARCHIVO: they asked for {requested}")
+    archived_not_asked(requested, ("eventos/", "_ARCHIVO/eventos/"), p)
     rc, out = run(OPEN, copy, CAMPAIGN, "--cuenta", ANA, "--sin-fechas")
     if rc != 0:
         p.append(f"open.py on the copy exited with {rc}: {short(out)}")
-    if not re.search(r"Le afecta una decisión de eventos/feria2025", block(out, "WARNINGS")):
-        p.append(f"the decision of eventos/feria2025, closed in eventos/_ARCHIVO, does not warn ventas/campana: WARNINGS says "
-                 f"«{block(out, 'WARNINGS')[:400]}»")
 
 
 def with_rosa(a):

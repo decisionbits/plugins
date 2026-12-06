@@ -126,4 +126,5 @@ def scenarios(rep):
     rep.escenario("S8 · Pointers only", p)
 
 
-flow.principal("P89", scenarios)
+if __name__ == "__main__":
+    flow.principal("P89", scenarios)

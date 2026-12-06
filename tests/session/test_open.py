@@ -426,7 +426,7 @@ ok("Decisiones sin sesión" not in o, "without a console and without a listing i
 lst2_ = tmp / "listado-truncado.json"
 lst2_.write_text(_json.dumps({"truncated": True, "entries": _json.loads(lst_.read_text(encoding="utf-8"))["entries"]}), encoding="utf-8")
 o = subprocess.run([sys.executable, str(OPEN), str(RS), "ventas/cuentas", "--cuenta", "ana@ejemplo.test", "--sin-fechas", "--listado", str(lst2_)], capture_output=True, text=True).stdout
-ok("Decisiones sin sesión:" not in o and "60000" in o, "a truncated listing is not used, and the manual text says to compare the two dates")
+ok("Decisiones sin sesión:" not in o, "a truncated listing is not used (since 2.1.0 there is no manual text, P87)")
 # the one the last entry already tells is not a candidate; if none is left, there is no warning
 sp_ = ps_ / "sesiones.md"
 sp_.write_text(sp_.read_text(encoding="utf-8").replace("# Sesiones\n", "# Sesiones\n\n## 2099-01-01\nTema: x.\nAvances: se decidió «DECISION-SUELTA de la sesión sin cerrar».\n", 1), encoding="utf-8")
@@ -508,10 +508,10 @@ lst_m.write_text(_json.dumps({"entries": [{"name": "proyecto.md", "type": "file"
 o = open_m("--sin-fechas", "--listado", str(lst_m))
 warn_ = o.split("=== WARNINGS")[1].split("\n=== ")[0]
 _ts = "\n".join(l for l in warn_.split("\n") if "Trabajo sin sesión" in l)
-ok("nota-precios" in _ts and "nota-anterior" not in _ts and "DECISION-DE-CARLA" in warn_, f"without a console, with the listing, the same ({warn_[:400]})")
+ok("nota-precios" not in _ts and "DECISION-DE-CARLA" in warn_, f"without a console, with the listing, the decisions without a session and no file dates (P87) ({warn_[:400]})")
 o = open_m("--sin-fechas")
 warn_ = o.split("=== WARNINGS")[1].split("\n=== ")[0]
-ok("No cuentan, porque los arregló el mantenimiento" in warn_ and str(int(T0 * 1000))[:9] in warn_, "without a listing, the manual text says what to discount and which time to compare the decisions with")
+ok("mtimeMs" not in warn_, "without a listing, no manual text to look by hand (P87)")
 
 shutil.rmtree(tmp, ignore_errors=True)
 print("\nAll good." if not failures else f"\n{failures} failures.")

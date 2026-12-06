@@ -122,4 +122,5 @@ def scenarios(rep):
     rep.escenario("S6 · The date guard protects", p)
 
 
-flow.principal("P88", scenarios)
+if __name__ == "__main__":
+    flow.principal("P88", scenarios)

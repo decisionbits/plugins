@@ -1191,6 +1191,7 @@ def main(argv):
     if ses:
         entry = with_surface(with_authorship(ses, wrote, published))
         c.change(pd / "sesiones.md", lambda t, sm: with_entry_on_top(t, entry))
+        s["entrada"] = entry   # the entry as it was written: the short close shows it without a --comprobar before (P88)
     # 4. proyecto.md: the whole Estatus (replaces «En corto» if the root was not migrated) and exact replacements in the rest
     pr = changes.get("proyecto") or {}
     status = pr.get("estatus")
@@ -1241,6 +1242,11 @@ def main(argv):
         s["sin_nombrar"] = unnamed(pd, opened, set(wrote) | set(published) | own_files)
     elif listing is not None and opened and ses:
         s["sin_nombrar"] = unnamed_from_listing(own_l, set(wrote) | set(published))
+    elif ses and no_dates:
+        # the short close (2.1.0, P88) takes no listing: what this session returned (mirror.py hecho) and the entry does
+        # not name is said after writing; what someone else changed is not looked for
+        s["sin_nombrar"] = unnamed_from_listing({r[len(active) + 1:] for r in returned_in(root) if r.startswith(active + "/")},
+                                                set(wrote) | set(published))
     for a in foreign_l:
         if not any(x["ruta"] == a["ruta"] for x in s["ajenos"]):
             s["ajenos"].append(a)

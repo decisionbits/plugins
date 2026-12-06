@@ -27,7 +27,9 @@ review, decisions shared-memory/plugin-memoria#2026-12-01-4 and #2026-12-01-14, 
   says so; When no listing covers it, Then it says it could not be checked, never that it is missing. Given a
   document in the copy that the listing lacks and the session did not create, When the close names it in «escribio»,
   Then it is refused, and one declared new with `mirror.py nuevo` is accepted. Given the follow-up file in the
-  listing and not in the copy, When `follow_up.py` runs, Then it stops and asks to stage it.
+  listing and not in the copy, When `follow_up.py` runs, Then it stops and asks to stage it. Changed by P87 with
+  Juanjo Jiménez-Alfaro's yes of 2026-12-05: the opening no longer checks the kit's files, so it says nothing of the
+  prototype in any of the three cases.
 - The board's mark is internal. Given a close, When close.py writes, Then its «respuesta» still asks to write the
   mark in the board's «cierres», and the closing box has no row about the board (Juanjo, 2026-12-02).
 
@@ -281,22 +283,21 @@ def open_copy(copy):
 
 
 def exists_by_the_listing(p):
+    # changed by P87 (2.1.0) with Juanjo Jiménez-Alfaro's yes of 2026-12-05 (decisionbits-product/plugin#2026-12-05-5):
+    # the opening no longer checks whether the kit's files exist, so it says nothing of the prototype, with or without a
+    # listing (it was: «could not be checked» without one, «missing» with one that lacks it). The close and the
+    # follow-up, below, still answer by the listing; follow_up.py stops if a kit file is missing.
     root, copy = development_copy()
-    rc, out, w = open_copy(copy)
-    if "proto.html" in w and "no existe" in w:
-        p.append(f"without a listing, the opening takes what was not copied as missing: «{w[:200]}»")
-    elif "proto.html" not in w:
-        p.append(f"without a listing, the opening does not say it could not check the prototype: «{w[:200]}»")
-    list_folder(root, copy, PROJECT)
-    rc, out, w = open_copy(copy)
-    if rc != 0:
-        p.append(f"open.py exited with {rc}: {out.strip()[-200:]}")
-    if "proto.html" in w:
-        p.append(f"with the listing that has it, the opening still warns about the prototype: «{w[:200]}»")
-    list_folder(root, copy, PROJECT, remove={f"{PROJECT}/entregables/proto.html"})
-    rc, out, w = open_copy(copy)
-    if not ("proto.html" in w and "no existe" in w):
-        p.append(f"with a listing without the prototype, the opening does not say it is missing: «{w[:200]}»")
+    for remove in (None, set(), {f"{PROJECT}/entregables/proto.html"}):
+        what = "without a listing" if remove is None else ("with the listing that has it" if not remove else
+                                                            "with a listing without the prototype")
+        if remove is not None:
+            list_folder(root, copy, PROJECT, remove=remove)
+        rc, out, w = open_copy(copy)
+        if rc != 0:
+            p.append(f"{what}, open.py exited with {rc}: {out.strip()[-200:]}")
+        if "proto.html" in w:
+            p.append(f"{what}, the opening still warns about the prototype (P87: it does not check the kit's files): «{w[:200]}»")
     # the close: a document that is in the copy and not in the folder is not taken as written; a new one is
     (copy / PROJECT / "taller").mkdir(parents=True, exist_ok=True)
     (copy / PROJECT / "taller" / "solo-en-la-copia.md").write_text(HEADER + "# x\n", encoding="utf-8")

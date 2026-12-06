@@ -6,7 +6,7 @@ decisionbits-product/plugin/taller/escenarios-F15-P87-P89.md; decision decisionb
   opened, Then RESPONSE neither asks to connect the repositories nor to check the kit in the clone.
 - S2 · The kit is not checked at opening. Given a development project whose «Desarrollo» names files of the kit, When
   it is opened, Then `mirror.py rutas` asks for none of the kit's files outside `entregables/` and WARNINGS carries no
-  «Desarrollo: …» line; `follow_up.py` still stops when a kit file is in the folder and not in the copy.
+  «Desarrollo: …» line about whether a file exists (what the section itself lacks is still said, P29); `follow_up.py` still stops when a kit file is in the folder and not in the copy.
 - S3 · An archived area costs nothing. Given an area whose row in guia.md says it is archived, When rutas runs, Then no
   path of that area is asked for, in its place or in _ARCHIVO/.
 - S4 · A closed project costs nothing more. Given a project in <area>/_ARCHIVO/, When another project is opened, Then
@@ -38,9 +38,9 @@ ANA = "ana@muestra.mx"
 H = "---\nestado: vigente\nactualizado: 2026-11-20\n---\n"
 
 ROOT = {
-    "guia.md": H + "# Muestra\n\n## Áreas\n| Área | Qué lleva | Responsable | Colaboran | Quién lee |\n|---|---|---|---|---|\n"
-               "| ventas | Las ventas | Ana Pérez | — | todos |\n| compras | Las compras | Ana Pérez | — | todos |\n"
-               "| viejo | Archivada el 2026-10-15. Lo de antes | Ana Pérez | — | todos |\n\n"
+    "guia.md": H + "# Muestra\n\n## Áreas\n| Área | Qué lleva | Responsable | Colabora | Quién lee | Acceso |\n|---|---|---|---|---|---|\n"
+               "| ventas | Las ventas | Ana Pérez | — | todos | Abierta |\n| compras | Las compras | Ana Pérez | — | todos | Abierta |\n"
+               "| viejo | Archivada el 2026-10-15. Lo de antes | Ana Pérez | — | todos | Abierta |\n\n"
                "## Quién es quién\n- Ana Pérez · ana@muestra.mx\n\nZona horaria: America/Mexico_City\n",
     "metodo.md": "# Método de trabajo · versión 2.0.0\n",
     "base/contexto.md": H + "# Contexto\n",
@@ -142,7 +142,7 @@ def copy_flow(root, seed=(), use_falta=False):
         for r in paths:
             if (root / r).is_file():
                 (copy / r).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(root / r, copy / r)
+                shutil.copy(root / r, copy / r)
             elif use_falta:
                 run(MIRROR, "falta", copy, r)
     else:
@@ -201,7 +201,7 @@ def scenarios(rep):
         p.append(f"open.py on the copy exited with {rc}: {out.strip()[-300:]}")
     else:
         for w in warnings(out):
-            if "Desarrollo:" in w:
+            if "Desarrollo:" in w and ("no existe" in w or "no se pudo comprobar" in w):
                 p.append(f"WARNINGS carries «{w[:160]}»")
     if not FOLLOW_UP.is_file():
         p.append(f"follow_up.py is not at {FOLLOW_UP}")
@@ -275,4 +275,5 @@ def scenarios(rep):
     rep.escenario("S8 · What stays", p)
 
 
-flow.principal("P87", scenarios)
+if __name__ == "__main__":
+    flow.principal("P87", scenarios)

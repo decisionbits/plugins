@@ -1306,7 +1306,7 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 5 December 2026, in `decisionbit
 | Title it prints | Must happen |
 |---|---|
 | S1 · The repository waits for code | `open.py`'s RESPONSE neither asks to connect `muestra/portal` nor to check the kit in the clone |
-| S2 · The kit is not checked at opening | `rutas` never asks for `taller/prototipo.html`; WARNINGS has no «Desarrollo:» line; `follow_up.py` still says it stops when a kit file is not in the copy |
+| S2 · The kit is not checked at opening | `rutas` never asks for `taller/prototipo.html`; WARNINGS has no «Desarrollo:» line about whether a file exists (what the section lacks is still said, P29); `follow_up.py` still says it stops when a kit file is not in the copy |
 | S3 · An archived area costs nothing | nothing of `viejo/` or `_ARCHIVO/viejo/` is asked for |
 | S4 · A closed project costs nothing more | nothing of `compras/_ARCHIVO/licitacion/`, and `compras/licitacion/decisiones.md` at most once |
 | S5 · Other projects' archives are not read | `compras/proveedores/decisiones-2026.md` never; `compras/proveedores/decisiones.md` and `ventas/portal/decisiones-2026.md`, yes |

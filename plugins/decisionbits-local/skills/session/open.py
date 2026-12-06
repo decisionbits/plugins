@@ -35,8 +35,8 @@ With --sin-fechas it runs on a copy in the container (since 2.0.0, every complet
 shared-memory/plugin-memoria#2026-12-01-14: mirror.py builds the copy and its file
 dates are the copy's, not the computer's). It uses no file date: it does not give the warning of work without a session
 by dates, but the instant from which to look at it in the computer's listing (device_list_dir, mtimeMs), and in
-RECORDS it only gives the size. With --listado <file> (the result of a recursive device_list_dir of the
-project's folder, saved as is in a file in the container) it computes the warning of work without a session itself, with date and time in the
+RECORDS it only gives the size. With --listado <file> (the result of a device_list_dir of the project's
+folder, one level deep, saved as is in a file in the container) it computes the warning of decisions without a session itself, with date and time in the
 organization's zone, as on the computer: nobody compares milliseconds by hand; and RECORDS gives the last write of
 each record according to the listing, with «hace N minutos: si no fue esta cuenta, otra persona trabaja ahora en el proyecto» if
 it was less than an hour ago (2.0.0, P66). With --outputs <file> (the
@@ -355,27 +355,6 @@ def _F(rel):
 # changes the output or the exit code, and a root turns it off with «Contador de uso: no» in guia.md
 from context_core import usage as _usage  # noqa: E402
 _usage.count(ROOT, ESTE_PLUGIN)
-
-
-def builder_accounts(kit, role="Construye"):
-    """The accounts that build a development project (1.32.0, P35): those of «Construye», by their email or, without it, by
-    their name in «Quién es quién» (#2026-11-27-12), with all of that person's accounts; the names without an account that are
-    not in the register, and whoever is marked «baja» in it, who does not build even if «Construye» carries their email. With `role`, those
-    of another role of the section, the same way (P69: «Acepta» and «Audita»).
-    (accounts, names without an account, names marked «baja»)"""
-    accounts, nameless, left = set(), [], []
-    for b in (kit.roles.get(role) or []):
-        p = persona(b.email, REG) if b.email else (persona(b.name, REG) if REG.get("hay") and b.name else None)
-        if p and p.get("baja"):
-            left.append(b.name or b.email)
-            continue
-        if b.email:
-            accounts.add(b.email.lower())
-        if p:
-            accounts |= {c.lower() for c in (p.get("cuentas") or set())}
-        elif not b.email and b.name:
-            nameless.append(b.name)
-    return accounts, nameless, left
 
 
 # --- the main administrator: a single person (1.22.2) ---
@@ -879,58 +858,8 @@ def response(loose, complete=False, no_project=False, repeated=None):
                      "then, in the next Bash or in one of its own, `rm -rf` of that copy's folder. If it does not come out in «written», say nothing and the box carries "
                      f"v{ROOT_VERSION or '?'}, the version the root has.")
     # 2.0.0 (P59): the opening no longer reads the board's queue; the board only marks «hecho» and dates, and its sync writes them
-    # a development project is built remotely (1.29.1, P23): before working, the session connects its repositories with
-    # write access, and one that cannot says so in a line and goes on. Only with the «## Desarrollo» section and repositories in it.
-    # In each one it checks the kit in the clone, without reading GitHub, and says in a line what is missing (1.30.0, P31).
-    kit_ = globals().get("KIT")
-    # 1.32.0 (P35): with write access, only the account of whoever is in «Construye» (by their email or, without it, by their name in
-    # «Quién es quién»); for any other, nothing is connected at opening, and only to read if what it asks for needs the code
-    builders_, without_account_, left_ = builder_accounts(kit_) if kit_ is not None and kit_.found else (set(), [], [])
-    if complete and not no_project and kit_ is not None and kit_.found and kit_.repositories and (ACCOUNT or "").lower() not in builders_:
-        _why = ""
-        if left_:
-            _why += (f" «Construye» names {' and '.join(left_)}, who {'are' if len(left_) > 1 else 'is'} marked «baja» in "
-                         "«Quién es quién» of guia.md: whoever is marked «baja» does not build; say so in one line.")
-        if without_account_:
-            _why += (f" «Construye» names {' and '.join(without_account_)}, who {'are' if len(without_account_) > 1 else 'is'} not in «Quién es quién» of guia.md "
-                        "with an account: until the context owner adds it, or the line «Construye» carries their email, nobody builds from the opening; say so in one line.")
-        elif not builders_ and not left_:
-            _why += " «Construye» names nobody in this project: nobody builds from the opening until it is written; say so in one line."
-        _who = ("it is not known which account opens (the opening ran without --cuenta), and only whoever is in «Construye» of this project goes with write access"
-                  if not ACCOUNT else "this account is not in «Construye» of this project")
-        # P69 (the decision of 2026-12-02 that extends #2026-12-02-3): whoever accepts or audits asks for the follow-up and the audit, which read the GitHub API and with the
-        # read connection do not reach it: for that, and only for that, it connects with write access without changing anything
-        _reviewers = set()
-        if ACCOUNT:
-            for _role in ("Acepta", "Audita"):
-                _reviewers |= builder_accounts(kit_, _role)[0]
-        _api = (" If what is asked is the follow-up or the audit, which read the GitHub API and do not reach it with the read connection, "
-                "connect it then with write access and say in one line that it only reads: change nothing in it and open no pull requests."
-                if ACCOUNT and ACCOUNT.lower() in _reviewers else "")
-        steps.append(f"Do not connect any repository when opening: {_who} ("
-                     + " · ".join(kit_.repositories) + ")." + _why + _api + " If what is asked needs the code, connect it then only to read, with the "
-                     "tool that adds repositories to the session, and clone it as its result says; change nothing in it and open no pull requests: what has to "
-                     "change is prepared in the conversation for whoever builds.")
-    elif complete and not no_project and kit_ is not None and kit_.found and kit_.repositories:
-        # P65: what only reads (a status question, a query) connects only to read; asking for write access to read is what
-        # the permission control stops. P69 (#2026-12-02-3): the follow-up and the audit read GitHub's REST API,
-        # which in a cloud session only answers with the repository connected with credentials: they connect with write access,
-        # and say so in a line so the yes is given knowing that it only reads
-        steps.append("Before working, connect each repository of «Repositorios:» of this project ("
-                     + " · ".join(kit_.repositories) + "), with the tool that adds repositories to the session, and then clone it as its result says: "
-                     "with write access if what is asked is to build, merge or change the code, and also for the follow-up and the audit, which read the "
-                     "GitHub API and do not reach it with the read connection: then say in one line that it connects with write access but only reads. If what is "
-                     "asked is a status question or a look at the code, only to read. All development is done remotely, there, never on the person's computer. If the permission control "
-                     "rejects the tool, ask in one line «¿Conecto el repositorio?» with its name: with the yes, call it once more, and with the no, "
-                     "go on without it: if it was to build, say that building waits until it is connected, never on the person's computer; if it was to "
-                     "read, say what could not be read and do not give what the folder says as the current state of the pieces. If one cannot be connected for another "
-                     "reason, say so in one line with its name and the reason the tool gives, without asking, and go on with the rest. In each one you connect, check in the clone "
-                     "that it has the kit: the CLAUDE.md with the kit's rules, the acceptance tests control (.github/workflows/pruebas-aceptacion.yml) "
-                     "and its runner (the one CORREDOR: names: with vitest, the CONFIG file; with its own, its file, executable). If something is missing, say so in "
-                     "one line per repository («<repositorio>: falta …») and propose setting it up with the templates of the development skill; do not set it up without a yes. "
-                     "A control without «ready_for_review» among its triggers, or a CLAUDE.md that asks for separate «Kit · » pull requests, is from before the "
-                     "light path (2.0.0): nothing is missing, but say in one line that there is a new kit, that until it is updated a piece's tests "
-                     "go in their own «Escenarios · » pull request, and propose updating it in the next pull request.")
+    # 2.1.0 (P87): the opening connects no repository nor checks the kit in the clone; the session connects them when the
+    # work touches code, as the development skill says (P23, P31, P35, P65 and P69 move there)
     # with a project that could not be read, the opening comes out the same, with the box, and the answer asks which one it was (1.24.9)
     steps.append(f"Say in one line that «{ACTIVE}» is the title of " + " and of ".join(f"{c}/" for c in repeated) + " and ask which of them is opened; "
                  "open none until they choose." if no_project and repeated else
@@ -1057,7 +986,7 @@ _LISTINGS = {}
 
 def listing_of(path):
     """The device_list_dir listing, read once; None if it is not usable (it cannot be read, it is truncated or it is not the project's
-    folder's), with the same rule as listing_without_session."""
+    folder's), with the rule the listing of the project's folder had until 2.0.0."""
     if path not in _LISTINGS:
         try:
             d = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
@@ -1240,33 +1169,6 @@ for n in names:
     if valid_date(act) and last_session and act > last_session and not closed and not fixed_by_maintenance(f"entregables/{n}", seconds_of(p)):
         warnings.append(f"Trabajo sin sesión: entregables/{n} tiene actualizado {act}, posterior a la última sesión ({last_session}).")
 
-# work without a session by file dates (never the content) in entregables/, taller/ and fuentes/
-def listing_without_session(path, since):
-    """[(date, time, path)] of what the device_list_dir listing gives as changed since «since» (a datetime in the zone):
-    decisiones.md and the files of entregables/, taller/ and fuentes/, outside restringido/ and what starts with a dot.
-    None if the listing is not usable: it cannot be read, it is truncated or it is not the project's folder's (it has no proyecto.md in its
-    first level); then it is looked at by hand, because a listing that is not usable cannot say «there is no work without a session»."""
-    d = listing_of(path)
-    if d is None:
-        return None
-    ents = (d.get("entries") if isinstance(d, dict) else d) or []
-    name = lambda e: str(e.get("name") or "").replace("\\", "/")
-    if not any(name(e) in ("proyecto.md", "sesiones.md") for e in ents if isinstance(e, dict)):
-        return None
-    out, lim = [], since.timestamp() * 1000
-    for e in ents:
-        if not isinstance(e, dict):
-            continue
-        n, ms = name(e), e.get("mtimeMs")
-        parts = n.split("/")
-        if e.get("type") != "file" or not isinstance(ms, (int, float)) or ms < lim or any(x.startswith(".") or x == "restringido" for x in parts):
-            continue
-        if (n == "decisiones.md" or (len(parts) > 1 and parts[0] in ("entregables", "taller", "fuentes"))) and not fixed_by_maintenance(n, ms / 1000):
-            t = datetime.datetime.fromtimestamp(ms / 1000, TZ)
-            out.append((t.date().isoformat(), t.strftime("%H:%M"), n))
-    return sorted(out, reverse=True)
-
-
 # decisions written after the last entry of the log (1.26.4): since a decision is written as soon as it is
 # confirmed, the close writes decisiones.md before sesiones.md, so after a close the log is the more recent of
 # the two. If decisiones.md is newer by more than a minute (what a close.py call takes, also that of an older
@@ -1345,26 +1247,9 @@ if not closed and _n_steps and valid_date(last_session) and (TODAY - datetime.da
                   "retomar el proyecto; ponerlo en pausa con una fecha de revisión en su Estatus; o archivar sin terminar, con su decisión, "
                   "que dice qué pasos se dejan y cuáles pasan a otro proyecto." + _pause)
 
-if NO_DATES and last_session and not closed:
-    # without a console the real dates are only in the computer's listing (device_list_dir, in milliseconds):
-    # with --listado they are computed here; without it, or if it is not usable, the instant from which to look by hand is given
-    _since = datetime.datetime.combine(datetime.date.fromisoformat(last_session) + datetime.timedelta(days=1), datetime.time(0), TZ)
-    _list = listing_without_session(LISTING, _since) if LISTING else None
-    if _list and _decisions_without_session:   # decisiones.md already goes in its own warning
-        _list = [x for x in _list if x[2] != "decisiones.md"] or []
-    if _list:
-        warnings.append("Trabajo sin sesión por fecha de archivo, después del " + last_session + ": "
-                      + "; ".join(f"{a} ({f} {h})" for f, h, a in _list[:12]) + (" …" if len(_list) > 12 else "")
-                      + ". Quién lo cambió no consta: se pregunta qué pasó y se propone registrarlo.")
-    elif _list is None:
-        warnings.append(("El listado no sirve (no se lee, viene truncado o no es el de la carpeta del proyecto). " if LISTING else "")
-                      + f"Trabajo sin sesión: con device_list_dir (recursivo) de la carpeta del proyecto, "
-                      f"cuenta los archivos de entregables/, taller/ y fuentes/ (fuera de restringido/), y decisiones.md, con mtimeMs mayor o igual que "
-                      f"{int(_since.timestamp() * 1000)} (después del {last_session}); si hay alguno, se pregunta qué pasó y se propone registrarlo. "
-                      + (f"No cuentan, porque los arregló el mantenimiento, {', '.join(FIXED_FILES[:20])}{f' y {len(FIXED_FILES) - 20} más (la entrada «(mantenimiento)» de sesiones.md)' if len(FIXED_FILES) > 20 else ''}, mientras su mtimeMs no pase en más de 60000 a la hora «Escrita» de su entrada. " if FIXED_FILES else "")
-                      + (f"Además, si el mtimeMs de decisiones.md pasa en más de 60000 a {int(LOG_REFERENCE * 1000)} (el último cierre antes de los arreglos del mantenimiento), "
-                         if _top_fix and LOG_REFERENCE is not None else "Además, si el mtimeMs de decisiones.md pasa en más de 60000 al de sesiones.md, ")
-                      + "hay decisiones que ninguna entrada cuenta (1.26.4): se pregunta de quién son.")
+# 2.1.0 (P87): on a copy, work without a session in entregables/, taller/ and fuentes/ is no longer looked for by the files'
+# dates: the opening lists the project one level deep. The records are still watched (Decisiones sin sesión, above) and
+# a deliverable whose header is newer than the last session still warns (DELIVERABLES)
 if not NO_DATES and last_session and not closed:
     lim = datetime.date.fromisoformat(last_session)
     where, items = {}, []
@@ -1436,53 +1321,24 @@ def _mirror_module():
         sys.path.pop(0)
 
 
-# the development kit (1.27): only in a project with the «## Desarrollo» section, one line per reason with the pieces it
-# lacks (its line, «por crear» or a file that does not exist). It does not read GitHub nor the content of those files: a
-# person asks for the follow-up (skill development). What is in another's restricted area, in restringido/, fuentes/ or
-# taller/ is not looked at: it is said that it could not be checked, without assuming what is there.
+# the development kit (1.27): the section is read and what it lacks is said; since 2.1.0 (P87) the opening does not
+# check whether its files exist: the development skill stages what its follow-up needs, and follow_up.py stops
+# when one is in the folder and not in the copy
 KIT = seccion_desarrollo(tp)
 if KIT.found:
-    _unchecked, _missing = [], {}
-    # on a copy, whether a path exists is said by the folder's listing on the computer, never by what was copied
-    # (2.0.0, P55): mirror.existe() looks at the listings noted with «mirror.py listado»; what they do not cover is not known
-    _MIRROR = _mirror_module() if NO_DATES else None
-    _unlisted = []
-
-    def _exists(r):
-        parts = pathlib.PurePosixPath(r).parts
-        if not parts or ".." in parts or r.startswith(("/", "~")):
-            return False
-        other_area = next((a for a in areas if a["slug"] == parts[0]), None)
-        own = bool(ACTIVE) and r.startswith(ACTIVE + "/")
-        if (other_area and other_area["restringida"] and parts[0] != active_area) or (
-                not own and {"restringido", "fuentes", "taller"} & set(parts[1:])) or (own and "restringido" in parts[2:]):
-            _unchecked.append(r)
-            return True        # cannot be looked at: neither taken as missing nor opened
-        if NO_DATES:
-            v = _MIRROR.existe(ROOT, r) if _MIRROR is not None and _MIRROR.es_copia(ROOT) else None
-            if v is None:
-                _unlisted.append(r)
-                return True    # without a listing that covers it, it is not known: not taken as missing
-            return v
-        return _F(r).is_file()
-
-    for m in piezas_faltantes(KIT, _exists):
+    # what the section itself lacks (a line, an empty line, «por crear») is still said: it is read in proyecto.md, without
+    # listing or staging anything. Whether a file it names exists is not checked here (P87)
+    _missing = {}
+    for m in piezas_faltantes(KIT, lambda r: True):
         if m.reason == "vacía" and any(f"en {m.key} " in w for w in KIT.warnings):
             continue           # the line has something that is not understood: the section's warning says so, not «vacía»
         _missing.setdefault(m.reason, []).append(m.key + (f" ({m.path})" if m.path else ""))
-    _one = {"sin línea": "no tiene su línea en la sección", "vacía": "tiene la línea vacía",
-            "por crear": "está por crear", "no existe": "apunta a un archivo que no existe"}
-    _many = {"sin línea": "no tienen su línea en la sección", "vacía": "tienen la línea vacía",
-               "por crear": "están por crear", "no existe": "apuntan a un archivo que no existe"}
+    _one = {"sin línea": "no tiene su línea en la sección", "vacía": "tiene la línea vacía", "por crear": "está por crear"}
+    _many = {"sin línea": "no tienen su línea en la sección", "vacía": "tienen la línea vacía", "por crear": "están por crear"}
     for reason, keys in _missing.items():
         warnings.append(f"Desarrollo: {', '.join(keys)} " + (_many if len(keys) > 1 else _one).get(reason, reason)
                       + (". Sus plantillas están en el plugin (skills/development/templates/)."
                          if reason in ("por crear", "sin línea") and any(c.split(" (")[0] in PATH_KEYS for c in keys) else "."))
-    if _unchecked:
-        warnings.append("Desarrollo: no se pudo comprobar, porque está donde este proyecto no lee: " + ", ".join(_unchecked) + ".")
-    if _unlisted:
-        warnings.append("Desarrollo: no se pudo comprobar si existe, porque ningún listado de la carpeta lo cubre: " + ", ".join(_unlisted)
-                      + ". Se lista su carpeta con device_list_dir, se apunta con «mirror.py listado» y se vuelve a abrir; lo copiado no cuenta.")
     if KIT.warnings:
         # what the section says and is not understood (a repository that is not organization/repository, a person misspelled)
         warnings.append("Desarrollo: en la sección, " + "; ".join(KIT.warnings[:3]) + (f"; y {len(KIT.warnings) - 3} más" if len(KIT.warnings) > 3 else "") + ".")

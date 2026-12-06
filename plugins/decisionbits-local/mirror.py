@@ -15,13 +15,14 @@ was declared new is returned, and never a .md that is empty, loses its header or
 
   mirror.py rutas <copia> [<area>/<proyecto>] [--listado <device_list_dir of the project's folder>]
       What to bring to open a session, in rounds: prints one path per line (relative to the root) of what is missing in the
-      copy, or COMPLETE. First round: guia.md, metodo.md and base/contexto.md; second: the area.md of each area of the
-      table of guia.md; third, only with a project: the decisiones.md of each project in its area's index (the only thing
-      open.py reads of the others) and proyecto.md, decisiones.md and sesiones.md of the active project; fourth, the
-      archived ones of this year and the previous one that the line «Archivado:» of those records names and, with
-      --listado, all the archived ones of the active project that are on the computer (1.23), and in a development project
-      the kit's files that its «Desarrollo» section names (1.27). What was not brought is asked
-      for again, except what was noted with «falta». In the same conversation the copy is reused: opening another project
+      copy, or COMPLETE. First round: guia.md and metodo.md; second: base/contexto.md and the area.md of each area of the
+      table of guia.md that is not archived; third, only with a project: the live decisiones.md of each other project in
+      its area's index, in its place (the only thing open.py reads of the others: not a closed project, nor their
+      archives), proyecto.md, decisiones.md and sesiones.md of the active project, with --listado all its archived
+      records that are on the computer (1.23), and the .md of its entregables/ that the noted listing of that folder names.
+      After the minimal opening, one round (2.1.0, P87). Without --listado, a last round with the archived ones of this
+      year and the previous one that the line «Archivado:» names. What the last round asked for and did not arrive, when
+      something of it arrived, is taken as missing, as «falta» notes it. In the same conversation the copy is reused: opening another project
       asks only for its own, and guia.md, the area.md and the three files of the project being opened are asked for again
       if they arrived more than ten minutes ago. (The minimal opening does not go through here since 1.24.9: it brings its
       copy with what device_list_dir lists.)
@@ -287,7 +288,19 @@ def kit_paths(project_text):
 
 def paths_to_bring(copy_dir, active, listing=None):
     copy_dir = pathlib.Path(copy_dir)
-    missing = set(estado(copy_dir)["faltan"])
+    e_ = estado(copy_dir)
+    # 2.1.0 (P87): what the last round asked for and did not arrive is missing, as if «falta» had noted it: the session
+    # repeats a refused staging call without the file that is not there, and goes on. Only when something of that round
+    # arrived, so that a round that was never staged does not make everything missing
+    last = e_.get("ronda") or {}
+    if last.get("rutas"):
+        arrived = [r for r in last["rutas"] if (copy_dir / r).is_file() and (copy_dir / r).stat().st_mtime >= last.get("cuando", 0) - 1]
+        lost = [r for r in last["rutas"] if not (copy_dir / r).is_file() and r not in e_["faltan"]]
+        if arrived and lost:
+            e_["faltan"] = sorted(set(e_["faltan"]) | set(lost))
+        e_["ronda"] = {}
+        save(copy_dir, e_)
+    missing = set(e_["faltan"])
     # in the same conversation the copy is reused: only what is not there is asked for. What says how the project being
     # opened stands (guia.md, its area.md and its three files) is asked for again if it was brought more than ten minutes
     # ago: the date of a file of the copy is when it arrived
@@ -298,59 +311,67 @@ def paths_to_bring(copy_dir, active, listing=None):
     rows, declared = {}, {}
     active_area = active.split("/")[0] if active else None
 
-    def F(r):
+    def F(r, search_on=True):
         """Its place or _ARCHIVO (P68). If its place is already missing, the next possible place in the next round (review of
         F13), except in what the opening does not read."""
         p = logical_path(r).split("/")
         archived, restricted = rows.get(p[0], (False, False))
-        search_on = not (restricted and p[0] != active_area) and not (len(p) > 2 and p[1] in declared.get(p[0], set()))
+        search_on = search_on and not (restricted and p[0] != active_area) and not (len(p) > 2 and p[1] in declared.get(p[0], set()))
         return physical(copy_dir, r, missing, search_on=search_on, area_archived=archived)
-    round_ = [r for r in ("guia.md", "metodo.md", "base/contexto.md") if absent(r)]
-    if not round_:
-        guide = read(copy_dir / "guia.md")
-        if guide is None:
-            print("No guia.md in the copy: it is not the root, or the account does not read it.", file=sys.stderr)
-            return 1
-        areas = areas_of(guide)
-        rows.update(area_rows(guide))
+
+    def done(round_):
+        if round_:
+            e2 = estado(copy_dir)
+            e2["ronda"] = {"rutas": round_, "cuando": time.time()}
+            save(copy_dir, e2)
+        print("\n".join(round_) if round_ else "COMPLETE")
+        return 0
+    round_ = [r for r in ("guia.md", "metodo.md") if absent(r)]
+    if round_:
+        return done(round_)
+    guide = read(copy_dir / "guia.md")
+    if guide is None:
+        print("No guia.md in the copy: it is not the root, or the account does not read it.", file=sys.stderr)
+        return 1
+    rows.update(area_rows(guide))
+    # 2.1.0 (P87): an archived area is not read, unless the project being opened is in it
+    areas = [a for a in areas_of(guide) if not rows.get(a, (False, False))[0] or a == active_area]
+    for a in areas:
+        declared[a] = declared_restricted(read(copy_dir / F(f"{a}/area.md")) or "")
+    round_ = [r for r in ["base/contexto.md"] if absent(r)] + [F(f"{a}/area.md") for a in areas if absent(F(f"{a}/area.md"))]
+    if any(r.endswith("/area.md") for r in round_):
+        return done(round_)
+    round_ += sorted(r for r in fresh if stale(r) and not r.endswith(("proyecto.md", "decisiones.md", "sesiones.md")))
+    # without a project, open.py reads only up to the area.md files; with a project, of the others it reads only their live
+    # decisiones.md (the sweep of «Afecta a»), in their place: a closed project or another project's archives are not read
+    # (P87); of the active one its three files, its archived records and its deliverables
+    if active:
         for a in areas:
-            declared[a] = declared_restricted(read(copy_dir / F(f"{a}/area.md")) or "")
-        round_ = [F(f"{a}/area.md") for a in areas if absent(F(f"{a}/area.md"))]
-        if not round_:
-            round_ = sorted(r for r in fresh if stale(r) and not r.endswith(("proyecto.md", "decisiones.md", "sesiones.md")))
-            # without a project, open.py reads only up to the area.md files; with a project, of the others it reads only
-            # decisiones.md (the sweep of «Afecta a»), and of the active one its three files
-            if active:
-                for a in areas:
-                    round_ += [F(f"{a}/{p}/decisiones.md") for p in projects_of(read(copy_dir / F(f"{a}/area.md")))]
-                round_ += [F(f"{active}/{n}") for n in ("proyecto.md", "decisiones.md", "sesiones.md")]
-            round_ = [r for r in dict.fromkeys(round_) if mark_missing(r) and not set(r.split("/")[:-1]) & set(OUTSIDE)]
-            # fourth round, when the records are already there: their archived ones of this year and the previous one, which
-            # open.py reads with the live one (1.23). The line «Archivado:» of the live record names them; those that do not
-            # exist are noted with «falta»
-            if active and not round_:
-                year = organization_year(copy_dir)
-                live = [F(f"{a}/{p}/decisiones.md") for a in areas for p in projects_of(read(copy_dir / F(f"{a}/area.md")))] + [F(f"{active}/sesiones.md"), F(f"{active}/decisiones.md")]
-                for r in dict.fromkeys(live):
-                    m = re.search(r"^Archivado:(.*)$", read(copy_dir / r) or "", re.M)
-                    name = r.rsplit("/", 1)[1][:-3]
-                    for n in re.findall(r"\b(" + name + r"-(20\d\d)(?:-\d+)?\.md)", m.group(1) if m else ""):
-                        if int(n[1]) >= year - 1:
-                            round_.append(r.rsplit("/", 1)[0] + "/" + n[0])
-                # with the listing of the project's folder (device_list_dir), all its archived ones, of any year: also those
-                # made by hand or on another computer, which «Archivado:» does not name, so that the rotation does not choose
-                # a name that already exists (review of 1.23, second round)
-                if listing:
-                    _act_folder = F(f"{active}/proyecto.md").rsplit("/", 1)[0]
-                    round_ += [f"{_act_folder}/{n}" for n in archived_in_listing(listing)]
-                # in a development project (1.27), the kit's files its «Desarrollo» section names, which may live outside
-                # the project: open.py checks that they exist to warn about the missing one
-                # of the project itself, also its taller/ and fuentes/, which open.py checks; of others, neither those nor restringido/
-                round_ += [F(r) for r in kit_paths(read(copy_dir / F(f"{active}/proyecto.md")) or "")
-                          if not (set(r.split("/")[:-1]) & ({"restringido"} if r.startswith(active + "/") else set(OUTSIDE)))]
-                round_ = [r for r in dict.fromkeys(round_) if absent(r)]
-    print("\n".join(round_) if round_ else "COMPLETE")
-    return 0
+            round_ += [F(f"{a}/{p}/decisiones.md", search_on=False) for p in projects_of(read(copy_dir / F(f"{a}/area.md")))
+                       if f"{a}/{p}" != active]
+        round_ += [F(f"{active}/{n}") for n in ("proyecto.md", "decisiones.md", "sesiones.md")]
+        act_folder = F(f"{active}/proyecto.md").rsplit("/", 1)[0]
+        if listing:
+            # with the listing of the project's folder (device_list_dir), all its archived records, of any year: also those
+            # made by hand or on another computer, which «Archivado:» does not name, so that the rotation does not choose
+            # a name that already exists (review of 1.23, second round)
+            round_ += [f"{act_folder}/{n}" for n in archived_in_listing(listing)]
+        # the deliverables' headers, from the noted listing of entregables/ (P87): DELIVERABLES reads them in the copy
+        l_ = estado(copy_dir)["listados"].get(f"{act_folder}/entregables") or {}
+        round_ += [r for r in l_.get("archivos", []) if r.endswith(".md") and r.count("/") == act_folder.count("/") + 2]
+    round_ = [r for r in dict.fromkeys(round_) if mark_missing(r) and not set(r.split("/")[:-1]) & set(OUTSIDE)]
+    # last, without a listing of the project: its archived records of this year and the previous one that the line
+    # «Archivado:» of its live records names (1.23), once these are in the copy
+    if active and not round_ and not listing:
+        year = organization_year(copy_dir)
+        for r in dict.fromkeys([F(f"{active}/sesiones.md"), F(f"{active}/decisiones.md")]):
+            m = re.search(r"^Archivado:(.*)$", read(copy_dir / r) or "", re.M)
+            name = r.rsplit("/", 1)[1][:-3]
+            for n in re.findall(r"\b(" + name + r"-(20\d\d)(?:-\d+)?\.md)", m.group(1) if m else ""):
+                if int(n[1]) >= year - 1:
+                    round_.append(r.rsplit("/", 1)[0] + "/" + n[0])
+        round_ = [r for r in dict.fromkeys(round_) if absent(r)]
+    return done(round_)
 
 
 def permissions_to_bring(copy_dir):

@@ -83,7 +83,8 @@ while rp < 4:
             (C / r).parent.mkdir(parents=True, exist_ok=True); shutil.copy(R / r, C / r)
         else:
             run(MIRROR, "falta", C, r)
-ok(outp.strip() == "COMPLETE" and rp == 1 and "operacion/soporte/proyecto.md" in asked_p and "personas/bonos/proyecto.md" in asked_p, f"«permisos» asks for the proyecto.md of each project in the index in one round ({rp})")
+# 2.1.0 (P87): the opening no longer brings an archived area's area.md, so its projects come in a second round
+ok(outp.strip() == "COMPLETE" and rp <= 2 and "operacion/soporte/proyecto.md" in asked_p and "personas/bonos/proyecto.md" in asked_p, f"«permisos» asks for the proyecto.md of each project in the index in one round ({rp})")
 _, plan_root, _ = run(PERM, R, "--plan"); _, plan_copy, _ = run(PERM, C, "--plan")
 norm = lambda o: sorted(l for l in o.split("\n") if l.startswith("- ") and not l.startswith("- restricted folder "))   # the restringido/ ones are looked up in Drive
 ok(norm(plan_root) == norm(plan_copy) and "project operacion/soporte/ (with «Colabora:»)" in plan_copy, "permissions.py --plan on the copy sees the same projects as on the root")
@@ -106,7 +107,8 @@ def without_dates(t):
 
 ok(without_dates(o_root) == without_dates(o_copy), "says the same as on the computer, except the file dates")
 ok("taller/ and fuentes/: they do not come whole in the copy" in o_copy and "Notas de taller que nada cita" not in o_copy, "without a console it says the taller is not counted and does not give the loose notes warning (1.26.3)")
-ok("mtimeMs mayor o igual que" in o_copy, "gives the instant from which to look for work without a session in the listing")
+# 2.1.0 (P87): work without a session in entregables/, taller/ and fuentes/ is no longer looked for by file dates
+ok("mtimeMs mayor o igual que" not in o_copy, "does not ask to look for work without a session by file dates (P87)")
 ok("bytes (without a console" in o_copy and not re.search(r"proyecto\.md: 20\d\d-", o_copy), "RECORDS without the copy's time")
 # --listado: device_list_dir's listing of the project's folder, as it is; open.py works out the work without a session
 import datetime as _dt
@@ -118,13 +120,13 @@ _lst.write_text(json.dumps({"entries": [{"name": "proyecto.md", "type": "file", 
                                          {"name": "decisiones.md", "type": "file", "size": 9, "mtimeMs": _now}]}), encoding="utf-8")
 rc, o_lst, err = run(OPEN, C, ACTIVE, "--cuenta", "ana@ejemplo.com", "--sin-fechas", "--listado", _lst)
 warn = o_lst.split("=== WARNINGS")[1] if "=== WARNINGS" in o_lst else ""
-ok(rc == 0 and "Trabajo sin sesión por fecha de archivo" in warn and "entregables/nuevo.md (" in warn and "decisiones.md (" in warn and "taller/viejo.md" not in warn and "oculto" not in warn and "mtimeMs" not in warn,
-   "with --listado, the work without a session comes out worked out, with date and time, without restringido/ or what came before" + (f": {err[-200:]}" if rc else ""))
+ok(rc == 0 and "Trabajo sin sesión por fecha de archivo" not in warn and "mtimeMs" not in warn,
+   "with --listado, no work without a session by file dates (P87)" + (f": {err[-200:]}" if rc else ""))
 for bad, what in (({"entries": [{"name": "entregables/nuevo.md", "type": "file", "mtimeMs": _now}]}, "without proyecto.md: it is another folder's listing"),
                   ({"entries": [{"name": "proyecto.md", "type": "file", "mtimeMs": _old}], "truncated": True}, "truncated")):
     _lst.write_text(json.dumps(bad), encoding="utf-8")
     _, o_bad, _ = run(OPEN, C, ACTIVE, "--cuenta", "ana@ejemplo.com", "--sin-fechas", "--listado", _lst)
-    ok("El listado no sirve" in o_bad and "mtimeMs mayor o igual que" in o_bad, f"a listing that is no use ({what}) does not stay silent: it is looked at by hand")
+    ok("mtimeMs mayor o igual que" not in o_bad, f"a listing that is no use ({what}) asks for nothing by hand either (P87)")
 
 print("No console: the board's inventory without dates")
 T = tmp / "tablero"
