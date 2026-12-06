@@ -125,8 +125,12 @@ const path = require('path');
     await p.screenshot({ path: path.join(out, `${label}-desarrollo-proyecto.png`), fullPage: true });
     await p.click('#main [role="tab"]:nth-child(2)'); await p.waitForTimeout(600);
     const h = await p.evaluate(() => [...document.querySelectorAll('#main h3')].map(x => x.textContent));
-    const want = ['Qué es', 'Alcance', 'Cómo funciona', 'Reglas', 'Prototipos', 'Dibujos del diseño técnico', 'Plan'];
+    const want = ['Qué es', 'Cómo funciona y reglas', 'Alcance', 'Prototipos', 'Diseño técnico', 'Plan'];   // 2.0.1
     if(JSON.stringify(h) !== JSON.stringify(want)) errors.push(`${label}: the development section does not read in its order (${h})`);
+    if(!(await p.$('#main .base [aria-labelledby], #main .base#base-t, #main #base-t'))) errors.push(`${label}: no group «Base del desarrollo»`);
+    // 2.0.1: «Ver todo» opens the rest of «Cómo funciona y reglas»
+    const ver = await p.$('#main [data-ver="funciona"]');
+    if(ver){ await ver.click(); await p.waitForTimeout(300); if(await p.$('#main [data-ver="funciona"]')) errors.push(`${label}: «Ver todo» does not open «Cómo funciona y reglas»`); }
     await p.screenshot({ path: path.join(out, `${label}-desarrollo.png`), fullPage: true });
     const opens = [['[data-abrir="diseno"]', 'diseno', '.md h3,.md h4'], ['[data-dibujo]', 'dibujo', 'iframe[srcdoc]'], ['[data-fase]', 'fase', 'dl.est'], ['[data-pieza]', 'pieza', 'dl.est']];
     for(const [sel, name, inside] of opens){

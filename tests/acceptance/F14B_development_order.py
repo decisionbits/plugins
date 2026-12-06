@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """F14B · The development section's order (Juanjo's board comments, approved by Juanjo Jiménez-Alfaro on 2026-12-04).
 
-- The development section's order: 1 «Qué es», 2 «Alcance», 3 «Cómo funciona» and «Reglas», 4 «Prototipos», shown
-  even when empty, with «Sin prototipos todavía», 5 «Dibujos del diseño técnico», 6 «Plan». «Alcance» falls back to
-  the project's scope with its note when the design has none. There is a design line with «Abrir», and no link to the
-  plan file.
+- The development section's order: 1 «Qué es», 2 «Cómo funciona y reglas», and the group «Base del desarrollo» with
+  3 «Alcance», 4 «Prototipos», shown even when empty, with «Sin prototipos todavía», 5 «Diseño técnico», shown always,
+  6 «Plan». «Alcance» falls back to the project's scope with its note when the design has none, and says so when neither
+  has it. «Diseño técnico» has the design's line with «Abrir», the architecture's line, «generada del diseño», with
+  «Abrir», and the drawings; what is missing it says, with the sentence to ask Claude for it. No link to the plan file.
 
 Through paginaProyecto(D, "ventas--portal", {}) of the «paginas» block of view.html, run with node (as P59 and P61 do),
 over P61's «D» with the development data written by hand here (P61's, with the drawings and the plan's fields F14B
@@ -13,6 +14,9 @@ abierto» is not an <h3> and is not placed by these tests. This file keeps dv_fu
 other F14B_* of the development page import.
 Usage, from the repository root: python3 -I tests/acceptance/F14B_development_order.py (0 passes, 1 fails, 2 could not
 be set up).
+
+Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-06: before, the order was «Qué es» (with the design's
+line), «Alcance», «Cómo funciona», «Reglas», «Prototipos», «Dibujos del diseño técnico» (only with drawings) and «Plan».
 """
 import pathlib, sys
 
@@ -22,8 +26,11 @@ from P61_page_top_to_bottom import *  # noqa: E402,F401,F403  (what P61 shares: 
 from F14B_area_status import inner  # noqa: E402
 import copy, json, re  # noqa: E402
 
-H_DEV_F14B = ["Qué es", "Alcance", "Cómo funciona", "Reglas", "Prototipos", "Dibujos del diseño técnico", "Plan"]
-H_DEV_NO_DRAWINGS = [x for x in H_DEV_F14B if x != "Dibujos del diseño técnico"]
+H_DEV_F14B = ["Qué es", "Cómo funciona y reglas", "Alcance", "Prototipos", "Diseño técnico", "Plan"]   # 2.0.1
+H_DEV_NO_DRAWINGS = H_DEV_F14B   # 2.0.1: «Diseño técnico» is always there
+TECH = "Diseño técnico"
+ARCH_TEXT = "## Componentes\n| Componente | Qué hace |\n|---|---|\n| Tienda web | Muestra el catálogo |\n"
+ASK = "genera la arquitectura de"
 DRAWING_NAMES = ["Modelo de datos", "Arquitectura"]
 DRAWINGS_BY_HAND = [
     {"nombre": "Modelo de datos", "ruta": DATA_PAGE,
@@ -45,6 +52,8 @@ def dv_full():
     dv = dev_by_hand()
     dv["dibujos"] = copy.deepcopy(DRAWINGS_BY_HAND)
     dv["diseno_texto"] = DESIGN_TEXT
+    dv.setdefault("fuentes", {})["arquitectura"] = {"ruta": ARCHITECTURE, "actualizado": "2026-11-30"}
+    dv["arquitectura_texto"] = ARCH_TEXT
     phases = {f["id"]: f for f in dv["plan"]["fases"]}
     phases["F3"].update({"en_llano": "El cliente arma su carrito y lo paga en línea.", "listo_cuando": "P03 y P04 pasan",
                          "que_podra": "El cliente pide y paga", "version": "2.0.0", "horas_total": 10, "horas_faltan": 6,
@@ -64,11 +73,22 @@ def dv_full():
     return dv
 
 
-def page(dv, problems, alcance=None):
+def page(dv, problems, alcance=None, ver=None):
     D = d_with_development(dv)
     if alcance is not None:
         D["proyectos"][-1]["alcance"] = alcance
-    return P59.html_of("paginaProyecto", [D, PORTAL_ID, {"tab": "desarrollo"}], problems)   # the tab «Desarrollo» (second round)
+    return P59.html_of("paginaProyecto", [D, PORTAL_ID, {"tab": "desarrollo", **(ver or {})}], problems)   # the tab «Desarrollo»
+
+
+def missing_says(problems, h, what, key, *texts):
+    """«Diseño técnico» says what is missing (data-dtec-falta=key) with those texts."""
+    xs = [(a.get("data-dtec-falta"), t) for a, t in P59.elements(P59.section(h, TECH), "data-dtec-falta")]
+    if [k for k, _ in xs] != [key]:
+        problems.append(f"{what}: «{TECH}» has {[k for k, _ in xs]} as data-dtec-falta, not «{key}»")
+    else:
+        for t in texts:
+            if t not in xs[0][1]:
+                problems.append(f"{what}: «{TECH}» does not say «{t}»: «{xs[0][1][:160]}»")
 
 
 def real_data(problems, with_drawings=True, changes=()):
@@ -89,7 +109,7 @@ def no_drawings_as_prototypes(problems, h, what):
 
 def scenarios(inf):
     problems = []
-    h = page(dv_full(), problems)
+    h = page(dv_full(), problems, ver={"funciona": True})
     if h is not None:
         what = "the page of ventas--portal"
         P59.check_order(problems, what, h, H_DEV_F14B)
@@ -105,19 +125,32 @@ def scenarios(inf):
         for t in SCOPE:
             if not any(t in i for i in items):
                 problems.append(f"«Alcance» does not bring the point «{t}» as an <li>")
-        for t in P05.PASOS:
-            if t not in P59.text_of(P59.section(h, "Cómo funciona")):
-                problems.append(f"«Cómo funciona» does not bring «{t}»")
-        for r in P05.REGLAS:
-            if r["regla"] not in P59.text_of(P59.section(h, "Reglas")):
-                problems.append(f"«Reglas» does not bring «{r['regla']}»")
-        # the design line with «Abrir», no plan
-        q = P59.section(h, "Qué es")
-        ds = inner(q, "data-doc-dev", "diseno")
-        if len(ds) != 1:
-            problems.append(f"«Qué es» has {len(ds)} elements data-doc-dev=\"diseno\" (it must have one, the design's line)")
-        elif "Abrir" not in P59.text_of(ds[0]) or not re.search(r"""<button\b[^>]*\bdata-abrir\s*=\s*["']diseno["']""", ds[0]):
-            problems.append(f"the design's line has no button «Abrir» data-abrir=\"diseno\": «{P59.text_of(ds[0])[:120]}»")
+        for t in P05.PASOS + [r["regla"] for r in P05.REGLAS]:
+            if t not in P59.text_of(P59.section(h, "Cómo funciona y reglas")):
+                problems.append(f"«Cómo funciona y reglas» does not bring «{t}»")
+        # the group «Base del desarrollo»: from «Alcance» to «Plan», inside one element with its label
+        g = re.search(r"""<div\b[^>]*\bclass\s*=\s*["']base["'][^>]*>""", h)
+        if not g or "Base del desarrollo" not in h[g.end():g.end() + 200]:
+            problems.append("the page has no group «Base del desarrollo» (div.base with its label)")
+        elif [t for t, s0, _ in P59.headings(h) if s0 > g.end()][:4] != ["Alcance", "Prototipos", TECH, "Plan"]:
+            problems.append(f"«Base del desarrollo» does not hold «Alcance», «Prototipos», «{TECH}» and «Plan» in that order")
+        # «Diseño técnico»: the design's line and the architecture's, with «Abrir», and the drawings; nothing missing
+        q = P59.section(h, TECH)
+        for key, words in (("diseno", ("Diseño", "Abrir")), ("arquitectura", ("Arquitectura", "generada del diseño", "Abrir"))):
+            ds = inner(q, "data-doc-dev", key)
+            if len(ds) != 1:
+                problems.append(f"«{TECH}» has {len(ds)} elements data-doc-dev=\"{key}\" (it must have one)")
+            elif any(w not in P59.text_of(ds[0]) for w in words) or not re.search(r"""<button\b[^>]*\bdata-abrir\s*=\s*["']""" + key + r"""["']""", ds[0]):
+                problems.append(f"the line {key} has no {words} with a button data-abrir=\"{key}\": «{P59.text_of(ds[0])[:120]}»")
+        if inner(P59.section(h, "Qué es"), "data-doc-dev", "diseno"):
+            problems.append("«Qué es» still carries the design's line")
+        if [a.get("data-dibujo") for _, a, _ in with_tag(q, "data-dibujo")] != DRAWING_NAMES:
+            problems.append(f"«{TECH}» does not bring the drawings {DRAWING_NAMES} as buttons data-dibujo")
+        if P59.elements(q, "data-dtec-falta"):
+            problems.append(f"with the design, the architecture and the drawings, «{TECH}» says something is missing")
+        m = P59.html_of("modalArquitectura", [dv_full()], problems)
+        if m is not None and ("Tienda web" not in P59.text_of(m) or "Arquitectura del 30 nov" not in P59.text_of(m)):
+            problems.append(f"modalArquitectura does not bring the architecture's text and date: «{P59.text_of(m)[:160]}»")
         if inner(h, "data-doc-dev", "plan"):
             problems.append("the page still carries the plan's line (data-doc-dev=\"plan\")")
         for path in (P05.PLAN, "plan.md"):
@@ -136,6 +169,33 @@ def scenarios(inf):
             for t in (PROJECT_NOTE, PROJECT_SCOPE_IN, PROJECT_SCOPE_OUT):
                 if t not in al[0][1]:
                     problems.append(f"«Alcance» from the project does not bring «{t}»: «{al[0][1][:160]}»")
+    # «Alcance» when neither the design nor the project has it
+    dv = dv_full()
+    dv["diseno"]["alcance"], dv["diseno"]["no_entra"] = [], ""
+    h = page(dv, problems, alcance="")
+    if h is not None and "Ni el diseño ni el proyecto dicen su alcance" not in P59.text_of(P59.section(h, "Alcance")):
+        problems.append(f"with no scope anywhere, «Alcance» does not say so: «{P59.text_of(P59.section(h, 'Alcance'))[:120]}»")
+    # «Diseño técnico» always: what is missing, and how to ask for it
+    dv = dv_full()
+    dv["dibujos"], dv["fuentes"]["arquitectura"] = [], None
+    dv.pop("arquitectura_texto")
+    h = page(dv, problems)
+    if h is not None:
+        P59.check_order(problems, "the page without architecture", h, H_DEV_F14B)
+        missing_says(problems, h, "without architecture", "arquitectura", "Sin arquitectura todavía", "Pídeselo a Claude",
+                     f"{ASK} Portal")
+    dv = dv_full()
+    dv["dibujos"] = []
+    h = page(dv, problems)
+    if h is not None:
+        missing_says(problems, h, "with the architecture and without drawings", "dibujos", "Faltan los dibujos", ASK)
+    dv = dv_full()
+    dv["diseno"], dv["fuentes"]["diseno"], dv["fuentes"]["arquitectura"], dv["dibujos"] = None, None, None, []
+    h = page(dv, problems)
+    if h is not None:
+        missing_says(problems, h, "without design", "diseno", "primero, el diseño")
+        if ASK in P59.text_of(P59.section(h, TECH)):
+            problems.append("without design, «Diseño técnico» asks for the architecture")
     # «Prototipos» even when empty
     dv = dv_full()
     dv["prototipos"] = []
@@ -156,6 +216,22 @@ def scenarios(inf):
             for p in (PROTO_URL, PROTO_PATH):
                 if p["nombre"] not in protos:
                     problems.append(f"(from the generator) «Prototipos» does not list «{p['nombre']}»: {protos}")
+    # 2.0.1: the generator carries the architecture (its path, date and text) when arquitectura.md is in the folder
+    d = development_data(*generate_in(root(list(DESIGN_CHANGES), {**DESIGN_FILES, ARCHITECTURE: architecture_md()})), problems)
+    if d is not None:
+        fa = (d.get("fuentes") or {}).get("arquitectura")
+        if not isinstance(fa, dict) or fa.get("ruta") != ARCHITECTURE:
+            problems.append(f"with arquitectura.md, fuentes.arquitectura is {json.dumps(fa, ensure_ascii=False)[:120]}")
+        if d.get("arquitectura_texto") != architecture_md():
+            problems.append("with arquitectura.md, arquitectura_texto is not its text")
+        h = page(d, problems)
+        if h is not None:
+            if not inner(P59.section(h, TECH), "data-doc-dev", "arquitectura"):
+                problems.append(f"(from the generator, with arquitectura.md) «{TECH}» has no line of the architecture")
+            missing_says(problems, h, "(from the generator, with arquitectura.md and without drawings)", "dibujos", ASK)
+    _, d = real_data(problems)
+    if d is not None and (d.get("fuentes") or {}).get("arquitectura") is not None:
+        problems.append("without arquitectura.md, fuentes.arquitectura is not null")
     inf.escenario("The development section's order", problems)
 
 
