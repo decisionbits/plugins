@@ -66,7 +66,22 @@ APPROVED_CHANGES = {
          "| F2 · [name] | | | | pendiente |\n\nEstado: `cerrada`, `en curso` (only one) or `pendiente`.\n",
          "| Fase | Qué podrá hacer quién | Versión | Listo cuando |\n|---|---|---|---|\n"
          "| F1 · [name] | [One sentence] | [version] | [Something that is checked] |\n"
-         "| F2 · [name] | | | |\n")],
+         "| F2 · [name] | | | |\n"),
+        # 2.2.5 (decisionbits-product/method#2026-12-07 and -2): what the phase gate checked goes in the version's pull
+        # request, and Claude's time comes from the tool's timestamps, without tokens. Approved by Juanjo on 2026-12-07.
+        ('Horas: waits on [person]: [what]. Claude: [time] · [tokens], as the tool reports them, blank where it gives none.',
+         "Horas: waits on [person]: [what]. Claude: [time], from the tool's timestamps, blank where they give none."),
+        ('Al cerrar la fase, cada línea del alcance:',
+         'En el PR de la versión que resuelve su última pieza, cada línea del alcance:'),
+        ("«Uso real» and the scope's lines are filled at the phase gate.",
+         "«Uso real» and the scope's lines are filled in the pull request of the version that resolves the phase's last piece."),],
+    # 2.2.5 (decisionbits-product/method#2026-12-07-3): the design points to the project's scope instead of copying it,
+    # and changes with the yes of whoever accepts on «Design:». Approved by Juanjo Jiménez-Alfaro on 2026-12-07.
+    "skills/development/plantillas/diseno.md": [
+        ('**The rule:** what is not here (a screen, a rule, a concept) enters only with a decision, and that session',
+         "**The rule:** what is not here (a screen, a rule, a concept) enters only with the yes of whoever accepts, written on the pull request's line «Design:», and that session"),
+        ('## Alcance\n[What it is for, in a few points. What does not serve one of them is outside the scope, and the scope changes first, by a decision that says it extends it.]\n1. [One sentence]\n',
+         "## Alcance\nThe project's, in its `proyecto.md`: this design points to it and does not copy it. What does not serve one of its lines is outside the scope, and the scope changes first, by a decision that says it extends it.\n"),],
 }
 NEW_SKILL = "skills/new/SKILL.md"
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)

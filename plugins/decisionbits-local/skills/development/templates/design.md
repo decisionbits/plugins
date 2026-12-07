@@ -9,14 +9,13 @@ basado_en: []
 
 The base of a development project: Claude drafts it with whoever accepts, from what they want and from the prototypes, and whoever accepts approves it. The architecture (`arquitectura.md`) and the plan (`plan.md`) are generated from it; neither adds what this document does not say.
 
-**The rule:** what is not here (a screen, a rule, a concept) enters only with a decision, and that session brings this document up to date first; the architecture is then generated again.
+**The rule:** what is not here (a screen, a rule, a concept) enters only with the yes of whoever accepts, written on the pull request's line «Design:», and that session brings this document up to date first; the architecture is then generated again.
 
 ## Objetivo
 [What the product solves and for whom, in two lines.]
 
 ## Alcance
-[What it is for, in a few points. What does not serve one of them is outside the scope, and the scope changes first, by a decision that says it extends it.]
-1. [One sentence]
+The project's, in its `proyecto.md`: this design points to it and does not copy it. What does not serve one of its lines is outside the scope, and the scope changes first, by a decision that says it extends it.
 
 No entra: [what it will not do, and where it lives if it lives elsewhere.]
 
