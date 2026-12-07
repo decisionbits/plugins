@@ -217,6 +217,10 @@ section.funciona .more{margin-top:6px}
 .doc-m .doc-fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--soft);margin-bottom:6px}
 .cierre{margin:6px 0 0;font-size:13px}
 .aviso-pl{margin:0 0 8px;font-size:14px;color:var(--warn)}
+/* «Kit incompleto» (2.2.5): un aviso de lo pendiente, con el color de aviso del sistema de diseño (ámbar), no el de error (rojo, para lo vencido) */
+section.kit-inc{background:var(--warn-soft);border-color:var(--warn);border-left:4px solid var(--warn)}
+section.kit-inc h3{color:var(--warn)} section.kit-inc h3::before{content:"⚠\FE0E";margin-right:8px} section.kit-inc .sh small{color:var(--warn)}
+.kit-l .more[data-kit]{color:var(--warn);font-weight:600} .kit-l .more[data-kit]::before{content:"⚠\FE0E";margin-right:6px}
 /* «Protecciones del repositorio» (2.2.4, P93): la frase, quién la hace y su estado; lo que no se cumple, en el color del aviso */
 .protec .repo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)} .protec .rn{margin:0 0 6px;font-weight:600}
 .protec li{display:grid;grid-template-columns:1fr 150px 190px;gap:4px 14px;align-items:baseline;padding:4px 0;font-size:14px}
