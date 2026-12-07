@@ -131,6 +131,7 @@ section{color:var(--ink-soft);font-size:14.5px;background:var(--card);border:1px
 .tira{display:flex;gap:2px;flex-wrap:wrap}
 .tira i{width:7px;height:14px;border-radius:2px;background:var(--paper)}
 .tira i.on{background:var(--accent)}
+.tira i{position:relative} .tira i[data-t]:hover::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);right:0;background:var(--ink);color:var(--card);font:italic 12.5px/1.2 var(--body);padding:5px 9px;border-radius:5px;white-space:nowrap;z-index:5;pointer-events:none}
 .barra{display:flex;height:9px;border-radius:5px;background:var(--paper);overflow:hidden;margin:6px 0}
 .barra i{display:block;height:100%}
 .barra .s{background:var(--accent)} .barra .d{background:var(--accent);opacity:.45} .barra .p{background:var(--warn)}
@@ -479,14 +480,15 @@ function teToca(D){
 
 // los botones de una tarea: «hecho» y «fecha»; la que habla de decidir, «Decidir con Claude»
 // las tareas abiertas de un proyecto cuya fecha ya pasó, con la misma regla que «En riesgo» (estadoProyecto): sus índices en p.pasos
-function vencidasDe(D, p){
+// conHechas (2.2.5, Juanjo): en «Lo que sigue», una vencida marcada hecha se queda en su sitio, tachada, para poder deshacerla
+function vencidasDe(D, p, conHechas){
   if(!D || !D.hoy) return [];
-  return (p.pasos || []).map((s, i) => i).filter(i => { const s = p.pasos[i]; if(esEncabezado(s.texto) || hecho(D, p, s)) return false; const f = fechaDe(D, p, s); return f && diasEntre(f, D.hoy) > 0; });
+  return (p.pasos || []).map((s, i) => i).filter(i => { const s = p.pasos[i]; if(esEncabezado(s.texto) || (!conHechas && hecho(D, p, s))) return false; const f = fechaDe(D, p, s); return f && diasEntre(f, D.hoy) > 0; });
 }
 function marcas(D, p, s, i){
   const k = `${esc(p.id)}|${i}`, f = fechaDe(D, p, s);
   if(hablaDeDecidir(s.texto)) return `<div class="acts"><button type="button" class="chip" data-copia="${esc(frasePaso(p))}">Decidir con Claude</button><button type="button" class="chip" data-marca="fecha" data-k="${k}">${f ? "Nueva fecha" : "Poner fecha"}</button></div>`;
-  return `<div class="acts"><button type="button" class="chip" data-marca="hecho" data-k="${k}" aria-pressed="${hecho(D, p, s)}">${hecho(D, p, s) ? "Hecha ✓" : "Hecha"}</button><button type="button" class="chip" data-marca="fecha" data-k="${k}">${f ? "Nueva fecha" : "Poner fecha"}</button></div>`;
+  return `<div class="acts"><button type="button" class="chip" data-marca="hecho" data-k="${k}" aria-pressed="${hecho(D, p, s)}"${hecho(D, p, s) ? ` data-tip="Pulsa para deshacerlo: se quita la marca y la tarea sigue abierta"` : ""}>${hecho(D, p, s) ? "Deshacer «hecha»" : "Hecha"}</button><button type="button" class="chip" data-marca="fecha" data-k="${k}">${f ? "Nueva fecha" : "Poner fecha"}</button></div>`;
 }
 function pildora(x){
   if(x.tipo === "decidir") return `<span class="pill dec">Decidir</span>`;
@@ -619,7 +621,7 @@ function paginaProyecto(D, id, ver){
   if(k > 0) grupos.unshift(grupos.splice(k, 1)[0]);
   // 2.0.1 (Juanjo, 2026-12-05): las vencidas, en un grupo propio arriba de todo y siempre enteras, con su fecha en rojo; el
   // resto sigue igual, con 7 a la vista
-  const venc = p.cerrado ? [] : vencidasDe(D, p), enVenc = new Set(venc);
+  const venc = p.cerrado ? [] : vencidasDe(D, p, true), enVenc = new Set(venc);
   grupos.forEach(g => { g.is = g.is.filter(i => !enVenc.has(i)); });
   if(venc.length){ grupos.forEach(g => { if(!g.h) g.h = "Lo demás"; }); grupos.unshift({h: "Vencidas", id: "vencidas", todas: true, is: venc}); }   // sin encabezado, el resto quedaría bajo «Vencidas»
   const nTareas = grupos.reduce((n, g) => n + g.is.length, 0), lim = ver.pasos ? nTareas : A_LA_VISTA_LISTA + venc.length;
@@ -629,7 +631,7 @@ function paginaProyecto(D, id, ver){
     if(!is.length) continue;
     if(g.h) h += `<p class="sub-h${g.id ? " venc-h" : ""}"${g.id ? ` id="${g.id}" tabindex="-1"` : ""}>${esc(g.h)}${g.id ? ` <span class="pill late">${is.length}</span>` : ""}</p>`;
     h += is.map(i => { const s = pasos[i], f = fechaDe(D, p, s);
-      return `<div class="row dos${hecho(D, p, s) ? " done" : ""}" data-paso="${i}"><div><div class="t">${inline(s.texto)}</div>${f ? `<div class="w">${enVenc.has(i) ? `<span class="venc-f">Vencida · ${fmtD(f)} · hace ${diasEntre(f, D.hoy)} ${diasEntre(f, D.hoy) === 1 ? "día" : "días"}</span>` : fmtD(f)}${f !== (s.fecha || null) ? " · fecha nueva, se escribe al sincronizar" : ""}</div>` : ""}</div>${p.cerrado ? "" : marcas(D, p, s, i)}</div>`; }).join("");
+      return `<div class="row dos${hecho(D, p, s) ? " done" : ""}" data-paso="${i}"><div><div class="t">${inline(s.texto)}</div>${f ? `<div class="w">${enVenc.has(i) ? `<span class="venc-f">Vencida · ${fmtD(f)} · hace ${diasEntre(f, D.hoy)} ${diasEntre(f, D.hoy) === 1 ? "día" : "días"}</span>` : fmtD(f)}${f !== (s.fecha || null) ? " · fecha nueva, se escribe al sincronizar" : ""}</div>` : ""}${hecho(D, p, s) ? `<div class="w" data-marcada-hecha>Marcada hecha · se escribe en la carpeta al sincronizar</div>` : ""}</div>${p.cerrado ? "" : marcas(D, p, s, i)}</div>`; }).join("");
   }
   if(!nTareas) h += `<p class="vacio">Sin siguientes pasos.</p>`;
   if(nTareas > vistas) h += botonVer("pasos", `Ver las ${nTareas}`);
@@ -1058,7 +1060,7 @@ function actividad(D){
   const nom = x => String(x || "");   // ya llega con su nombre de «Quién es quién»: la puesta al día lo resuelve
   const dentro = f => !!hasta && String(f || "").slice(0, 10) >= desde && String(f || "").slice(0, 10) <= hasta;
   const per = {}, ars = {};
-  const persona = n => per[n] || (per[n] = {nombre: n, ses: 0, dec: 0, esc: 0, pub: 0, dias: new Set()});
+  const persona = n => per[n] || (per[n] = {nombre: n, ses: 0, dec: 0, esc: 0, pub: 0, dias: new Map()});   // día → sesiones
   for(const a of (D.areas || [])) if(legible(a)) ars[a.slug] = {slug: a.slug, nombre: a.nombre, ses: 0, dec: 0, pub: 0, mov: new Set()};
   for(const p of (D.proyectos || [])){
     if(!legible(p)) continue;
@@ -1067,7 +1069,7 @@ function actividad(D){
     for(const s of [...(p.sesiones || []), ...(p.sesiones_recientes || [])]){
       if(!esSesion(s.titulo) || !dentro(s.fecha)) continue;
       const e = (s.escribio || []).length, u = (s.publico || []).length;
-      if(s.quien){ const q = persona(nom(s.quien)); q.ses++; q.esc += e; q.pub += u; q.dias.add(String(s.fecha).slice(0, 10)); }
+      if(s.quien){ const q = persona(nom(s.quien)); q.ses++; q.esc += e; q.pub += u; const dia = String(s.fecha).slice(0, 10); q.dias.set(dia, (q.dias.get(dia) || 0) + 1); }
       if(ar){ ar.ses++; ar.pub += u; ar.mov.add(p.id); }
     }
     for(const d of (p.decisiones || [])){
@@ -1118,7 +1120,9 @@ function paginaCarpeta(D){
   const A = actividad(D);
   h += `<section><div class="sh"><h3>Actividad por persona</h3><small>últimos 28 días · del ${fmtD(A.desde)} al ${fmtD(A.hasta)}</small></div>`;
   for(const q of A.personas){
-    const tira = Array.from({length: DIAS_ACT}, (_, i) => `<i data-dia="${masDias(A.desde, i)}" class="${q.dias.has(masDias(A.desde, i)) ? "on" : ""}"></i>`).join("");
+    // 2.2.5: al pasar el ratón, cada día dice su fecha y cuántas sesiones tuvo («30 nov · 6 sesiones»), como antes de 2.0.0
+    const tira = Array.from({length: DIAS_ACT}, (_, i) => { const d = masDias(A.desde, i), n = q.dias.get(d) || 0, t = `${fmtD(d)} · ${n ? `${n} ${plural(n, "sesión", "sesiones")}` : "sin sesiones"}`;
+      return `<i data-dia="${d}" data-t="${esc(t)}" aria-label="${esc(t)}" class="${n ? "on" : ""}"></i>`; }).join("");
     h += `<div class="act" data-persona="${esc(q.nombre)}" data-ses="${q.ses}" data-dec="${q.dec}" data-esc="${q.esc}" data-pub="${q.pub}" data-dias="${q.dias.size}" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(q.nombre)}</b><div class="num"><span><b>${q.ses}</b> ${plural(q.ses, "sesión", "sesiones")}</span><span><b>${q.dec}</b> ${plural(q.dec, "decisión", "decisiones")}</span><span><b>${q.esc}</b> ${plural(q.esc, "escrito", "escritos")} · <b>${q.pub}</b> ${plural(q.pub, "publicado", "publicados")}</span></div></div><div class="tira" aria-label="Días con sesión en los últimos 28">${tira}</div></div>`;
   }
   if(!A.personas.length) h += `<p class="vacio">Nadie trabajó en estos 28 días.</p>`;
