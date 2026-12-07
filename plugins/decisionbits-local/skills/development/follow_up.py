@@ -403,8 +403,92 @@ def read_kit(claude, control):
 
 
 def kit_of(repo, branch):
+    """(the state of the repository's rules, the text of its acceptance control or None)."""
     claude, control = (content(repo, f, branch) for f in KIT_FILES)
-    return read_kit(claude, control)
+    return read_kit(claude, control), control
+
+
+# ---------- the approved scenarios (2.2.5, P97) ----------
+SCENARIOS_HEAD = "**Escenarios aprobados:**"
+SUMMARIES = ("SUMMARY.md", "RESUMEN.md")
+_ACCEPTANCE = re.compile(r"^\s*ACEPTACION\s*:\s*['\"]?([^'\"#\s]+)", re.M)
+_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+_LEADING_IDS = re.compile(rf"^({ID}(?:\s*(?:\+|,|\by\b|\band\b)\s*{ID})*)\s*(?:·|$)")
+_CONTROL_CASE = re.compile(r"^[*(\s]*(added|anadido|no se cuenta)\b")
+
+
+def acceptance_folder(control):
+    """The acceptance tests' folder, from the line «ACEPTACION:» of the control; None without it."""
+    m = _ACCEPTANCE.search(control or "")
+    return m.group(1).strip("/") if m else None
+
+
+def count_scenarios(text, plan_ids):
+    """The approved scenarios of an acceptance summary (2.2.5, P97): ({piece: n}, total, essential). A scenario is a
+    row of a table whose header starts with «Title» or «Título»; a control case («Added», «Añadido», «(no se cuenta)»)
+    does not count; a title ending in «(esencial)» is essential. A row belongs to the nearest heading above it that starts
+    with identifiers of the plan; a lower heading without them keeps the piece, one of the same or a higher level ends it,
+    and a heading of something the plan does not have («F14B») gives its rows no piece. A row under no piece counts for
+    nothing; one under two pieces counts once in the total and once for each. No text of the summary is kept."""
+    known = {fold(i): i for i in plan_ids}
+    per, total, essential = {}, 0, 0
+    cur, level, table = None, 0, False
+    for line in (text or "").splitlines():
+        h = _HEADING.match(line)
+        if h:
+            table = False
+            lv, title = len(h.group(1)), re.sub(r"[*`]", "", h.group(2)).strip()
+            m = _LEADING_IDS.match(title)
+            if m:
+                ids = [known[fold(x)] for x in re.findall(ID, m.group(1)) if fold(x) in known]
+                cur, level = list(dict.fromkeys(ids)), lv
+            elif cur is not None and lv <= level:
+                cur = None
+            continue
+        s = line.strip()
+        if not s.startswith("|"):
+            table = False
+            continue
+        cells = _row_cells(s)
+        first = fold(cells[0]).strip("*` ") if cells else ""
+        if not table:   # a table's header: «scen» when it is a table of scenarios, «other» for any other
+            table = "scen" if first.startswith("title") or first.startswith("titulo") else "other"
+            continue
+        if table != "scen" or re.fullmatch(r"[-:| ]+", s):
+            continue
+        if not cur or _CONTROL_CASE.match(first):
+            continue
+        total += 1
+        if re.search(r"\(esencial\)$", first.rstrip("*` .")):
+            essential += 1
+        for pid in cur:
+            per[pid] = per.get(pid, 0) + 1
+    return per, total, essential
+
+
+def scenarios_of(repo, branch, control, plan_ids):
+    """The approved scenarios of one repository, from the summary in its acceptance folder: None when it has no
+    control or no summary («sin escenarios aprobados»), else {ruta, piezas: {piece: n}, escenarios, esenciales}.
+    Raises GitHub with «sin comprobar: …» when GitHub refuses the summary other than with a 404."""
+    folder = acceptance_folder(control) if control is not None else None
+    if not folder:
+        return None
+    for name in SUMMARIES:
+        path = f"{folder}/{name}"
+        text = content(repo, path, branch)
+        if text is None:
+            continue
+        per, total, essential = count_scenarios(text, plan_ids)
+        return {"ruta": path, "piezas": per, "escenarios": total, "esenciales": essential} if total else None
+    return None
+
+
+def scenarios_line(repo, s):
+    if not s:
+        return f"- `{repo}` — sin escenarios aprobados"
+    n = len(s["piezas"])
+    return (f"- `{repo}` — {s['escenarios']} escenario{'' if s['escenarios'] == 1 else 's'} en {n} pieza{'' if n == 1 else 's'}, "
+            f"{s['esenciales']} esencial{'' if s['esenciales'] == 1 else 'es'} · {s['ruta']}")
 
 
 def kit_line(repo, state):
@@ -450,17 +534,24 @@ def outside_plan(repos, since, plan_ids):
 
 
 # ---------- the entry ----------
-def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None):
+def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None,
+          scen=None):
     # a «|» in a title would shift the table's cells for every reader: it goes as «/»
     titles = {p["id"]: (p.get("titulo") or "").replace("|", "/") for p in plan["piezas"]}
     prs = prs or {}
     L = [f"## {date}", f"Pidió: {asked_by or 'sin decir'} · desde: {since or 'el principio'}", "",
-         "| Pieza | Estado | Pull request | Versión |", "|---|---|---|---|"]
-    vers = vers or {}
-    L += [f"| {pid}{' · ' + titles[pid] if titles.get(pid) else ''} | {s} | {prs.get(pid) or '—'} | {vers.get(pid) or '—'} |"
-          for pid, s in st.items()]
+         "| Pieza | Estado | Pull request | Versión | Escenarios |", "|---|---|---|---|---|"]
+    vers, scen = vers or {}, scen or []
+    count = {}
+    for _, s in scen:   # 2.2.5 (P97): each piece's approved scenarios, added over the repositories
+        for pid, n in (s or {}).get("piezas", {}).items():
+            count[pid] = count.get(pid, 0) + n
+    L += [f"| {pid}{' · ' + titles[pid] if titles.get(pid) else ''} | {s} | {prs.get(pid) or '—'} | {vers.get(pid) or '—'} "
+          f"| {count.get(pid) or '—'} |" for pid, s in st.items()]
     if kits:   # 2.2.4 (P93): the state of each repository's rules
         L += ["", RULES_HEAD] + [kit_line(r, k) for r, k in kits]
+    if scen:   # 2.2.5 (P97): the approved scenarios of each repository; never «0»
+        L += ["", SCENARIOS_HEAD] + [scenarios_line(r, s) for r, s in scen]
     L += ["", "**Publicado por quien no acepta:**"]
     L += [f"- {x}" for x in published] or ["- nada" if accepts_known else
                                           "- sin comparar: «Acepta» no tiene usuario de GitHub (@usuario)"]
@@ -480,7 +571,7 @@ def run(root, project, asked_by="", limit=10):
     old = read(in_root(root, path)) if path else None
     since = read_follow_up(old)[0] if old else ""
     accepts = {p.user.lower() for p in sec.roles.get("Acepta") or [] if p.user}
-    repos, unread, kits = [], [], []
+    repos, unread, kits, scen = [], [], [], []
     for repo in sec.repositories:
         try:
             d = read_repository(repo, since, limit)
@@ -491,7 +582,9 @@ def run(root, project, asked_by="", limit=10):
             unread.append(f"{repo}: la lista de pull requests o de releases pasa de {limit} páginas")
         repos.append(d)
         try:
-            kits.append((repo, kit_of(repo, d["branch"])))
+            state, control = kit_of(repo, d["branch"])
+            kits.append((repo, state))
+            scen.append((repo, scenarios_of(repo, d["branch"], control, plan_ids)))
         except GitHub as e:
             unread.append(f"{repo}: {e}")
     if not sec.repositories:
@@ -502,9 +595,9 @@ def run(root, project, asked_by="", limit=10):
     date = today(root)
     prs = pull_requests(plan_ids, repos)
     vers = versions(plan_ids, repos, st)
-    text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits)
+    text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits, scen)
     return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "versiones": vers,
-            "kit": {r: k for r, k in kits}, "publicado": published, "fuera_del_plan": outside,
+            "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "publicado": published, "fuera_del_plan": outside,
             "sin_leer": unread, "completa": not unread, "guardada": False, "ruta": path, "texto": text}
 
 

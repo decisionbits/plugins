@@ -12,7 +12,7 @@ from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, D
                           ARCHITECTURE, URL)
 
 __all__ = ["read_design", "read_proposal", "drawing_pages", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
-           "drawings_view", "follow_up_pulls", "follow_up_versions", "follow_up_rules", "configuration_states", "CONFIGURATION_ROWS", "configuration_verification", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
+           "drawings_view", "follow_up_pulls", "follow_up_versions", "follow_up_rules", "follow_up_scenarios", "configuration_states", "CONFIGURATION_ROWS", "configuration_verification", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
            "phase_notes"]
 
 
@@ -787,6 +787,58 @@ def follow_up_rules(text: str):
     return out
 
 
+_SCEN_HEAD = re.compile(r"^\s*\*\*Escenarios aprobados:\*\*\s*$")
+_SCEN_REPO = re.compile(r"^\s*(?:[-*]\s+)?`([^`\s]+/[^`\s]+)`\s+—\s+(.*?)\.?\s*$")
+_SCEN_COUNTS = re.compile(r"^(\d+)\s+escenarios?\s+en\s+(\d+)\s+piezas?,\s+(\d+)\s+esencial(?:es)?\s+·\s+(\S+)$")
+
+
+def follow_up_scenarios(text: str):
+    """The approved scenarios of the newest entry (2.2.5, P97): None when it has no block «Escenarios aprobados»
+    (a follow-up written before 2.2.5), else {"repos": [...], "piezas": {piece: n}}, each repository as
+    {repo, ruta, escenarios, piezas, esenciales} or {repo, sin: True}, in the block's order; the pieces from the
+    column «Escenarios» of the pieces' table, without those whose cell is «—»."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return None
+    lines = _nfc(body).split("\n")
+    start = next((n for n, l in enumerate(lines) if _SCEN_HEAD.match(l)), None)
+    if start is None:
+        return None
+    repos = []
+    for l in lines[start + 1:]:
+        if not l.strip():
+            if repos:
+                break
+            continue
+        if l.startswith("**") or l.startswith("#") or l.lstrip().startswith("|"):
+            break
+        m = _SCEN_REPO.match(l)
+        if not m:
+            continue
+        c = _SCEN_COUNTS.match(m.group(2).strip())
+        if c:
+            repos.append({"repo": m.group(1), "ruta": c.group(4), "escenarios": int(c.group(1)),
+                          "piezas": int(c.group(2)), "esenciales": int(c.group(3))})
+        else:
+            repos.append({"repo": m.group(1), "sin": True})
+    pieces, rest = {}, body.split("\n")
+    while rest:
+        t, rows = _table(rest)
+        if not t:
+            break
+        c = {key(x): n for n, x in enumerate(t)}
+        if key("Pieza") in c and key("Estado") in c:
+            col = c.get(key("Escenarios"))
+            for r in rows if col is not None else []:
+                pid, v = _split_id(_cell(r, c[key("Pieza")]))[0], _clean(_cell(r, col)).strip(" `")
+                if pid and v.isdigit() and int(v) > 0:
+                    pieces[pid] = int(v)
+            break
+        i = next(n for n, l in enumerate(rest) if l.strip().startswith("|"))
+        rest = rest[i + 2 + len(rows):]
+    return {"repos": repos, "piezas": pieces}
+
+
 CONFIGURATION_ROWS = ("R1", "R2", "R3", "R5")
 
 
@@ -915,6 +967,11 @@ def development_view(section: DevSection, read: Callable[[str], object], drawing
                 if p["id"] in vers:
                     p["version"] = vers[p["id"]]
             view["kit_repositorios"] = follow_up_rules(text)   # 2.2.4 (P93)
+            esc = follow_up_scenarios(text)   # 2.2.5 (P97); a piece's count is not «escenarios», which holds the plan's
+            view["escenarios"] = esc
+            for p in (view["plan"] or {}).get("piezas", []) if esc else []:
+                if p["id"] in esc["piezas"]:
+                    p["escenarios_aprobados"] = esc["piezas"][p["id"]]
         if text is not None and date:
             outside, pending = read_outside_design(text), point4_pending(text)
     if drawings:

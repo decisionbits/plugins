@@ -281,7 +281,9 @@ body.con-modal{overflow:hidden}
 const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
-  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio",
+  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio", escenarios: "Escenarios de prueba", verResumen: "Ver el resumen ↗",
+  escRepite: "Todas las pruebas corren solas en cada cambio que se propone. Las esenciales se vuelven a comprobar, aparte, en la verificación de cada fase posterior.",
+  escSinComprobar: "Sin comprobar: el último seguimiento no dice cuántos escenarios hay aprobados. Pídelo a Claude:",
   proteccionesSub: "Lo que impide que un cambio llegue a tus usuarios sin pasar por ti.", sinRepos: "La sección «Desarrollo» del proyecto no nombra ningún repositorio.",
   sePrueba: "Antes de tu sí se prueba en:", alAceptar: "Cuando aceptas:", sinEscribir: fila => `Sin escribir: falta «${fila}» en la configuración del proyecto`,
   protQue: "Qué protege", protQuien: "Quién", protEstado: "Estado", sinReglas: "Este repositorio aún no tiene las reglas.", sinComprobarConf: "Lo que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
@@ -767,6 +769,8 @@ function seccionDesarrollo(p, dv, ver, hoy){
   h += `</section>`;
   // «Protecciones del repositorio» (2.2.4, P93): con la puesta en marcha, antes del plan
   h += seccionProtecciones(p, dv, seg);
+  // «Escenarios de prueba» (2.2.5, P97): lo que quien acepta aprobó, junto al plan, antes de él
+  h += seccionEscenarios(p, dv, seg);
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
   const fases = pl.fases || [], vivas = fases.filter(x => x.estado !== "cerrada"), cerradas = fases.filter(x => x.estado === "cerrada");
@@ -851,6 +855,26 @@ function seccionProtecciones(p, dv, seg){
     : `<p class="w pide" data-sin-configuracion>${TX.sinConfiguracion} <code class="pedir">${esc(`prepara la configuración de ${p.nombre || p.id}`)}</code></p>`;
   if(sin.has("seguimiento")) h += `<p class="w pide">${TX.sinComprobarReglas} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
   return h + `</section>`;
+}
+
+// «Escenarios de prueba» (2.2.5, P97, #2026-12-06-5): cuántos escenarios aprobados hay por repositorio, de cuántas piezas y
+// cuántos esenciales, según el último seguimiento, que los cuenta en el resumen de las pruebas de aceptación; el tablero no
+// lee GitHub. Sin resumen, «Sin escenarios aprobados», nunca un 0. El enlace se arma con el nombre del repositorio y la
+// ruta, solo si los dos son nombres simples; todo se escapa
+const REPO_SIMPLE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const RUTA_SIMPLE = p => /^[A-Za-z0-9_.\-\/]+$/.test(p) && !p.startsWith("/") && !p.split("/").some(x => x === "" || x === "." || x === "..");
+function seccionEscenarios(p, dv, seg){
+  const e = dv.escenarios && typeof dv.escenarios === "object" && Array.isArray(dv.escenarios.repos) ? dv.escenarios : null;
+  let h = `<section class="escen"><div class="sh"><h3>${TX.escenarios}</h3>${e && seg ? `<small>seguimiento del ${fechaT(seg)}</small>` : ""}</div>`;
+  if(!e) return h + `<p class="w pide">${TX.escSinComprobar} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p></section>`;
+  const num = v => /^\d+$/.test(String(v)) ? String(v) : "";
+  h += `<ul class="plain">` + e.repos.map(r => {
+    const repo = String(r.repo == null ? "" : r.repo), ruta = String(r.ruta == null ? "" : r.ruta);
+    const n = num(r.escenarios), z = num(r.piezas), s = num(r.esenciales);
+    if(r.sin || !n || n === "0") return `<li data-escenarios="${esc(repo)}" data-sin>Sin escenarios aprobados en <code>${esc(repo)}</code></li>`;
+    const enlace = REPO_SIMPLE.test(repo) && RUTA_SIMPLE(ruta) ? ` <a href="${esc(`https://github.com/${repo}/blob/HEAD/${ruta}`)}" target="_blank" rel="noopener">${TX.verResumen}</a>` : "";
+    return `<li data-escenarios="${esc(repo)}"><b>${n} escenarios aprobados en ${z} piezas · ${s} esenciales</b> <span class="w">· <code>${esc(repo)}</code></span>${enlace}</li>`; }).join("") + `</ul>`;
+  return h + `<p class="w">${TX.escRepite}</p></section>`;
 }
 
 // lo que se abre en la ventana (F14B, puntos 5 y 5e): el marco, el diseño, un dibujo y las tarjetas de fase y de pieza.
@@ -941,6 +965,7 @@ function tarjetaPieza(dv, pid){
   let b = z.entrega ? `<p class="lead">${inline(z.entrega)}</p>` : `<p class="vacio">El plan no dice qué entrega.</p>`;
   b += `<dl class="est"><dt>Estado</dt><dd>${esc(z.estado || "sin estado")}${z.fecha_estado ? ` <span class="w">· seguimiento del ${fmtD(z.fecha_estado)}</span>` : ""}</dd>`;
   if(verFase(z.version)) b += `<dt>Versión</dt><dd>${esc(verFase(z.version))}</dd>`;
+  if(!z.tecnica && /^\d+$/.test(String(z.escenarios_aprobados || "")) && +z.escenarios_aprobados > 0) b += `<dt>Escenarios</dt><dd>${esc(String(z.escenarios_aprobados))}</dd>`;
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
   if(z.horas !== null && z.horas !== undefined) b += `<dt>Horas</dt><dd>${horasTxt(z.horas)} de sesión con IA</dd>`;
   if(z.tecnica) b += `<dt>Técnica</dt><dd>sin escenarios ni verificación</dd>`;
@@ -1115,7 +1140,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.2.4"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.2.5"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}
