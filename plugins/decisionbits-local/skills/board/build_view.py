@@ -70,7 +70,7 @@ from context_core.minimum import puerta_de_escritura  # noqa: E402
 # entregables/_ARCHIVO/ never counts as in force
 from context_core.archive import resolver as _resolver, tipo_de_cierre, fila_archivada, ARCHIVO  # noqa: E402
 from context_core.development import seccion_desarrollo, DESIGN, PLAN, FOLLOW_UP, ARCHITECTURE, REPOSITORY_CONFIG, PLATFORM  # noqa: E402
-from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of, _header as _dv_header  # noqa: E402
+from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of, configuration_states, configuration_verification, _header as _dv_header  # noqa: E402
 # --- fin de quién escribe ---
 ROOT = pathlib.Path(sys.argv[1])
 # 1.25.3: the folder hangs from $HOME/mnt with the last segment of its path as its name, or with «<parent>--<segment>» if another
@@ -1104,11 +1104,12 @@ def page_of(r):
 def development_paths(project_text, project=""):
     """What the board reads of a project with the section: the design, the plan and the follow-up, as paths from the root
     (2.0.0, P61: no longer the architecture and the data detail, which the development skill's pages draw). Only
-    paths inside the root and outside fuentes/, taller/ and restringido/, which the board does not open."""
+    paths inside the root and outside fuentes/, taller/ and restringido/, which the board does not open. Since 2.2.4 (P93),
+    also the configuration, for «Protecciones del repositorio»."""
     sec = seccion_desarrollo(project_text, project)   # with the project, the fixed paths of 2.0.0 (P52)
     if not sec.found:
         return None, []
-    paths = [r for r in (sec.paths.get(k, "") for k in (DESIGN, PLAN, FOLLOW_UP)) if _board_may_open(r)]
+    paths = [r for r in (sec.paths.get(k, "") for k in (DESIGN, PLAN, FOLLOW_UP, REPOSITORY_CONFIG, PLATFORM)) if _board_may_open(r)]
     return sec, paths
 
 
@@ -1661,10 +1662,15 @@ for a in guide_areas:
             pdoc["_desarrollo"]["fuentes"]["arquitectura"] = _arch
             if _arch_txt:
                 pdoc["_desarrollo"]["arquitectura_texto"] = _arch_txt
-            # 2.2.0 (P91): whether the configuration is in the folder, for «Kit incompleto» (its text is not read)
+            # 2.2.0 (P91): whether the configuration is in the folder, for «Kit incompleto»
             _cfg = next((r_ for r_ in (sec_.paths.get(REPOSITORY_CONFIG, ""), sec_.paths.get(PLATFORM, ""))
                          if r_ and _board_may_open(r_) and _deliverable_present(r_)), "")
             pdoc["_desarrollo"]["fuentes"]["configuracion"] = {"ruta": _cfg} if _cfg else None
+            # 2.2.4 (P93): what it records of R1, R2, R3 and R5 for each repository, for «Protecciones del repositorio»
+            _cfg_txt = read_development(_cfg) if _cfg else None
+            pdoc["_desarrollo"]["configuracion_repos"] = configuration_states(_cfg_txt or "", sec_.repositories) if _cfg else None
+            # and where the version is tried before the yes and what happens on giving it (scenarios 21 to 23)
+            pdoc["_desarrollo"]["verificacion"] = configuration_verification(_cfg_txt or "") if _cfg else None
             plan_by_state(pdoc["_desarrollo"], read_development(sec_.paths.get(PLAN, "")))
             # 2.0.0 (F14B, Juanjo's comment of 2026-12-04): the design, the plan and the architecture stay in «Documentos», but
             # their rows link to the Desarrollo tab; the board knows them by their file in this project's entregables/

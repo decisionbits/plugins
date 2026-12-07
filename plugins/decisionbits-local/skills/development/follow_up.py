@@ -13,9 +13,9 @@ releases, and the kit's `CLAUDE.md` and acceptance control (2.2.4, P93). With th
    if the repository uses releases) and `revertida` (a revert merged after it; back to `en curso` with its next pull
    request), with the version it went out in (the «Versión» column, 2.2.4, P92: the last « · » segment of the title of
    its newest merged pull request, only for `unida` and `entregada`);
-2. how the kit is in each repository («El kit en cada repositorio», P93): how it is reviewed, how it is tested and
-   whether it follows the light path, read from its `CLAUDE.md` and its acceptance control; a file GitHub refuses
-   other than with 404 stops the save, like the pull requests;
+2. the state of each repository's rules («Las reglas de cada repositorio», P93): «al día», «anteriores», «incompletas»,
+   «sin reglas» or «sin control de pruebas», read from its `CLAUDE.md` and its acceptance control, with no text copied
+   from them; a file GitHub refuses other than with 404 stops the save, like the pull requests;
 3. what was published, since the previous entry, by someone who is not in «Acepta»: merges to the default branch, or
    releases if the repository uses them;
 4. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
@@ -30,7 +30,7 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
 
   --json        instead of the text: {"fecha", "desde", "piezas": {id: state}, "publicado": [...], "fuera_del_plan":
                 [...], "sin_leer": [...], "completa", "guardada", "ruta", "pull_requests",
-                "versiones": {id: version}, "kit": {repo: {...}}}
+                "versiones": {id: version}, "kit": {repo: the state of its rules}}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
   --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the session attaches those it lacks
@@ -353,9 +353,7 @@ KIT_FILES = ("CLAUDE.md", ".github/workflows/pruebas-aceptacion.yml")
 REVIEWED = ("how it is reviewed", "como se revisa")
 TESTED = ("how it is tested", "como se prueba")
 LIGHT_PATH = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(?:the light path|el camino ligero)\b", re.I)
-CHECK_LINE = ("Si la regla de `main` exige «pruebas de aceptación» no se lee: hace falta acceso de administración "
-              "al repositorio.")
-TEXT_MAX = 200
+RULES_HEAD = "**Las reglas de cada repositorio:**"
 
 
 def content(repo, path, branch):
@@ -382,40 +380,26 @@ def _row_cells(line):
     return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
 
 
-def clean(text):
-    """What comes from a repository is data (P93, scenario 16): its first sentence, at most TEXT_MAX characters, «|»
-    as «/» and no line breaks, so that it cannot move the follow-up's lines or columns."""
-    t = re.sub(r"\s+", " ", (text or "").replace("\\|", "/").replace("|", "/")).strip()
-    m = re.search(r"(?<!e\.g)(?<!i\.e)[.!?](?=\s)", t)
-    if m:
-        t = t[:m.start() + 1]
-    if len(t) > TEXT_MAX:
-        cut = t[:TEXT_MAX - 1]
-        sp = cut.rfind(" ")
-        t = (cut[:sp] if sp >= 100 else cut).rstrip(" ,;:") + "…"
-    return t or "—"
-
-
 def read_kit(claude, control):
-    """{revision, pruebas, camino_ligero} of one repository from its CLAUDE.md and its acceptance control, or
-    {"sin_kit": True} when CLAUDE.md is missing or has no kit's table."""
-    cells = {}
+    """The state of one repository's rules (2.2.4, P93, second version), from its CLAUDE.md and its acceptance control:
+    «sin reglas» (no CLAUDE.md, or one without the kit's table), «sin control de pruebas», «anteriores» (a control
+    without ready_for_review, whatever CLAUDE.md says), «incompletas» (without the rules' sentence on how a version
+    travels) or «al día». No text of either file is kept: what comes from a repository is data."""
+    cells = set()
     for line in (claude or "").splitlines():
         if line.lstrip().startswith("|"):
             c = _row_cells(line)
             if len(c) >= 2:
-                cells.setdefault(fold(c[0]).strip("*` "), c[1])
-    rev = next((cells[k] for k in REVIEWED if k in cells), None)
-    tes = next((cells[k] for k in TESTED if k in cells), None)
-    if claude is None or rev is None or tes is None:
-        return {"sin_kit": True}
+                cells.add(fold(c[0]).strip("*` "))
+    if claude is None or not any(k in cells for k in REVIEWED) or not any(k in cells for k in TESTED):
+        return "sin reglas"
     if control is None:
-        light = "sin control de aceptación"
-    else:
-        sentence = any(LIGHT_PATH.match(l) for l in claude.splitlines())
-        ready = any("ready_for_review" in l.split("#", 1)[0] for l in control.splitlines())   # not in a comment
-        light = ("sí" if sentence else "falta la frase del camino ligero en CLAUDE.md") if ready else "anterior al camino ligero"
-    return {"revision": clean(rev), "pruebas": clean(tes), "camino_ligero": light}
+        return "sin control de pruebas"
+    if not any("ready_for_review" in l.split("#", 1)[0] for l in control.splitlines()):   # not in a comment
+        return "anteriores"
+    if not any(LIGHT_PATH.match(l) for l in claude.splitlines()):
+        return "incompletas"
+    return "al día"
 
 
 def kit_of(repo, branch):
@@ -423,10 +407,8 @@ def kit_of(repo, branch):
     return read_kit(claude, control)
 
 
-def kit_line(repo, k):
-    if k.get("sin_kit"):
-        return f"- `{repo}` — sin kit"
-    return f"- `{repo}` — revisión: {k['revision']}; pruebas: {k['pruebas']}; camino ligero: {k['camino_ligero']}"
+def kit_line(repo, state):
+    return f"- `{repo}` — reglas: {state}"
 
 
 def is_bot(p):
@@ -477,8 +459,8 @@ def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_k
     vers = vers or {}
     L += [f"| {pid}{' · ' + titles[pid] if titles.get(pid) else ''} | {s} | {prs.get(pid) or '—'} | {vers.get(pid) or '—'} |"
           for pid, s in st.items()]
-    if kits:   # 2.2.4 (P93): how strict each repository's kit is
-        L += ["", "**El kit en cada repositorio:**"] + [kit_line(r, k) for r, k in kits] + [f"- {CHECK_LINE}"]
+    if kits:   # 2.2.4 (P93): the state of each repository's rules
+        L += ["", RULES_HEAD] + [kit_line(r, k) for r, k in kits]
     L += ["", "**Publicado por quien no acepta:**"]
     L += [f"- {x}" for x in published] or ["- nada" if accepts_known else
                                           "- sin comparar: «Acepta» no tiene usuario de GitHub (@usuario)"]

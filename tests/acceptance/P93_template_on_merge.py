@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """P93 · The template (scenarios 21 to 23 of `taller/escenarios-P92-P93.md`, with the row «Al unir» of the kit's
-template, approved by Juanjo Jiménez-Alfaro on 2026-12-07 after consulting Fable).
+template, approved by Juanjo Jiménez-Alfaro on 2026-12-06 after consulting Fable (decisionbits-product/plugin#2026-12-06-8)).
 
 23. The template. A new project brings the row «Al unir» with its example text. Projects that already exist are not
     migrated, and the audit does not touch it.

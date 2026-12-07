@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """P93 · The two lines (esencial) (scenarios 21 to 23 of `taller/escenarios-P92-P93.md`, with the row «Al unir» of the
-kit's template, approved by Juanjo Jiménez-Alfaro on 2026-12-07 after consulting Fable).
+kit's template, approved by Juanjo Jiménez-Alfaro on 2026-12-06 after consulting Fable (decisionbits-product/plugin#2026-12-06-8)).
 
 21. The two lines (esencial). The section «Protecciones del repositorio» opens, before the repositories, with «Antes de
     tu sí se prueba en: …» (row «Dónde corre») and «Cuando aceptas: …» (row «Al unir»). They are read only from the

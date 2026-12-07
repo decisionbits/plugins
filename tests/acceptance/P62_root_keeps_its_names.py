@@ -14,7 +14,8 @@ How: `P62_reference.json` (key "root") holds, from version-2-0-0 before P62 (com
   `base/sistemas.md`, an `area.md`, the first entry of `sesiones.md`).
 The test loads `language.py` from the new plugin folder and compares the pack field by field; finds each template, by its
 bytes, in the new templates folder of its skill (TEMPLATES below: the name inside may change), except that three of them
-may cite the plugin's scripts by their new names and nothing else (SCRIPT_RENAMES, P79); and requires each old
+may cite the plugin's scripts by their new names and nothing else (SCRIPT_RENAMES, P79), and the configuration
+template may carry the changes whoever accepts approved since (APPROVED_CHANGES: P93's row «Al unir»); and requires each old
 fenced block to be, byte for byte, a fenced block of the new `skills/new/SKILL.md`.
 
 Written with `python3 -I tests/acceptance/P62_root_keeps_its_names.py --write-reference` on the pre-P62 layout.
@@ -48,6 +49,15 @@ SCRIPT_RENAMES = {
     "skills/development/plantillas/arquitectura.md": [("`dibujos.py`", "`drawings.py`")],
     "skills/development/plantillas/seccion-desarrollo.md": [("`seguimiento.py`", "`follow_up.py`"),
                                                             ("`auditoria.py`", "`audit.py`")],
+}
+# 2.2.4 (P93, scenarios 21 to 23, decisionbits-product/plugin#2026-12-06-8): changes to a template that lands in a root,
+# approved by whoever accepts after consulting Fable. Each is one replacement, old -> new, like those above, and nothing
+# else of the template may change. Juanjo Jiménez-Alfaro approved this exception to scenario 3 on 2026-12-06.
+APPROVED_CHANGES = {
+    "skills/development/plantillas/configuracion.md": [
+        ("Dónde encuentra la verificación la aplicación antes del sí (decisión tecnologia/metodologia-desarrollo#2026-11-19-8).",
+         'Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones tecnologia/metodologia-desarrollo#2026-11-19-8 y decisionbits-product/plugin#2026-12-06-8). El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».'),
+        ("entorno de prueba] |\n| Cuentas de prueba |", "entorno de prueba] |\n" + '| Al unir | [Qué pasa cuando quien acepta une: «se publica sola»; «la despliega después [quién]»; o «pasa por la revisión de la tienda, y la envía [quién]». Con varios repositorios que publican distinto, uno por uno: «web: …; app: …»] |' + "\n| Cuentas de prueba |")],
 }
 NEW_SKILL = "skills/new/SKILL.md"
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)
@@ -139,7 +149,7 @@ def same_templates(problems, ref):
         if not folder.is_dir():
             problems.append(f"{rel}: there is no {folder.relative_to(REPO)} yet")
             continue
-        renames = SCRIPT_RENAMES.get(rel, [])
+        renames = SCRIPT_RENAMES.get(rel, []) + APPROVED_CHANGES.get(rel, [])
         found = [f for f in sorted(folder.rglob("*")) if f.is_file() and sha(f.read_bytes()) == digest]
         if renames:
             found = [f for f in sorted(folder.rglob("*")) if f.is_file() and renamed_from(f.read_bytes(), renames, digest)]

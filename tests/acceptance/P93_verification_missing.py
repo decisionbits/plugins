@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """P93 · What is missing (scenarios 21 to 23 of `taller/escenarios-P92-P93.md`, with the row «Al unir» of the kit's
-template, approved by Juanjo Jiménez-Alfaro on 2026-12-07 after consulting Fable).
+template, approved by Juanjo Jiménez-Alfaro on 2026-12-06 after consulting Fable (decisionbits-product/plugin#2026-12-06-8)).
 
 22. What is missing. If the file, the table or the row is missing, or the cell still has the template's text (between
     brackets), the line says «Sin escribir: falta «Al unir» en la configuración del proyecto» (or «Dónde corre»),

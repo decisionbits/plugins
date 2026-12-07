@@ -53,10 +53,11 @@ R8 a R11 se comprueban a mano: la auditoría (`audit.py`) no las mira y las list
 Después, un cambio al kit (como dice R6) va con el código en el pull request que lo necesita, y lo une quien acepta: en su pull request corre ya la versión cambiada del control, así que lo mira quien une. La auditoría (`audit.py`) se pide cuando cambia la plataforma o cuando quien acepta quiere comprobarla; no tiene calendario.
 
 ## Verificación
-Dónde encuentra la verificación la aplicación antes del sí (decisión tecnologia/metodologia-desarrollo#2026-11-19-8).
+Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones tecnologia/metodologia-desarrollo#2026-11-19-8 y decisionbits-product/plugin#2026-12-06-8). El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».
 
 | | |
 |---|---|
 | Dónde corre | [Release; sin Release, la aplicación levantada desde el commit unido, con su comando; si unir publica, la candidata instalada en una raíz o un entorno de prueba] |
+| Al unir | [Qué pasa cuando quien acepta une: «se publica sola»; «la despliega después [quién]»; o «pasa por la revisión de la tienda, y la envía [quién]». Con varios repositorios que publican distinto, uno por uno: «web: …; app: …»] |
 | Cuentas de prueba | [cuáles, y quién las da] |
 | Datos de prueba | [de dónde salen, nunca de clientes] |
