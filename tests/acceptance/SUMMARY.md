@@ -1558,7 +1558,9 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 7 December 2026, with one change
 | Their pieces open the same | Unfolded | P01, P02 and P03 on the same tag as P04; F1 to F3 on a `<button>` |
 | A phase without pieces | F1 without pieces «en curso», then «cerrada» | Nothing folds; then F1 folds, «1 fase terminada» |
 | Without follow-up | The plan of the first, no piece with a state | F1 and F3 fold; F2, F4 and F5 show |
+| A complete phase's line | Unfolded: F1 with one piece and 4 h, F2 with two and 18 h, none left | «1 entregada · 4 h», «2 entregadas · 18 h»; no «de N entregadas», no «faltan» |
+| The hours of a phase in progress | F4 with 20 h, 8 left; F5 with 6 h and nothing left said | F4: a `data-horas-barra` filled to 60%, «12 de 20 h estimadas», hover «12 h estimadas entregadas, faltan 8 h», no «faltan 8 h de 20 h»; F5: «6 h estimadas», no bar |
 
 **Left for the verification on screen**: that pressing the line opens and folds the phases, and how it looks.
 
-When the scenarios went in, four failed as they should (the page folds only what the plan marks «cerrada», in a `<div>` at the end that says «fases cerradas» and opens nothing); «Without follow-up» already held, since without states the page folds only what is marked.
+Scenarios 6 and 7 came the same day, from Juanjo's note that «faltan 0 h de 18 h» makes no sense in a complete phase; «estimadas» keeps the estimate apart from P86's real hours. When they went in, both failed (the line says «1 de 1 entregadas · faltan 0 h de 4 h» and «faltan 8 h de 20 h», with no bar). When the first five went in, four failed as they should (the page folds only what the plan marks «cerrada», in a `<div>` at the end that says «fases cerradas» and opens nothing); «Without follow-up» already held, since without states the page folds only what is marked.
