@@ -28,7 +28,7 @@ __all__ = ["logical_path", "physical_candidates", "is_archived_path", "archive_d
            "ARCHIVO", "ruta_logica", "candidatas", "en_archivo", "destino_archivo", "destino_vuelta", "tipo_de_cierre",
            "fila_archivada", "estatus_archivada", "resolver", "conflictos", "carpetas_de_proyectos", "mover",
            "MovimientoRechazado", "ARCHIVE_SINCE", "minimum_for_archive", "with_minimum_at_least", "ARCHIVO_DESDE",
-           "minima_para_archivo", "con_minima"]
+           "minima_para_archivo", "con_minima", "CLOSED_MARK", "line_closed", "with_closed_mark"]
 
 ARCHIVO = ES.archive
 
@@ -142,6 +142,73 @@ def closure_kind(body: str, lang: Pack = ES) -> Optional[str]:
     if re.search(re.escape(lang.finished_marker) + r"\s*20\d\d-\d\d-\d\d", st):
         return "finished"
     return None
+
+
+# 2.2.3, P94 (decisionbits-product/plugin#2026-12-06-3): a closed project's line in its area's «Proyectos» block carries a
+# fixed marker, so whoever reads the index (mirror.py rutas) skips it without opening anything and never reads «closed»
+# from prose: «- `slug/` — cerrado: …», or, restricted, «- `slug/` — restringido: responsable X. · cerrado: …»
+CLOSED_MARK = "cerrado:"
+# the separators project_index accepts after the name: «—», «–», «--», «-», «:» or none
+_INDEX_LINE = re.compile(r"^(\s*-\s+`[^`]+`\s*(?:—|–|--|-|:)?\s*)(.*)$")
+_RESTRICTED_WORD = re.compile(r"^[\W_]*restringid[oa]\b", re.I)
+_MID_MARK = " · " + CLOSED_MARK
+
+
+def _restricted_head_end(d: str) -> int:
+    """Where the head of a restricted description («restringido: responsable Ana Gómez.») ends: after the first period
+    followed by a space and a capital («, `), whose word is not an initial or an abbreviation of one or two letters
+    («P.», «Ma.»); the whole text if there is none."""
+    for m in re.finditer(r"\.(?=\s+[A-ZÁÉÍÓÚÑ«`¿¡])", d):
+        word = re.search(r"(\S*)$", d[:m.start()]).group(1)
+        if len(re.sub(r"[^\w]", "", word)) > 2:
+            return m.end()
+    return len(d)
+
+
+def _closed_restricted(d: str) -> bool:
+    """A restricted description carries « · cerrado:» right where with_closed_mark puts it: at the end of its head, or
+    at the end of the line when the head has no period. The same words elsewhere are prose."""
+    j = d.find(_MID_MARK)
+    if j < 0:
+        return False
+    head = d[:j]
+    if _restricted_head_end(head + " A") == len(head):
+        return True
+    return _restricted_head_end(head) == len(head) and not d[j + len(_MID_MARK):].strip()
+
+
+def line_closed(line: str) -> bool:
+    """Whether an index line carries the closed marker: its description starts with «cerrado:», or, restricted (any
+    spelling rules.starts_restricted reads: «Restringida:», «**restringido**:»), carries « · cerrado:» after its head.
+    A «cerrado» anywhere else (prose) is not the marker."""
+    m = _INDEX_LINE.match(line or "")
+    if not m:
+        return False
+    d = m.group(2).strip()
+    if _RESTRICTED_WORD.match(d):
+        return _closed_restricted(d)
+    return d.startswith(CLOSED_MARK)
+
+
+def with_closed_mark(line: str, closed: bool) -> str:
+    """The index line with the marker put (closed) or taken off (open); a line that is not a project's goes as it is.
+    A restricted line keeps its restricted word first, so it never reads open (2.2.3 review)."""
+    m = _INDEX_LINE.match(line or "")
+    if not m or line_closed(line) == closed:
+        return line
+    head, d = m.group(1), m.group(2).strip()
+    if not re.search(r"[—–:-]\s*$", head) and not head.endswith(" "):
+        head += " "   # «- `p/`» with no separator: a space before the marker; a separator keeps its own spacing
+    if _RESTRICTED_WORD.match(d):
+        if closed:
+            i = _restricted_head_end(d)
+            rest = d[i:].strip()
+            return (f"{head}{d[:i].rstrip()}{_MID_MARK} {rest}").rstrip()
+        j = d.index(_MID_MARK)
+        return (f"{head}{d[:j].rstrip()} {d[j + len(_MID_MARK):].strip()}").rstrip()
+    if closed:
+        return f"{head}{CLOSED_MARK} {d}".rstrip()
+    return f"{head}{d[len(CLOSED_MARK):].strip()}".rstrip()
 
 
 def area_row_archived(what: str, lang: Pack = ES) -> bool:

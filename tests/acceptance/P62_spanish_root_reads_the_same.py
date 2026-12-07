@@ -4,6 +4,7 @@
 Approved by Juanjo Jiménez-Alfaro on 2026-12-03; how the messages for Claude are treated, settled by him on 2026-12-04.
 Changed by P88 and P87 (2.1.0) with his yes of 2026-12-06: the close's keys «entrada» and «sin_nombrar», and the
 opening's line «Trabajo sin sesión: con device_list_dir…», are left out of the comparison.
+Changed by P95 (2.2.3) with his yes of 2026-12-06: the full opening is compared with RESPONSE and WARNINGS after METHOD.
 
 Given the test root of the board tests (`tests/board/root`, which was `pruebas/tablero/raiz`), when the minimal opening,
 the full opening, a close and the board's data run on it, then the outputs are the ones of `version-2-0-0` before P62
@@ -291,6 +292,35 @@ def without_p88_keys(lines):
     return as_lines(json.dumps({k: v for k, v in obj.items() if k not in P88_KEYS}, ensure_ascii=False)) + lines[end:]
 
 
+# 2.2.3, P95 (scenario approved by Juanjo Jiménez-Alfaro on 2026-12-06): the full opening prints RESPONSE and WARNINGS
+# right after METHOD, so that they survive the tool's 40 KB cut. Only the order of its sections moves, never a line, so
+# the reference's full opening is put in that order before comparing.
+def in_p95_order(lines):
+    """The lines of a full opening with its «=== RESPONSE» and «=== WARNINGS» sections moved after «=== METHOD»."""
+    blocks, cur = [], []
+    for l in lines:
+        if l.startswith("=== ") and cur:
+            blocks.append(cur)
+            cur = []
+        cur.append(l)
+    if cur:
+        blocks.append(cur)
+    def trimmed(b):
+        while b and not b[-1].strip():
+            b = b[:-1]
+        return b
+    head = [b for b in blocks if not b[0].startswith("=== ") or b[0].startswith("=== METHOD")]
+    first = sorted((b for b in blocks if b[0].startswith(("=== RESPONSE", "=== WARNINGS"))),
+                   key=lambda b: 0 if b[0].startswith("=== RESPONSE") else 1)
+    rest = [b for b in blocks if b not in head and b not in first]
+    out = []
+    for b in head + first + rest:
+        if out:
+            out.append("")
+        out.extend(trimmed(b))
+    return out
+
+
 def compare(problems):
     try:
         ref = json.loads(REFERENCE.read_text(encoding="utf-8"))["outputs"]
@@ -315,8 +345,12 @@ def compare(problems):
         want = [table.get(l, l) for l in old_lines]
         if version:
             want = [l.replace(version, "<plugin-version>") for l in want]
+        if name == "completa":
+            want = in_p95_order(want)
         want = without_data_format(without_boxes([l for l in want if not l.startswith(P87_GONE)]))
         got = without_data_format(without_boxes(without_p88_keys(result["outputs"].get(name, []))))
+        if name == "completa":
+            got = in_p95_order(got)
         if result["codes"].get(name) != ref["codes"].get(name):
             problems.append(f"{name}: exits with {result['codes'].get(name)}, and before P62 with {ref['codes'].get(name)}")
         if want != got:

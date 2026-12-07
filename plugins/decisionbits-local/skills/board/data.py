@@ -61,11 +61,12 @@ Usage, in the order of the update:
       a date must also be reported and deleted.
   data.py prompt <prompt de la tarea> <task-prompt.md> <huecos.json>
       1.25.4: compares the board task's prompt (the `derived_state.prompt` of list_triggers, saved as it is
-      with the Write tool) with task-prompt.md with its four slots replaced by those of huecos.json
-      ({"ORGANIZACION": …, "RUTA_RAIZ": …, "URL": …, "MODO": …}, also written with Write: so no copied value goes
+      with the Write tool) with task-prompt.md with its three slots replaced by those of huecos.json
+      ({"ORGANIZACION": …, "RUTA_RAIZ": …, "URL": …}, also written with Write: so no copied value goes
       in the command), not counting trailing spaces nor empty lines at the start or end. Prints «true» if the
       task is out of date and «false» if it matches: that is what goes in --tarea-desfasada. Exits with 2, printing nothing, if
-      some file is missing, is not UTF-8 or huecos.json does not bring all four.
+      some file is missing, is not UTF-8 or huecos.json does not bring all three (a MODO it also brings, from a
+      task set up before 2.2.3, is ignored: since 2.2.3 the prompt is in Spanish and has no MODO, P96).
 It reads and writes nothing in the memory folder.
 """
 import sys, json, pathlib, re, html, shutil, time
@@ -673,7 +674,7 @@ def _trimmed(txt):
     return "\n".join(l.rstrip() for l in txt.strip("\n").split("\n"))
 
 
-SLOTS = ("ORGANIZACION", "RUTA_RAIZ", "URL", "MODO")
+SLOTS = ("ORGANIZACION", "RUTA_RAIZ", "URL")   # 2.2.3, P96: MODO, which an older huecos.json may bring, is ignored
 
 
 def prompt(live, template, slots_file):
@@ -685,7 +686,7 @@ def prompt(live, template, slots_file):
         print(f"ERROR: could not read {getattr(e, 'filename', None) or e}", file=sys.stderr)
         sys.exit(2)
     if not isinstance(h, dict) or not all(isinstance(h.get(k), str) and h.get(k) for k in SLOTS):
-        print(f"ERROR: {slots_file} does not bring the four slots ({', '.join(SLOTS)})", file=sys.stderr)
+        print(f"ERROR: {slots_file} does not bring the three slots ({', '.join(SLOTS)})", file=sys.stderr)
         sys.exit(2)
     for k in SLOTS:
         p = p.replace("{{" + k + "}}", h[k])

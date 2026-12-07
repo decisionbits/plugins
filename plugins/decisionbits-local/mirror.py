@@ -13,9 +13,11 @@ over the real one. So only what was registered when it was brought (with its dat
 was declared new is returned, and never a .md that is empty, loses its header or shrinks to less than half, except with
 --forzar.
 
-  mirror.py rutas <copia> [<area>/<proyecto>] [--listado <device_list_dir of the project's folder>]
+  mirror.py rutas <copia> [<area>/<proyecto>] [--listado <device_list_dir of the project's folder>] [--origen <root on the computer>]
       What to bring to open a session, in rounds: prints one path per line (relative to the root) of what is missing in the
-      copy, or COMPLETE. First round: guia.md and metodo.md; second: base/contexto.md and the area.md of each area of the
+      copy, or COMPLETE; with --origen (2.2.3, P94), the same paths absolute, as JSON lists of at most 50 that
+      device_stage_files takes as they are, and `falta` then takes them absolute too. A project whose index line carries
+      «cerrado:» is not asked for. First round: guia.md and metodo.md; second: base/contexto.md and the area.md of each area of the
       table of guia.md that is not archived; third, only with a project: the live decisiones.md of each other project in
       its area's index, in its place (the only thing open.py reads of the others: not a closed project, nor their
       archives), proyecto.md, decisiones.md and sesiones.md of the active project, with --listado all its archived
@@ -112,7 +114,7 @@ del _cc_os, _cc_sys
 # --- end of context_core ---
 # what is closed, out of sight (2.0.0, P68): a path is looked for in its place and then in _ARCHIVO; the rule lives in context_core
 from context_core.archive import physical_candidates as candidates, logical_path  # noqa: E402
-from context_core.archive import area_row_archived, ARCHIVO  # noqa: E402
+from context_core.archive import area_row_archived, ARCHIVO, line_closed  # noqa: E402
 from context_core.compat import area_restringida  # noqa: E402
 BATCH = 50
 
@@ -172,6 +174,35 @@ def areas_of(guide):
 
 def projects_of(area_text):
     return [m.group(1) for m in re.finditer(r"^- `([^`/]+)/?`", section(without_header(area_text), "Proyectos"), re.M)]
+
+
+def closed_projects_of(area_text):
+    """2.2.3, P94: the projects whose index line carries the closed marker («cerrado:»), which the opening does not read."""
+    return [m.group(1) for m in re.finditer(r"^- `([^`/]+)/?`.*$", section(without_header(area_text), "Proyectos"), re.M)
+            if line_closed(m.group(0))]
+
+
+def _origin_parts(origin):
+    """The root's path on the computer and its separator: «\\» for a Windows path (C:\\…, G:\\…, \\\\server\\…)."""
+    o = (origin or "").strip()
+    sep = "\\" if re.match(r"^[A-Za-z]:[\\/]|^\\\\", o) or ("\\" in o and "/" not in o) else "/"
+    return o.rstrip("\\/"), sep
+
+
+def absolute(origin, rel):
+    o, sep = _origin_parts(origin)
+    return o + sep + rel.replace("/", sep)
+
+
+def relative_to_origin(copy_dir, r):
+    """A path `falta` gets: relative as it is, or absolute under the root's path that `rutas --origen` noted (P94)."""
+    o = estado(copy_dir).get("origen")
+    if o:
+        base, sep = _origin_parts(o)
+        norm = lambda x: x.replace("\\", "/").rstrip("/")
+        if norm(r).lower().startswith(norm(base).lower() + "/"):
+            return norm(r)[len(norm(base)) + 1:]
+    return r
 
 
 def area_rows(guide):
@@ -285,9 +316,12 @@ def kit_paths(project_text):
     return out
 
 
-def paths_to_bring(copy_dir, active, listing=None):
+def paths_to_bring(copy_dir, active, listing=None, origin=None):
     copy_dir = pathlib.Path(copy_dir)
     e_ = estado(copy_dir)
+    if origin and e_.get("origen") != origin:
+        e_["origen"] = origin   # what `falta` needs to take an absolute path (P94)
+        save(copy_dir, e_)
     missing = set(e_["faltan"])
     # in the same conversation the copy is reused: only what is not there is asked for. What says how the project being
     # opened stands (guia.md, its area.md and its three files) is asked for again if it was brought more than ten minutes
@@ -308,7 +342,14 @@ def paths_to_bring(copy_dir, active, listing=None):
         return physical(copy_dir, r, missing, search_on=search_on, area_archived=archived)
 
     def done(round_):
-        print("\n".join(round_) if round_ else "COMPLETE")
+        if not round_:
+            print("COMPLETE")
+        elif origin:
+            # 2.2.3, P94: the list device_stage_files takes as it is, 50 paths at most per list
+            full = [absolute(origin, r) for r in round_]
+            print("\n".join(json.dumps(full[i:i + 50], ensure_ascii=False) for i in range(0, len(full), 50)))
+        else:
+            print("\n".join(round_))
         return 0
     round_ = [r for r in ("guia.md", "metodo.md") if absent(r)]
     if round_:
@@ -331,8 +372,10 @@ def paths_to_bring(copy_dir, active, listing=None):
     # (P87); of the active one its three files, its archived records and its deliverables
     if active:
         for a in areas:
-            round_ += [F(f"{a}/{p}/decisiones.md", search_on=False) for p in projects_of(read(copy_dir / F(f"{a}/area.md")))
-                       if f"{a}/{p}" != active]
+            at = read(copy_dir / F(f"{a}/area.md"))
+            shut = set(closed_projects_of(at or ""))   # a closed project, marked in the index, is not asked for (P94)
+            round_ += [F(f"{a}/{p}/decisiones.md", search_on=False) for p in projects_of(at)
+                       if f"{a}/{p}" != active and p not in shut]
         round_ += [F(f"{active}/{n}") for n in ("proyecto.md", "decisiones.md", "sesiones.md")]
         act_folder = F(f"{active}/proyecto.md").rsplit("/", 1)[0]
         if listing:
@@ -530,7 +573,7 @@ def move_in_copy(copy_dir, old, a):
 
 def mark_missing(copy_dir, rs):
     e = estado(copy_dir)
-    e["faltan"] = sorted(set(e["faltan"]) | {clean(r) for r in rs})
+    e["faltan"] = sorted(set(e["faltan"]) | {clean(relative_to_origin(copy_dir, r)) for r in rs})
     save(copy_dir, e)
     return 0
 
@@ -717,7 +760,10 @@ def main(argv):
         listing = None
         if "--listado" in rest:
             i = rest.index("--listado"); listing = rest[i + 1] if i + 1 < len(rest) else None; del rest[i:i + 2]
-        return paths_to_bring(copy_dir, rest[0].strip("/") if rest else None, listing)
+        origin = None
+        if "--origen" in rest:
+            i = rest.index("--origen"); origin = rest[i + 1] if i + 1 < len(rest) else None; del rest[i:i + 2]
+        return paths_to_bring(copy_dir, rest[0].strip("/") if rest else None, listing, origin)
     if command == "permisos":
         return permissions_to_bring(copy_dir)
     if command == "falta":

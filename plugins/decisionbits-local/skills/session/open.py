@@ -49,7 +49,7 @@ computer, which the app's Auto mode stops when the request has nothing to do wit
 """
 import datetime, json, os, pathlib, re, sys, time, unicodedata
 
-ESTE_PLUGIN = "2.2.2"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.2.3"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 
 def method_copy(plugin_line, version):
@@ -342,6 +342,7 @@ from context_core.minimum import puerta_de_escritura, RECETA_ACTUALIZAR, VERSION
 from context_core.minimum import invitacion, invitacion_titulo, invitada, marcar_invitacion, invitacion_mostrada_a  # noqa: E402
 from context_core.development import seccion_desarrollo, piezas_faltantes, PATH_KEYS  # noqa: E402
 # what is closed, out of view (2.0.0, P68): a path is looked for in its place and then in _ARCHIVO, without its name changing
+from context_core.archive import line_closed  # noqa: E402
 from context_core.archive import (resolver, conflictos, ruta_logica, carpetas_de_proyectos, tipo_de_cierre,  # noqa: E402
                                   fila_archivada, ARCHIVO)
 
@@ -416,6 +417,42 @@ try:
 except OSError:
     method_line = "(no metodo.md)"
 guide = read(ROOT / "guia.md") or ""
+# 2.2.3, P95: the complete opening goes out in an order that survives the tool's 40 KB cut. What it prints is kept and
+# written at the end, whatever path the script ends by: METHOD and its lines, then RESPONSE and WARNINGS, then the rest
+# as it was printed. The minimal opening keeps its order.
+if not MINIMAL:
+    import atexit
+
+    class _Kept:
+        """What the opening prints, kept to write it in its order at the end (nothing new is imported: P62)."""
+        def __init__(self):
+            self.parts = []
+        def write(self, s):
+            self.parts.append(s)
+            return len(s)
+        def flush(self):
+            pass
+        def getvalue(self):
+            return "".join(self.parts)
+    _REAL_OUT, _BUF = sys.stdout, _Kept()
+    sys.stdout = _BUF
+
+    def _reordered():
+        sys.stdout = _REAL_OUT
+        text = _BUF.getvalue()
+        parts = re.split(r"(?m)^(?==== )", text)
+        head, rest = [], []
+        for p in parts:
+            (head if not p.startswith("=== ") or p.startswith("=== METHOD") else rest).append(p)
+        first = [p for p in rest if p.startswith(("=== RESPONSE", "=== WARNINGS"))]
+        others = [p for p in rest if p not in first]
+        first.sort(key=lambda p: 0 if p.startswith("=== RESPONSE") else 1)
+        out = "".join(head)
+        for p in first + others:
+            out += ("" if out.endswith("\n\n") or not out else "\n" if out.endswith("\n") else "\n\n") + p.lstrip("\n")
+        _REAL_OUT.write(out)
+        _REAL_OUT.flush()
+    atexit.register(_reordered)
 print("=== METHOD (first line)")
 print(method_line)
 if ROOT_RESOLVED:   # the computer's path was passed: say which is the console's, which is the one valid for reading and writing
@@ -864,7 +901,7 @@ def response(loose, complete=False, no_project=False, repeated=None):
     steps.append(f"Say in one line that «{ACTIVE}» is the title of " + " and of ".join(f"{c}/" for c in repeated) + " and ask which of them is opened; "
                  "open none until they choose." if no_project and repeated else
                  f"Say in one line that «{ACTIVE}» is not found (it does not exist, is restricted or is not downloaded) and ask which one is opened, with "
-                 + ("the list of projects above" if "/" not in (ACTIVE or "") else "the projects of its area in the Proyectos block above")
+                 + ("the list of projects below" if "/" not in (ACTIVE or "") else "the projects of its area in the Proyectos block below")
                  + "; do not create it unless they ask (the new skill)." if no_project else
                  "Answer with the session: where everything stands, the memory's boxes and the warnings, as «What I answer» of the session skill says; the opening does not propose where to start."
                  if complete else "Answer what was asked.")
@@ -959,7 +996,31 @@ if _both_p and not (pc / "proyecto.md").is_file():
     pc = next((ROOT / c for c in _both_p if (ROOT / c / "proyecto.md").is_file()), pc)
 area_text = read(_F(f"{active_area}/area.md"))
 heading(f"AREA {active_area} · Proyectos block")
-print(section(front_matter(area_text)[1], "Proyectos") if area_text is not None else f"(area.md could not be read: {area_reason(active_area)})")
+def _first_sentence(line):
+    """A project's line of area.md up to the end of its first sentence (first_sentence, with no length cap), with « …»
+    when something was left out (2.2.3, P95)."""
+    head = re.match(r"^\s*-\s+`[^`]+`\s*[—–:-]?\s*", line)
+    s = first_sentence(line, minimum=head.end() if head else 0, maximum=10 ** 6)
+    return line if s == line else s + " …"
+
+
+def _only_own_deliverables(block, active_slug):
+    """2.2.3, P95: the active project keeps its line and its deliverables' lines; every other project, only its own line,
+    up to its first sentence (Juanjo Jiménez-Alfaro, 2026-12-06)."""
+    keep, mine = [], True
+    for l in block.split("\n"):
+        m = re.match(r"^- `([^`/]+)/?`", l)
+        if m:
+            mine = m.group(1) == active_slug
+            if not mine:
+                l = _first_sentence(l)
+        elif re.match(r"^\s+[-*] ", l) and not mine:
+            continue
+        keep.append(l)
+    return "\n".join(keep)
+
+
+print(_only_own_deliverables(section(front_matter(area_text)[1], "Proyectos"), ACTIVE.split("/", 1)[1]) if area_text is not None else f"(area.md could not be read: {area_reason(active_area)})")
 tp = read(pc / "proyecto.md")
 if tp is None:
     heading("PROJECT")
@@ -1355,6 +1416,17 @@ for name_r, text_r, printed in (("decisiones", dec_text, 5), ("sesiones", ses_te
     if old_r:
         line_r += " Older archives, not read: " + ", ".join(f"{n} ({kb(size(pc / n))})" for n in old_r) + "."
     print(line_r)
+# 2.2.3, P94: the projects whose index line carries «cerrado:», which the copy does not bring and this opening did not read
+_shut = []
+for _a in areas:
+    if _a["restringida"] and not of_this_account(_a):
+        continue   # a restricted area that is not this account's names none of its projects (2.2.3 review)
+    _at = read(_F(f"{_a['slug']}/area.md")) or ""
+    for _m in re.finditer(r"^- `([^`/]+)/?`.*$", section(front_matter(_at)[1], "Proyectos"), re.M):
+        if line_closed(_m.group(0)) and f"{_a['slug']}/{_m.group(1)}" != ACTIVE:
+            _shut.append(f"{_a['slug']}/{_m.group(1)}")
+if _shut:
+    print("Closed projects, skipped (their line in area.md says «cerrado:», so their decisions were not brought to the copy): " + ", ".join(_shut) + ".")
 # without a console, mirror.py's copy does not bring taller/ or fuentes/ (or only what the session created or the migration brought): they are
 # never counted, so as not to take a part for the whole
 if NO_DATES:
