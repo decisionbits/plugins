@@ -12,7 +12,7 @@ from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, D
                           ARCHITECTURE, URL)
 
 __all__ = ["read_design", "read_proposal", "drawing_pages", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
-           "drawings_view", "follow_up_pulls", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
+           "drawings_view", "follow_up_pulls", "follow_up_versions", "follow_up_kit", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
            "phase_notes"]
 
 
@@ -733,12 +733,82 @@ def follow_up_pulls(text: str, repositories=()) -> dict:
     return {k: v for k, v in out.items() if k}
 
 
+def follow_up_versions(text: str) -> dict:
+    """{piece: version} from the newest entry's «Versión» column (2.2.4, P92); {} for an entry written before it, and
+    nothing for a piece whose cell is «—» or empty."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return {}
+    lines, out = body.split("\n"), {}
+    while lines:
+        t, rows = _table(lines)
+        if not t:
+            break
+        c = {key(x): n for n, x in enumerate(t)}
+        if key("Pieza") in c and key("Estado") in c:
+            col = c.get(key("Versión"))
+            for r in rows if col is not None else []:
+                pid, v = _split_id(_cell(r, c[key("Pieza")]))[0], _clean(_cell(r, col)).strip(" `")
+                if pid and v and v not in ("—", "-"):
+                    out[pid] = v
+            break
+        i = next(n for n, l in enumerate(lines) if l.strip().startswith("|"))
+        lines = lines[i + 2 + len(rows):]
+    return out
+
+
+_KIT_HEAD = re.compile(r"^\s*\*\*El kit en cada repositorio:\*\*\s*$")
+_KIT_REPO = re.compile(r"^\s*(?:[-*]\s+)?`([^`\s]+/[^`\s]+)`\s+—\s+(.*?)\s*$")
+_KIT_OK = "sí"
+
+
+def follow_up_kit(text: str):
+    """How strict each repository's kit is, from the block «El kit en cada repositorio» of the newest entry (2.2.4,
+    P93): a list of {repo, revision, pruebas, camino_ligero, aviso} in the block's order, `aviso` the warning's text or
+    "" when there is none; None when the newest entry has no block (a follow-up written before 2.2.4)."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return None
+    lines = _nfc(body).split("\n")
+    start = next((n for n, l in enumerate(lines) if _KIT_HEAD.match(l)), None)
+    if start is None:
+        return None
+    out = []
+    for l in lines[start + 1:]:
+        if not l.strip():
+            if out:
+                break
+            continue
+        if l.startswith("**") or l.startswith("#") or l.lstrip().startswith("|"):
+            break
+        m = _KIT_REPO.match(l)
+        if not m:
+            continue
+        repo, rest = m.group(1), m.group(2)
+        k = {"repo": repo, "revision": "", "pruebas": "", "camino_ligero": "", "aviso": ""}
+        if rest.rstrip(".").strip().lower() == "sin kit":
+            k["aviso"] = "sin kit"
+        else:
+            for part in re.split(r";\s+(?=(?:revisión|pruebas|camino ligero):)", rest):
+                name, _, value = part.partition(":")
+                name = name.strip().lower()
+                if name in ("revisión", "pruebas", "camino ligero"):
+                    k[{"revisión": "revision", "pruebas": "pruebas", "camino ligero": "camino_ligero"}[name]] = value.strip()
+            light = k["camino_ligero"].rstrip(".").strip()
+            k["camino_ligero"] = light
+            if light != _KIT_OK:
+                k["aviso"] = light or "sin kit"
+        out.append(k)
+    return out
+
+
 def development_view(section: DevSection, read: Callable[[str], object], drawings: bool = True) -> dict:
     """What the board shows of a project with the section: the sources with their dates, the design, the plan with each
     piece's state from the newest follow-up entry, and what could not be read or does not match. `read(path)` gives the
     text of a path from the root, or None. Without `drawings` (the board since 2.0.0, P61) the design is only what
     «Qué es» shows (`read_proposal`), with the project's `prototipos`, and no box of a drawing is read."""
-    view = {"fuentes": {"diseno": None, "plan": None, "seguimiento": None}, "diseno": None, "plan": None, "avisos": []}
+    view = {"fuentes": {"diseno": None, "plan": None, "seguimiento": None}, "diseno": None, "plan": None, "avisos": [],
+            "kit_repositorios": None}
     if not drawings:
         view["prototipos"] = []
     say = lambda part, text: view["avisos"].append({"parte": part, "texto": text})
@@ -794,11 +864,15 @@ def development_view(section: DevSection, read: Callable[[str], object], drawing
         else:
             view["fuentes"]["seguimiento"] = {"ruta": path, "fecha": date}
             pulls = follow_up_pulls(text, section.repositories)
+            vers = follow_up_versions(text)   # 2.2.4 (P92)
             for p in (view["plan"] or {}).get("piezas", []):
                 if p["id"] in states:
                     p["estado"], p["fecha_estado"] = states[p["id"]], date
                 if p["id"] in pulls:
                     p["pr"] = pulls[p["id"]]
+                if p["id"] in vers:
+                    p["version"] = vers[p["id"]]
+            view["kit_repositorios"] = follow_up_kit(text)   # 2.2.4 (P93)
         if text is not None and date:
             outside, pending = read_outside_design(text), point4_pending(text)
     if drawings:

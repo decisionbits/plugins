@@ -217,6 +217,7 @@ section.funciona .more{margin-top:6px}
 .doc-m .doc-fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--soft);margin-bottom:6px}
 .cierre{margin:6px 0 0;font-size:13px}
 .aviso-pl{margin:0 0 8px;font-size:14px;color:var(--warn)}
+.repos .repo .rv{color:var(--warn)} .repos .repo{margin-top:8px} .repos [data-check-requerido]{margin-top:10px}
 /* la ventana */
 body.con-modal{overflow:hidden}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,14,12,.45);display:grid;place-items:center;padding:24px}
@@ -272,7 +273,9 @@ body.con-modal{overflow:hidden}
 const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
-  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
+  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", repositorios: "Repositorios",
+  reposSinBloque: "El último seguimiento no dice cómo está el kit en cada repositorio. Para verlo, pídeselo a Claude:",
+  checkRequerido: "Si la regla de main exige «pruebas de aceptación» no se lee: hace falta acceso de administración al repositorio.", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
   pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", archivado: "Archivado",
   base: "Base del desarrollo", baseSub: "Contra esto se construye, se sigue y se revisa.", sinAlcance: "Ni el diseño ni el proyecto dicen su alcance todavía.",
@@ -657,6 +660,8 @@ function alcanceDeProyecto(txt){
 // más de 7 días o ninguno, y una arquitectura más vieja que su diseño. Nada más; no sale en «Te toca» ni en Inicio.
 // Sin arquitectura, sus dibujos y su fecha no se cuentan aparte: vienen con ella
 const KIT_DIAS = 7;
+// la versión de una fase o de una pieza (2.2.4, P92): tal como la escribe el plan o el seguimiento; vacía o «—», ninguna
+const verFase = v => { const t = String(v === null || v === undefined ? "" : v).trim(); return t === "—" || t === "-" ? "" : t; };
 function kitIncompleto(p, dv, hoy){
   if(!dv || dv.falta) return [];
   const f = dv.fuentes || {}, n = (p && (p.nombre || p.id)) || "", out = [], pon = (falta, frase) => out.push({falta, frase});
@@ -756,13 +761,25 @@ function seccionDesarrollo(p, dv, ver, hoy){
   h += vivas.map(x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
     const hs = x.horas_total !== null && x.horas_total !== undefined ? (x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)) : "";
     const completa = zs.length > 0 && !resto.length;
-    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}</b> <span class="w">${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
+    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
       + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
       + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; }).join("");
   if(cerradas.length) h += `<div class="fase" data-fases-cerradas="${cerradas.length}"><b>${cerradas.length} fase${cerradas.length === 1 ? " cerrada" : "s cerradas"}</b> <span class="w">${cerradas.reduce((n, x) => n + (x.piezas || []).length, 0)} piezas</span></div>`;
   if(!fases.length) h += `<p class="vacio">${dv.plan ? "El plan no tiene fases." : "Sin plan todavía."}</p>`;
   else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
-  return h + `</section></div>`;
+  return h + `</section></div>` + seccionRepos(p, dv, seg);
+}
+// «Repositorios» (2.2.4, P93): cómo está el kit en cada repositorio según el último seguimiento; su texto viene de GitHub y
+// se escapa entero. Si la regla de main exige el check no se lee (hace falta administración): se dice en una línea
+const codigo = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+function seccionRepos(p, dv, seg){
+  const ks = Array.isArray(dv.kit_repositorios) ? dv.kit_repositorios : null;
+  let h = `<section class="repos"><div class="sh"><h3>${TX.repositorios}</h3><small>${seg ? `según el seguimiento del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small></div>`;
+  if(!ks) return h + `<p class="vacio" data-kit-falta>${TX.reposSinBloque} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p></section>`;
+  h += ks.map(k => { const r = String(k.repo || ""), av = String(k.aviso || "");
+    const det = k.revision || k.pruebas ? `revisión: ${codigo(k.revision || "—")}; pruebas: ${codigo(k.pruebas || "—")}; camino ligero: ${esc(k.camino_ligero || "—")}` : esc(av || k.camino_ligero || "sin kit");
+    return `<div class="doc-dev repo" data-repo="${esc(r)}"${av ? ` data-aviso="${esc(av)}"` : ""}><span><b><code>${esc(r)}</code></b></span><span class="${av ? "rv" : "w"}">${det}</span></div>`; }).join("");
+  return h + `<p class="w" data-check-requerido>${TX.checkRequerido}</p></section>`;
 }
 
 // lo que se abre en la ventana (F14B, puntos 5 y 5e): el marco, el diseño, un dibujo y las tarjetas de fase y de pieza.
@@ -840,7 +857,7 @@ function tarjetaFase(dv, fid){
   const obj = String(x.en_llano || "").trim() || String(x.listo_cuando || "").trim();
   let b = obj ? `<p class="lead">${inline(obj)}</p>` : `<p class="vacio">El plan no dice para qué es esta fase.</p>`;
   if(x.que_podra) b += `<p class="pq">${inline(x.que_podra)}</p>`;
-  b += `<dl class="est"><dt>Versión</dt><dd>${x.version ? esc(x.version) : "por fijar"}</dd>`;
+  b += `<dl class="est"><dt>Versión</dt><dd>${verFase(x.version) ? esc(verFase(x.version)) : "por fijar"}</dd>`;
   if(x.horas_total !== null && x.horas_total !== undefined) b += `<dt>Horas</dt><dd>${x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)}</dd>`;
   b += `<dt>Piezas</dt><dd>${TX.piezasHechas(hechas, total)}</dd></dl>`;
   return marcoModal(`${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}`, b);
@@ -852,6 +869,7 @@ function tarjetaPieza(dv, pid){
   const pr = /^https:\/\/github\.com\//.test(String(z.pr || "")) ? `<a href="${esc(z.pr)}" target="_blank" rel="noopener">${esc(String(z.pr).replace(/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\//, "#"))} ↗</a>` : "";
   let b = z.entrega ? `<p class="lead">${inline(z.entrega)}</p>` : `<p class="vacio">El plan no dice qué entrega.</p>`;
   b += `<dl class="est"><dt>Estado</dt><dd>${esc(z.estado || "sin estado")}${z.fecha_estado ? ` <span class="w">· seguimiento del ${fmtD(z.fecha_estado)}</span>` : ""}</dd>`;
+  if(verFase(z.version)) b += `<dt>Versión</dt><dd>${esc(verFase(z.version))}</dd>`;
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
   if(z.horas !== null && z.horas !== undefined) b += `<dt>Horas</dt><dd>${horasTxt(z.horas)} de sesión con IA</dd>`;
   if(z.tecnica) b += `<dt>Técnica</dt><dd>sin escenarios ni verificación</dd>`;

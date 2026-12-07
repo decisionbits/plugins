@@ -64,7 +64,7 @@ CHECK = "pruebas de aceptación"   # the acceptance check's name (audit.py)
 PER_PAGE = 100
 FIRST_WINDOW = 30   # days a first follow-up looks back
 HEADER = ('---\nestado: vigente\nactualizado: {date}\naportacion: "El seguimiento del desarrollo: cada pieza con su estado '
-          'desde GitHub, lo que publicó quien no acepta y lo unido fuera del plan."\n---\n\n# Seguimiento\n\n')
+          'desde GitHub, lo que publicó quien no acepta y lo unido fuera del plan."\nbasado_en: []\n---\n\n# Seguimiento\n\n')
 
 
 class Failure(Exception):
@@ -315,6 +315,113 @@ def pull_requests(plan_ids, repos):
     return {pid: best[pid][1] for pid in plan_ids if pid in best}
 
 
+VERSION = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
+
+
+def version_of(title):
+    """The version a pull request's title carries (2.2.4, P92): its last « · » segment when that is a version number,
+    kept as written; "" otherwise («P77 · the invitation comes as a box», «Versión 2.0.0 · release.sh»)."""
+    last = (title or "").split(" · ")[-1].strip() if " · " in (title or "") else ""
+    return last if VERSION.match(last) else ""
+
+
+def versions(plan_ids, repos, st):
+    """{piece: version} of the newest merged pull request that delivered each piece (P92). Only a piece «entregada» or
+    «unida» carries one: pending, in progress and reverted give none, whatever an open pull request's title says."""
+    best = {}
+    for d in repos:
+        for p in d["pulls"]:
+            if not p.get("merged_at"):
+                continue
+            ids, kind = pieces_in(p.get("title"))
+            if kind != "pieza":
+                continue
+            for pid in (norm(i, plan_ids) for i in ids):
+                if pid in plan_ids and (pid not in best or p["merged_at"] > best[pid][0]):
+                    best[pid] = (p["merged_at"], version_of(p.get("title")))
+    return {pid: best[pid][1] for pid in plan_ids
+            if pid in best and best[pid][1] and st.get(pid) in ("entregada", "unida")}
+
+
+# ---------- the kit of each repository (2.2.4, P93) ----------
+KIT_FILES = ("CLAUDE.md", ".github/workflows/pruebas-aceptacion.yml")
+REVIEWED = ("how it is reviewed", "como se revisa")
+TESTED = ("how it is tested", "como se prueba")
+LIGHT_PATH = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(?:the light path|el camino ligero)\b", re.I)
+CHECK_LINE = ("Si la regla de `main` exige «pruebas de aceptación» no se lee: hace falta acceso de administración "
+              "al repositorio.")
+TEXT_MAX = 200
+
+
+def content(repo, path, branch):
+    """The text of one file of the repository at its default branch, or None if GitHub says it is not there (404).
+    Raises GitHub with «sin comprobar: <motivo>» for any other refusal: the follow-up then saves nothing."""
+    try:
+        d = github.get(f"repos/{repo}/contents/{path}", ref=branch)
+    except github.GitHubError as e:
+        if e.http == 404:
+            return None
+        raise GitHub(f"sin comprobar: {path}: {e.message}")
+    if not isinstance(d, dict) or d.get("type") not in (None, "file"):
+        return None
+    try:
+        import base64
+        return base64.b64decode(re.sub(r"\s", "", d.get("content") or "")).decode("utf-8", "replace")
+    except ValueError:
+        raise GitHub(f"sin comprobar: {path}: GitHub no lo dio en base64")
+
+
+def _row_cells(line):
+    return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+
+
+def clean(text):
+    """What comes from a repository is data (P93, scenario 16): its first sentence, at most TEXT_MAX characters, «|»
+    as «/» and no line breaks, so that it cannot move the follow-up's lines or columns."""
+    t = re.sub(r"\s+", " ", (text or "").replace("\\|", "/").replace("|", "/")).strip()
+    m = re.search(r"[.!?](?=\s)", t)
+    if m:
+        t = t[:m.start() + 1]
+    if len(t) > TEXT_MAX:
+        cut = t[:TEXT_MAX - 1]
+        sp = cut.rfind(" ")
+        t = (cut[:sp] if sp >= 100 else cut).rstrip(" ,;:") + "…"
+    return t or "—"
+
+
+def read_kit(claude, control):
+    """{revision, pruebas, camino_ligero} of one repository from its CLAUDE.md and its acceptance control, or
+    {"sin_kit": True} when CLAUDE.md is missing or has no kit's table."""
+    cells = {}
+    for line in (claude or "").splitlines():
+        if line.lstrip().startswith("|"):
+            c = _row_cells(line)
+            if len(c) >= 2:
+                cells.setdefault(fold(c[0]).strip("*` "), c[1])
+    rev = next((cells[k] for k in REVIEWED if k in cells), None)
+    tes = next((cells[k] for k in TESTED if k in cells), None)
+    if claude is None or rev is None or tes is None:
+        return {"sin_kit": True}
+    if control is None:
+        light = "sin control de aceptación"
+    else:
+        sentence = any(LIGHT_PATH.match(l) for l in claude.splitlines())
+        ready = "ready_for_review" in control
+        light = ("sí" if sentence else "falta la frase del camino ligero en CLAUDE.md") if ready else "anterior al camino ligero"
+    return {"revision": clean(rev), "pruebas": clean(tes), "camino_ligero": light}
+
+
+def kit_of(repo, branch):
+    claude, control = (content(repo, f, branch) for f in KIT_FILES)
+    return read_kit(claude, control)
+
+
+def kit_line(repo, k):
+    if k.get("sin_kit"):
+        return f"- `{repo}` — sin kit"
+    return f"- `{repo}` — revisión: {k['revision']}; pruebas: {k['pruebas']}; camino ligero: {k['camino_ligero']}"
+
+
 def is_bot(p):
     u = p.get("user") or {}
     return (isinstance(u, dict) and u.get("type") == "Bot") or login(u).endswith("[bot]")
@@ -354,13 +461,17 @@ def outside_plan(repos, since, plan_ids):
 
 
 # ---------- the entry ----------
-def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None):
+def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None):
     # a «|» in a title would shift the table's cells for every reader: it goes as «/»
     titles = {p["id"]: (p.get("titulo") or "").replace("|", "/") for p in plan["piezas"]}
     prs = prs or {}
     L = [f"## {date}", f"Pidió: {asked_by or 'sin decir'} · desde: {since or 'el principio'}", "",
-         "| Pieza | Estado | Pull request |", "|---|---|---|"]
-    L += [f"| {pid}{' · ' + titles[pid] if titles.get(pid) else ''} | {s} | {prs.get(pid) or '—'} |" for pid, s in st.items()]
+         "| Pieza | Estado | Pull request | Versión |", "|---|---|---|---|"]
+    vers = vers or {}
+    L += [f"| {pid}{' · ' + titles[pid] if titles.get(pid) else ''} | {s} | {prs.get(pid) or '—'} | {vers.get(pid) or '—'} |"
+          for pid, s in st.items()]
+    if kits:   # 2.2.4 (P93): how strict each repository's kit is
+        L += ["", "**El kit en cada repositorio:**"] + [kit_line(r, k) for r, k in kits] + [f"- {CHECK_LINE}"]
     L += ["", "**Publicado por quien no acepta:**"]
     L += [f"- {x}" for x in published] or ["- nada" if accepts_known else
                                           "- sin comparar: «Acepta» no tiene usuario de GitHub (@usuario)"]
@@ -380,7 +491,7 @@ def run(root, project, asked_by="", limit=10):
     old = read(in_root(root, path)) if path else None
     since = read_follow_up(old)[0] if old else ""
     accepts = {p.user.lower() for p in sec.roles.get("Acepta") or [] if p.user}
-    repos, unread = [], []
+    repos, unread, kits = [], [], []
     for repo in sec.repositories:
         try:
             d = read_repository(repo, since, limit)
@@ -390,6 +501,10 @@ def run(root, project, asked_by="", limit=10):
         if not d["complete"]:
             unread.append(f"{repo}: la lista de pull requests o de releases pasa de {limit} páginas")
         repos.append(d)
+        try:
+            kits.append((repo, kit_of(repo, d["branch"])))
+        except GitHub as e:
+            unread.append(f"{repo}: {e}")
     if not sec.repositories:
         unread.append("la sección no tiene «Repositorios»")
     st = states(plan_ids, repos)
@@ -397,8 +512,10 @@ def run(root, project, asked_by="", limit=10):
     outside = outside_plan(repos, since, plan_ids)
     date = today(root)
     prs = pull_requests(plan_ids, repos)
-    text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs)
-    return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "publicado": published, "fuera_del_plan": outside,
+    vers = versions(plan_ids, repos, st)
+    text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits)
+    return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "versiones": vers,
+            "kit": {r: k for r, k in kits}, "publicado": published, "fuera_del_plan": outside,
             "sin_leer": unread, "completa": not unread, "guardada": False, "ruta": path, "texto": text}
 
 
