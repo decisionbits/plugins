@@ -1579,8 +1579,10 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 7 December 2026 («Sí»), for v
 
 | Título | Situación | Qué pasa |
 |---|---|---|
-| A thread with the folder connected opens its session (esencial) | A thread nobody gave the project | It opens the full session; it asks which project if it does not know |
+| A thread with the folder connected opens its session (esencial) | A thread for work of a project nobody gave it; a thread for the board, a new area, a question, permissions or maintenance, or a scheduled task | The first opens the full session and asks which project if it does not know; the second asks for no project and opens none |
 | «Cierra el hilo» closes the session (esencial) | «Cierra», «termina» or «resuelve el hilo» | It proposes the close; with the yes it writes it and resolves the thread; with the no the thread stays open |
 | On delivering, it proposes the close | It delivered what was asked, nothing pending | It proposes the close in the same reply |
 
 When the scenarios went in, all three failed, as they should: neither the notice nor the skill says any of it (today a thread opens only when given the root and the project, and proposes its close only before it is resolved).
+
+**Narrowed on 2026-12-07, with Juanjo's choice** «Solo hilos de trabajo de un proyecto», after the version's review found that «every thread opens» clashed with step 6 of the minimal opening and could file a session under the wrong project. Scenario 1, before: «Even if nobody gives it the project, it opens the full session when it starts; if it does not know which project, it asks before working». After: the same for a thread for work of a project; a thread for work of the root (the board, a new area, a question to the memory, permissions, maintenance) or a scheduled task asks for no project and opens no session. Over the texts of 668469d the narrowed test failed, as it should.

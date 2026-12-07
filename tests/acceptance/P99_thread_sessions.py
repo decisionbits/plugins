@@ -2,8 +2,12 @@
 """P99 · A thread always opens and closes its session (scenarios approved: Juanjo Jiménez-Alfaro, 2026-12-07, «Sí»,
 in decisionbits-product/plugin/taller/escenarios-P99.md; version 2.2.5).
 
-1. (esencial) A thread with the folder connected opens its session. Even if nobody gives it the project, it opens the
-   full session when it starts; if it does not know which project, it asks before working.
+1. (esencial) A thread with the folder connected opens its session. A thread for work of a project, even if nobody
+   gives it the project, opens the full session when it starts; if it does not know which project, it asks before
+   working. A thread for work of the root (the board, a new area, a question to the memory, permissions, maintenance)
+   or a scheduled task asks for no project and opens no session.
+   (Narrowed on 2026-12-07 with Juanjo's choice «Solo hilos de trabajo de un proyecto», after the review: before, every
+   thread opened and asked which project, even for work of no project.)
 2. (esencial) «Cierra el hilo» closes the session. «Cierra», «termina» or «resuelve el hilo» count as «cierra la
    sesión»: it proposes the close, with the yes writes it and then resolves the thread; with the no, the thread stays
    open.
@@ -32,11 +36,16 @@ def scenarios(rep):
 
     p = []
     for name, text in (("the notice", out), ("session/SKILL.md", skill)):
-        if not near(text, r"(every|any) thread", r"folder", r"opens? (its|the) full session",
+        if not near(text, r"(every|any) thread", r"work of a project", r"folder", r"opens? (its|the) full session",
                     r"(even if|though) (nobody|no one|it was not|the coordinator did not)[^.]{0,60}(project|root)",
                     r"(does not|doesn't) know which project[^.]{0,60}ask|ask[^.]{0,40}which project"):
             p.append(f"{name} does not say that every thread with the folder opens its full session even without the "
                      "project, and asks which project before working when it does not know")
+    for name, text in (("the notice", out), ("session/SKILL.md", skill)):
+        if not near(text, r"(every|any) thread", r"work of (a|the) root|root-level work|work of no project",
+                    r"board", r"(new area|area)", r"scheduled task", r"(asks for no project|does not ask which project|asks no project)"):
+            p.append(f"{name} does not say that a thread for work of the root (the board, a new area, a question, "
+                     "permissions, maintenance) or a scheduled task asks for no project and opens no session")
     rep.escenario("A thread with the folder connected opens its session (esencial)", p)
 
     p = []
