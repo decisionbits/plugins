@@ -807,9 +807,11 @@ function estadoProteccion(celda){
   if(m) return {html: `Comprobado · ${fechaT(m[1])}`};
   m = c.match(/^no cumple\s*·\s*(\d{4}-\d{2}-\d{2})$/i);
   if(m) return {html: `No se cumple · ${fechaT(m[1])}`, aviso: "no cumple"};
-  // como la auditoría, que no toca una celda que empieza así («no aplica: sin base de datos», «excepción (ver nota)»)
-  if(/^no aplica(?![\p{L}\d])/iu.test(c)) return {html: "No aplica"};
-  if(/^excepci[oó]n(?![\p{L}\d])/iu.test(c)) return {html: "Excepción"};
+  // como la auditoría (audit.py, untouchable: el comienzo de la celda, sin acentos ni mayúsculas), que no toca una celda
+  // así («no aplica: sin base de datos», «excepción (ver nota)»)
+  const f = c.normalize("NFKD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").toLowerCase();
+  if(f.startsWith("no aplica")) return {html: "No aplica"};
+  if(f.startsWith("excepcion")) return {html: "Excepción"};
   return {html: "Sin comprobar", sin: "auditoria"};
 }
 function estadoReglas(k, seg){
@@ -842,7 +844,7 @@ function seccionProtecciones(p, dv, seg){
     return `<div class="repo" data-repo="${esc(repo)}"><p class="rn"><code>${esc(repo)}</code></p>`
       + (sinReglas ? `<p class="aviso-pl" data-aviso="sin reglas">${TX.sinReglas}</p>` : "")
       + `<ul class="plain">${filas}</ul></div>`; }).join("");
-  // sin configuración no hay auditoría que correr: lo que falta lo dice «Kit incompleto», arriba, con su frase
+  // sin configuración no hay auditoría que correr: se pide prepararla, con la misma frase que el aviso del kit
   const hayConf = !!(dv.configuracion_repos && typeof dv.configuracion_repos === "object");
   if(sin.has("a-mano")) h += `<p class="w pide" data-a-mano>${TX.sinComprobarR5}</p>`;
   if(sin.has("auditoria")) h += hayConf ? `<p class="w pide">${sin.has("a-mano") ? TX.sinComprobarResto : TX.sinComprobarConf} <code class="pedir">${esc(`audita la configuración de ${proyectoDe(p)}`)}</code></p>`
