@@ -129,6 +129,7 @@ section{color:var(--ink-soft);font-size:14.5px;background:var(--card);border:1px
 .num{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:6px}
 .num b{font-variant-numeric:tabular-nums}
 .tira{display:flex;gap:2px;flex-wrap:wrap}
+button.fases-pl{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;padding:10px 0} button.fases-pl:hover b{text-decoration:underline} .fases-pl .fl{color:var(--soft)}
 .tira i{width:7px;height:14px;border-radius:2px;background:var(--paper)}
 .tira i.on{background:var(--accent)}
 .tira i{position:relative} .tira i[data-t]:hover::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);right:0;background:var(--ink);color:var(--card);font:italic 12.5px/1.2 var(--body);padding:5px 9px;border-radius:5px;white-space:nowrap;z-index:5;pointer-events:none}
@@ -779,17 +780,24 @@ function seccionDesarrollo(p, dv, ver, hoy){
   h += seccionEscenarios(p, dv, seg);
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
-  const fases = pl.fases || [], vivas = fases.filter(x => x.estado !== "cerrada"), cerradas = fases.filter(x => x.estado === "cerrada");
-  h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p)}</div></div>`;
-  const sueltas = (dv.avisos || []).map(a => String(a.texto || "").match(/^(\S+) es de la fase «[^»]*», que no está en «Fases»/)).filter(Boolean).map(m => m[1]);
-  h += sueltas.map(z => `<p class="aviso-pl" data-suelta="${esc(z)}">${esc(TX.suelta(z))}</p>`).join("");
-  h += vivas.map(x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
+  // 2.2.5 (P98, Juanjo): una fase se pliega cuando tiene piezas y todas están unidas o entregadas, o cuando el plan la marca
+  // «cerrada»; las plegadas van en una línea al principio, en orden cronológico, que las despliega y las vuelve a plegar
+  const fases = pl.fases || [], zsDe = x => (x.piezas || []).map(i => porId[i]).filter(Boolean);
+  const terminada = x => x.estado === "cerrada" || (zsDe(x).length > 0 && zsDe(x).every(z => EST_PIEZA(z.estado) === "hecha"));
+  const vivas = fases.filter(x => !terminada(x)), cerradas = fases.filter(terminada);
+  const lineaFase = x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
     const hs = x.horas_total !== null && x.horas_total !== undefined ? (x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)) : "";
     const completa = zs.length > 0 && !resto.length;
     return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${verFase(x.version) ? "· " : ""}${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
       + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
-      + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; }).join("");
-  if(cerradas.length) h += `<div class="fase" data-fases-cerradas="${cerradas.length}"><b>${cerradas.length} fase${cerradas.length === 1 ? " cerrada" : "s cerradas"}</b> <span class="w">${cerradas.reduce((n, x) => n + (x.piezas || []).length, 0)} piezas</span></div>`;
+      + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; };
+  h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p)}</div></div>`;
+  const sueltas = (dv.avisos || []).map(a => String(a.texto || "").match(/^(\S+) es de la fase «[^»]*», que no está en «Fases»/)).filter(Boolean).map(m => m[1]);
+  h += sueltas.map(z => `<p class="aviso-pl" data-suelta="${esc(z)}">${esc(TX.suelta(z))}</p>`).join("");
+  if(cerradas.length){ const abiertas = !!(ver && ver.fases), nP = cerradas.reduce((n, x) => n + (x.piezas || []).length, 0);
+    h += `<button type="button" class="fase fases-pl" data-fases-cerradas="${cerradas.length}" data-ver="fases" aria-expanded="${abiertas}"><span class="fl" aria-hidden="true">${abiertas ? "▾" : "▸"}</span> <b>${cerradas.length} ${cerradas.length === 1 ? "fase terminada" : "fases terminadas"}</b> <span class="w">· ${nP} ${nP === 1 ? "pieza" : "piezas"}</span></button>`;
+    if(abiertas) h += `<div class="fases-ab">${cerradas.map(lineaFase).join("")}</div>`; }
+  h += vivas.map(lineaFase).join("");
   if(!fases.length) h += `<p class="vacio">${dv.plan ? "El plan no tiene fases." : "Sin plan todavía."}</p>`;
   else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
   return h + `</section></div>`;
@@ -1320,6 +1328,7 @@ document.addEventListener("click", e => {
   if((b.getAttribute("role") === "tab" || b.dataset.kit !== undefined) && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
   if(b.dataset.go !== undefined){ if(b.closest("#idx")) menuIdx(false); VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
   if(b.dataset.todo){ VER = {...VER, todo: true}; render(); return; }
+  if(b.dataset.ver === "fases"){ VER = {...VER, fases: !VER.fases}; render(); return; }   // 2.2.5 (P98): se despliega y se vuelve a plegar
   if(b.dataset.ver){ VER = {...VER, [b.dataset.ver === "docs-lista" ? "docs_todos" : b.dataset.ver]: true}; render(); return; }
   if(b.dataset.docs){ VER = {...VER, docs: b.dataset.docs, docs_todos: false}; render(); return; }
   if(b.dataset.marca === "hecho"){ marcarHecho(b.dataset.k); return; }
