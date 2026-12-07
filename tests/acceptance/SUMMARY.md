@@ -1568,3 +1568,19 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 7 December 2026, with one change
 Scenarios 6 and 7 came the same day, from Juanjo's note that «faltan 0 h de 18 h» makes no sense in a complete phase; «estimadas» keeps the estimate apart from P86's real hours. When they went in, both failed (the line says «1 de 1 entregadas · faltan 0 h de 4 h» and «faltan 8 h de 20 h», with no bar). When the first five went in, four failed as they should (the page folds only what the plan marks «cerrada», in a `<div>` at the end that says «fases cerradas» and opens nothing); «Without follow-up» already held, since without states the page folds only what is marked.
 
 **Changed on 2026-12-07, with Juanjo's yes.** Method dropped the plan's mark «cerrada» (decisionbits-product/method#2026-12-07): a phase's state is deduced from its pieces. Scenarios 1, 4 and 5 changed: before, a phase folded also when the plan marked it «cerrada» (F1 and F3 folded by their mark, a «cerrada» phase without pieces folded, and without follow-up the marked phases folded); now only a phase with pieces, all delivered or merged, folds, and the mark does not count. Scenario 2 narrowed with scenario 6: a complete phase says «1 entregada», not «1 de 1 entregadas». When the changed tests went in, four failed as they should (the page still folded by the mark).
+
+## P99 · A thread always opens and closes its session
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 7 December 2026 («Sí»), for version 2.2.5 (F15), from his ask that every thread of a project with the folder connected open a session, and close it when he asks to close the thread, so that no activity is left unregistered. One file, `P99_thread_sessions.py`, three scenarios, two essential. What carries the behavior is the plugin's text, so the test reads it: the notice `start.sh` injects (run as P89 runs it), the session skill's `SKILL.md` and its annex `close.md`.
+
+**How what the scenarios leave open is read.** «Even if nobody gives it the project» (1): the text says every thread with the folder opens its full session even when it was not given the project or the root, and asks which project when it does not know. «Count as «cierra la sesión»» (2): the four phrases appear together, in «», in the notice, `SKILL.md` and `close.md`; `close.md` says it proposes the close, with the yes writes it and then resolves the thread, and with the no the thread stays open. «In that same reply» (3): the notice and `close.md` say that a thread which delivers what was asked, with nothing pending, proposes the close in the same reply without waiting.
+
+**Left out, because no text can cover it:** a thread resolved without a turn of Claude (by the person in the app, or when it stops) cannot write anything. Each decision is registered as soon as it is confirmed, and the next opening warns «Trabajo sin sesión»; scenario 3 makes it rarer.
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| A thread with the folder connected opens its session (esencial) | A thread nobody gave the project | It opens the full session; it asks which project if it does not know |
+| «Cierra el hilo» closes the session (esencial) | «Cierra», «termina» or «resuelve el hilo» | It proposes the close; with the yes it writes it and resolves the thread; with the no the thread stays open |
+| On delivering, it proposes the close | It delivered what was asked, nothing pending | It proposes the close in the same reply |
+
+When the scenarios went in, all three failed, as they should: neither the notice nor the skill says any of it (today a thread opens only when given the root and the project, and proposes its close only before it is resolved).
