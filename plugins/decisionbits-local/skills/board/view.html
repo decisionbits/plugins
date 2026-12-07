@@ -285,6 +285,9 @@ const TX = {
   proteccionesSub: "Lo que impide que un cambio llegue a tus usuarios sin pasar por ti.", sinRepos: "La sección «Desarrollo» del proyecto no nombra ningún repositorio.",
   sePrueba: "Antes de tu sí se prueba en:", alAceptar: "Cuando aceptas:", sinEscribir: fila => `Sin escribir: falta «${fila}» en la configuración del proyecto`,
   protQue: "Qué protege", protQuien: "Quién", protEstado: "Estado", sinReglas: "Este repositorio aún no tiene las reglas.", sinComprobarConf: "Lo que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
+  sinConfiguracion: "El proyecto aún no tiene la configuración de los repositorios, donde se anota lo que se comprueba. Pídesela a Claude:",
+  sinComprobarResto: "Lo demás que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
+  sinComprobarR5: "Quién puede publicar no lo ve la auditoría: lo comprueba a mano quien administra GitHub y lo anota en la configuración del proyecto.",
   sinComprobarReglas: "Las reglas se leen en el seguimiento. Pídeselo a Claude:", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
   pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", archivado: "Archivado",
@@ -791,7 +794,8 @@ const PROTECCIONES = [
   ["pruebas", "R2", "Cada pieza tiene sus pruebas escritas antes que su código", "Claude, y GitHub lo comprueba"],
   ["R3", "R3", "Ninguna contraseña ni clave queda en el código", "GitHub"],
   ["reglas", "", "Un modelo revisa cada versión y otro distinto la verifica antes de tu sí", "Claude"],
-  ["R5", "R5", "Solo tú publicas: aceptar la versión es publicarla", "Tú"]];
+  ["R5", "R5", "Solo llega a tus usuarios lo que tú aceptas", "Tú"]];
+// R5 no lo ve la auditoría (audit.py, NO_API): lo comprueba a mano quien administra y lo anota en la configuración
 const REGLAS_AVISO = {"anteriores": "Las reglas del repositorio son de una versión anterior del método",
   "incompletas": "A las reglas del repositorio les falta cómo viaja una versión hasta tu sí",
   "sin control de pruebas": "Al repositorio le falta el control que corre las pruebas",
@@ -803,8 +807,9 @@ function estadoProteccion(celda){
   if(m) return {html: `Comprobado · ${fechaT(m[1])}`};
   m = c.match(/^no cumple\s*·\s*(\d{4}-\d{2}-\d{2})$/i);
   if(m) return {html: `No se cumple · ${fechaT(m[1])}`, aviso: "no cumple"};
-  if(/^no aplica$/i.test(c)) return {html: "No aplica"};
-  if(/^excepci[oó]n$/i.test(c)) return {html: "Excepción"};
+  // como la auditoría, que no toca una celda que empieza así («no aplica: sin base de datos», «excepción (ver nota)»)
+  if(/^no aplica(?![\p{L}\d])/iu.test(c)) return {html: "No aplica"};
+  if(/^excepci[oó]n(?![\p{L}\d])/iu.test(c)) return {html: "Excepción"};
   return {html: "Sin comprobar", sin: "auditoria"};
 }
 function estadoReglas(k, seg){
@@ -831,12 +836,17 @@ function seccionProtecciones(p, dv, seg){
     const sinReglas = k && String(k.reglas || "").trim() === "sin reglas";
     const filas = PROTECCIONES.map(([clave, fila, frase, quien]) => {
       const e = clave === "reglas" ? estadoReglas(k, seg) : estadoProteccion(c[fila]);
+      if(e.sin === "auditoria" && fila === "R5") e.sin = "a-mano";
       if(e.sin) sin.add(e.sin);
       return `<li data-proteccion="${clave}"${e.aviso ? ` data-aviso="${esc(e.aviso)}"` : ""}><span class="pf">${frase}</span><span class="pq">${quien}</span><span class="pe">${e.html}</span></li>`; }).join("");
     return `<div class="repo" data-repo="${esc(repo)}"><p class="rn"><code>${esc(repo)}</code></p>`
       + (sinReglas ? `<p class="aviso-pl" data-aviso="sin reglas">${TX.sinReglas}</p>` : "")
       + `<ul class="plain">${filas}</ul></div>`; }).join("");
-  if(sin.has("auditoria")) h += `<p class="w pide">${TX.sinComprobarConf} <code class="pedir">${esc(`audita la configuración de ${proyectoDe(p)}`)}</code></p>`;
+  // sin configuración no hay auditoría que correr: lo que falta lo dice «Kit incompleto», arriba, con su frase
+  const hayConf = !!(dv.configuracion_repos && typeof dv.configuracion_repos === "object");
+  if(sin.has("a-mano")) h += `<p class="w pide" data-a-mano>${TX.sinComprobarR5}</p>`;
+  if(sin.has("auditoria")) h += hayConf ? `<p class="w pide">${sin.has("a-mano") ? TX.sinComprobarResto : TX.sinComprobarConf} <code class="pedir">${esc(`audita la configuración de ${proyectoDe(p)}`)}</code></p>`
+    : `<p class="w pide" data-sin-configuracion>${TX.sinConfiguracion} <code class="pedir">${esc(`prepara la configuración de ${p.nombre || p.id}`)}</code></p>`;
   if(sin.has("seguimiento")) h += `<p class="w pide">${TX.sinComprobarReglas} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
   return h + `</section>`;
 }

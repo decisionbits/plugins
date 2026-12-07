@@ -19,6 +19,10 @@ no column in «configuracion_repos»:
 - the line «reglas» with «al día» says «Escrito en las reglas del repositorio» and carries the follow-up's date
   (fuentes.seguimiento.fecha), without data-aviso and without «Comprobado»; with «anteriores», «incompletas» or «sin
   control de pruebas» it has data-aviso and says neither «Escrito en las reglas» nor «Comprobado».
+Changed on 2026-12-06 with Juanjo Jiménez-Alfaro's yes, after the version's review: R5, which the audit does not see (audit.py, NO_API), says
+«Sin comprobar» with the sentence that whoever administers GitHub checks it by hand and notes it in the configuration
+(«lo comprueba a mano quien administra»), not with the audit's; with R1, R2 and R3 checked and R5 empty, the section does
+not ask for the audit.
 Usage, from the repository root: python3 -I tests/acceptance/P93_states_in_words.py (0 passes, 1 fails, 2 could not be
 set up).
 """
@@ -31,6 +35,7 @@ import P59_home_without_tabs as P59  # noqa: E402  (how the HTML is read)
 import P93_board_shows_protections as S  # noqa: E402  (what the board receives, the section, a line)
 
 R_KEYS = ("R1", "R2", "pruebas", "R3", "R5")
+BY_HAND = "lo comprueba a mano quien administra"
 
 
 def scenarios(inf):
@@ -77,6 +82,18 @@ def scenarios(inf):
                 t = P59.text_of(el)
                 if not S.warned(el) or "Escrito en las reglas" in t or "Comprobado" in t:
                     problems.append(f"the rules «{state}» are not a warning, or read as written or checked: «{t[:200]}»")
+    # R5, which the audit does not see: by hand, and only it empty does not ask for the audit
+    dv = S.dv_with(repos=["muestra/portal"], rules=[{"repo": "muestra/portal", "reglas": "al día"}],
+                   config={"muestra/portal": {"R1": "cumple · 2026-11-28", "R2": "cumple · 2026-11-28", "R3": "cumple · 2026-11-28", "R5": ""}})
+    h, sec = S.section(dv, problems)
+    if sec is not None:
+        el = S.line(sec, "muestra/portal", "R5", problems)
+        if el is not None and "Sin comprobar" not in P59.text_of(el):
+            problems.append(f"R5 empty does not say «Sin comprobar»: «{P59.text_of(el)[:160]}»")
+        if BY_HAND not in P59.text_of(sec):
+            problems.append(f"with R5 empty, «{S.TITLE}» does not say that «{BY_HAND}»")
+        if any(a in P59.text_of(sec) for a in S.AUDIT):
+            problems.append("with only R5 empty, the section asks for the audit, which does not see R5")
     inf.escenario("The states, in words", problems)
 
 

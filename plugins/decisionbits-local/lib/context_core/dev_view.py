@@ -793,16 +793,25 @@ CONFIGURATION_ROWS = ("R1", "R2", "R3", "R5")
 def configuration_states(text: str, repositories) -> dict:
     """What `configuracion.md` records of the rows the board shows (2.2.4, P93): {repo: {R1, R2, R3, R5: the cell as
     written, "" when empty}} for each repository of `repositories` with a column of its own in the table of rows «R…»
-    (the column whose heading is the repository's name). A repository without a column has no key; nothing else of the
-    file is read."""
+    (the column whose heading is the repository's name; with only one repository and no such column, the last one, as the
+    audit writes it). A repository without a column has no key; nothing else of the file is read."""
+    repositories = list(repositories)
     want = {key(r.strip("`")): r for r in repositories}
     out = {}
     for titles, rows in _tables(_nfc(text or "").split("\n")):
         if not any(r and re.fullmatch(r"R\d+", _clean(r[0])) for r in rows):
             continue
+        at = {}
         for n, t in enumerate(titles):
-            repo = want.get(key(_clean(t).strip("`")))
-            if repo is None or repo in out:
+            repo = want.get(key(_clean(t).strip("`[] ")))
+            if repo is not None and repo not in at:
+                at[repo] = n
+        # the audit's rule (audit.py, column()): with only one repository and no column that names it, the last one,
+        # where the audit writes even if its heading is still the template's
+        if not at and len(repositories) == 1 and len(titles) > 3:
+            at[repositories[0]] = len(titles) - 1
+        for repo, n in at.items():
+            if repo in out:
                 continue
             got = {k: "" for k in CONFIGURATION_ROWS}
             for r in rows:
@@ -830,7 +839,7 @@ def configuration_verification(text: str) -> dict:
         for r in rows:
             k = names.get(key(_clean(r[0]))) if r else None
             if k and not out[k]:
-                v = _cell(r, 1)
+                v = r[1].strip() if len(r) > 1 else ""   # as written: the page escapes it
                 out[k] = "" if v.startswith("[") and v.endswith("]") else v
     return out
 

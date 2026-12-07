@@ -7,7 +7,9 @@
     ti», shows for each repository six lines, each with who does it and its state: R1 «Ningún cambio entra directo…» ·
     GitHub; R2 «Las pruebas corren solas…» · GitHub; R2 «Cada pieza tiene sus pruebas escritas antes que su código» ·
     Claude, y GitHub lo comprueba; R3 «Ninguna contraseña ni clave queda en el código» · GitHub; the rules «Un modelo
-    revisa cada versión…» · Claude; R5 «Solo tú publicas…» · Tú.
+    revisa cada versión…» · Claude; R5 «Solo llega a tus usuarios lo que tú aceptas» · Tú.
+Changed on 2026-12-06 with Juanjo Jiménez-Alfaro's yes, after the version's review: R5 said «Solo tú publicas: aceptar
+la versión es publicarla», which contradicts «Cuando aceptas» where merging does not publish (a server, an app).
 
 Through the pure functions of the «paginas» block of view.html, run with node as P59 does: paginaProyecto(D,
 "ventas--portal", {tab: "desarrollo"}) over P91's complete kit with, written by hand, what the board receives:
@@ -40,7 +42,7 @@ LINES = [("R1", "Ningún cambio entra directo: todos pasan por una propuesta que
          ("pruebas", "Cada pieza tiene sus pruebas escritas antes que su código", "Claude, y GitHub lo comprueba"),
          ("R3", "Ninguna contraseña ni clave queda en el código", "GitHub"),
          ("reglas", "Un modelo revisa cada versión y otro distinto la verifica antes de tu sí", "Claude"),
-         ("R5", "Solo tú publicas: aceptar la versión es publicarla", "Tú")]
+         ("R5", "Solo llega a tus usuarios lo que tú aceptas", "Tú")]
 KEYS = [k for k, _, _ in LINES]
 REPOS = ["muestra/portal", "muestra/api"]
 RULES = [{"repo": "muestra/portal", "reglas": "al día"}, {"repo": "muestra/api", "reglas": "al día"}]
