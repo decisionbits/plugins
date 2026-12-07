@@ -58,6 +58,15 @@ APPROVED_CHANGES = {
         ("Dónde encuentra la verificación la aplicación antes del sí (decisión tecnologia/metodologia-desarrollo#2026-11-19-8).",
          'Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones tecnologia/metodologia-desarrollo#2026-11-19-8 y decisionbits-product/plugin#2026-12-06-8). El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».'),
         ("entorno de prueba] |\n| Cuentas de prueba |", "entorno de prueba] |\n" + '| Al unir | [Qué pasa cuando quien acepta une: «se publica sola»; «la despliega después [quién]»; o «pasa por la revisión de la tienda, y la envía [quién]». Con varios repositorios que publican distinto, uno por uno: «web: …; app: …»] |' + "\n| Cuentas de prueba |")],
+    # 2.2.5 (decisionbits-product/method#2026-12-07): the phase's state is deduced from its pieces, so the plan loses its
+    # «Estado» column and the line that explained its values. Juanjo Jiménez-Alfaro approved this exception on 2026-12-07.
+    "skills/development/plantillas/plan.md": [
+        ("| Fase | Qué podrá hacer quién | Versión | Listo cuando | Estado |\n|---|---|---|---|---|\n"
+         "| F1 · [name] | [One sentence] | [version] | [Something that is checked] | en curso |\n"
+         "| F2 · [name] | | | | pendiente |\n\nEstado: `cerrada`, `en curso` (only one) or `pendiente`.\n",
+         "| Fase | Qué podrá hacer quién | Versión | Listo cuando |\n|---|---|---|---|\n"
+         "| F1 · [name] | [One sentence] | [version] | [Something that is checked] |\n"
+         "| F2 · [name] | | | |\n")],
 }
 NEW_SKILL = "skills/new/SKILL.md"
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)
