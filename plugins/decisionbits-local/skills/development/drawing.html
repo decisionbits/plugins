@@ -462,7 +462,7 @@ function dibujoDe(pid, g, flechas){
   </svg></div>${leyenda}${g.nota?`<p class="more dev-nota">${esc(g.nota)}</p>`:""}`;
 }
 // 1.30.0 (P26): una columna por fase. Con seguimiento, lo que va en curso primero y resaltado, lo pendiente como antes y
-// lo hecho atenuado, con palomita y plegado al final; las cerradas, juntas en un bloque plegado al final (devFases). Al pie, «Cierre de fase» con sus horas
+// lo hecho atenuado, con palomita y plegado al final; las terminadas (todas sus piezas entregadas, P98), juntas en un bloque plegado al principio (devFases). Al pie, «Cierre de fase» con sus horas
 let DEV_ABRIO = null, DEV_CLAVE = "", DEV_ABAJO = null;
 const devDialogo = () => document.getElementById("dev-dlg");
 (() => { const d = devDialogo(); if(!d) return;
