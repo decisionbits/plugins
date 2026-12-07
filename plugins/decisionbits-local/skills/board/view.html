@@ -737,7 +737,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
     if(faltan.length) h += `<p class="vacio">El diseño no tiene ${faltan.map(x => `«${esc(x)}»`).join(" ni ")}.</p>`;
     h += `</section>`;
   }
-  // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico, Protecciones del repositorio (2.2.4) y Plan, juntos y siempre; contra ellos se construye,
+  // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico, Protecciones del repositorio (2.2.4), Escenarios de prueba (2.2.5) y Plan, juntos y siempre; contra ellos se construye,
   // se sigue y se revisa. Un grupo con su rótulo, no un <h3>, para que cada caja siga siendo una sección
   h += `<div class="base" role="group" aria-labelledby="base-t"><div class="base-h"><p class="base-t" id="base-t">${TX.base}</p><p class="w">${TX.baseSub}</p></div>`;
   // «Alcance», lo primero: el del diseño; sin él, el del proyecto, con su nota
@@ -873,7 +873,8 @@ function seccionEscenarios(p, dv, seg){
     const n = num(r.escenarios), z = num(r.piezas), s = num(r.esenciales);
     if(r.sin || !n || n === "0") return `<li data-escenarios="${esc(repo)}" data-sin>Sin escenarios aprobados en <code>${esc(repo)}</code></li>`;
     const enlace = REPO_SIMPLE.test(repo) && RUTA_SIMPLE(ruta) ? ` <a href="${esc(`https://github.com/${repo}/blob/HEAD/${ruta}`)}" target="_blank" rel="noopener">${TX.verResumen}</a>` : "";
-    return `<li data-escenarios="${esc(repo)}"><b>${n} escenarios aprobados en ${z} piezas · ${s} esenciales</b> <span class="w">· <code>${esc(repo)}</code></span>${enlace}</li>`; }).join("") + `</ul>`;
+    const pl = (k, uno, varios) => `${k} ${k === "1" ? uno : varios}`;
+    return `<li data-escenarios="${esc(repo)}"><b>${pl(n, "escenario aprobado", "escenarios aprobados")} en ${pl(z, "pieza", "piezas")} · ${pl(s, "esencial", "esenciales")}</b> <span class="w">· <code>${esc(repo)}</code></span>${enlace}</li>`; }).join("") + `</ul>`;
   return h + `<p class="w">${TX.escRepite}</p></section>`;
 }
 
