@@ -19,7 +19,8 @@ writes one entry with five things:
    from them; a file GitHub refuses other than with 404 stops the save, like the pull requests;
 2b. the approved scenarios of each repository («Escenarios aprobados», 2.2.5, P97), counted in the summary of the folder
    its control names (`SUMMARY.md`, else `RESUMEN.md`), and each piece's count in the column «Escenarios»; a summary
-   GitHub refuses other than with 404 stops the save;
+   with no row in the kit's form says «resumen sin la forma del kit, sin contar» and is still saved; a summary GitHub
+   refuses other than with 404 stops the save;
 3. what was published, since the previous entry, by someone who is not in «Acepta»: merges to the default branch, or
    releases if the repository uses them;
 4. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
@@ -436,7 +437,8 @@ def acceptance_folder(control):
 
 def count_scenarios(text, plan_ids):
     """The approved scenarios of an acceptance summary (2.2.5, P97): ({piece: n}, total, essential, rows), rows being
-    the rows in the kit's form (in a scenarios table under a piece of the plan), control cases included. A scenario is a
+    the rows in the kit's form (in a scenarios table under a heading of pieces, of the plan or not), control cases
+    included. A scenario is a
     row of a table whose header starts with «Title» or «Título»; a control case («Added», «Añadido», «(no se cuenta)»)
     does not count; a title ending in «(esencial)» is essential. A row belongs to the nearest heading above it that starts
     with identifiers of the plan; a lower heading without them keeps the piece, one of the same or a higher level ends it,
@@ -473,10 +475,10 @@ def count_scenarios(text, plan_ids):
             continue
         if table != "scen" or re.fullmatch(r"[-:| ]+", s):
             continue
-        if not cur:
+        if cur is None:
             continue
-        rows += 1
-        if _CONTROL_CASE.match(first):
+        rows += 1   # in the kit's form: under a heading of pieces, even one the plan does not have
+        if not cur or _CONTROL_CASE.match(first):
             continue
         total += 1
         if re.search(r"\(esencial\)$", first.rstrip("*` .")):

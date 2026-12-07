@@ -863,7 +863,8 @@ function seccionProtecciones(p, dv, seg){
 
 // «Escenarios de prueba» (2.2.5, P97, #2026-12-06-5): cuántos escenarios aprobados hay por repositorio, de cuántas piezas y
 // cuántos esenciales, según el último seguimiento, que los cuenta en el resumen de las pruebas de aceptación; el tablero no
-// lee GitHub. Sin resumen, «Sin escenarios aprobados», nunca un 0. El enlace se arma con el nombre del repositorio y la
+// lee GitHub. Sin resumen, «Sin escenarios aprobados», nunca un 0; un resumen sin la forma del kit dice que no se pudo
+// contar, con su enlace. El enlace se arma con el nombre del repositorio y la
 // ruta, solo si los dos son nombres simples; todo se escapa
 const REPO_SIMPLE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const RUTA_SIMPLE = p => /^[A-Za-z0-9_.\-\/]+$/.test(p) && !p.startsWith("/") && !p.split("/").some(x => x === "" || x === "." || x === "..");

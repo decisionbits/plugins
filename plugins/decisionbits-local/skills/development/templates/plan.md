@@ -7,7 +7,7 @@ basado_en: [area/proyecto/entregables/diseno.md]
 
 # Plan
 
-Generated from the design: the phases say what value each one delivers, and the pieces what each one builds. Nothing else lives here: a piece's state comes from the follow-up, from GitHub, and its scenarios live in the repository beside their tests (`RESUMEN.md` of the acceptance tests folder), approved in the piece's pull request. Changing a phase or the scope takes a decision; adding, splitting or detailing pieces of the phase in progress does not.
+Generated from the design: the phases say what value each one delivers, and the pieces what each one builds. Nothing else lives here: a piece's state comes from the follow-up, from GitHub, and its scenarios live in the repository beside their tests (`SUMMARY.md` or `RESUMEN.md` of the acceptance tests folder), approved in the piece's pull request. Changing a phase or the scope takes a decision; adding, splitting or detailing pieces of the phase in progress does not.
 
 ## Fases
 | Fase | Qué podrá hacer quién | Versión | Listo cuando | Estado |
