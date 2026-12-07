@@ -5,16 +5,20 @@ It reads the project's «Desarrollo» section and its plan from the root with th
 plugin's `lib/context_core`, found by the lines `packages/context-core/inline.py` writes), and from each repository of «Repositorios», by GitHub's REST API
 over HTTPS with the standard library (`context_core.github`; never `gh`, which signs in with the computer's saved login:
 2.2.0, P81), its pull requests to the default branch and its
-releases. With them it writes one entry with three things:
+releases, and the kit's `CLAUDE.md` and acceptance control (2.2.4, P93). With them it writes one entry with four things:
 
 1. each piece of the plan with its state, by the plan's rule («Cómo se sabe en qué estado está cada pieza»): `pendiente`
    (nothing open or merged), `en curso` (one open), `unida` (merged, waiting for a release, only in a repository that
    publishes releases), `entregada` (published: merged to the default branch, or in a release published after the merge
    if the repository uses releases) and `revertida` (a revert merged after it; back to `en curso` with its next pull
-   request);
-2. what was published, since the previous entry, by someone who is not in «Acepta»: merges to the default branch, or
+   request), with the version it went out in (the «Versión» column, 2.2.4, P92: the last « · » segment of the title of
+   its newest merged pull request, only for `unida` and `entregada`);
+2. the state of each repository's rules («Las reglas de cada repositorio», P93): «al día», «anteriores», «incompletas»,
+   «sin reglas» or «sin control de pruebas», read from its `CLAUDE.md` and its acceptance control, with no text copied
+   from them; a file GitHub refuses other than with 404 stops the save, like the pull requests;
+3. what was published, since the previous entry, by someone who is not in «Acepta»: merges to the default branch, or
    releases if the repository uses them;
-3. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
+4. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
    plan does not have. «Escenarios · », «Kit · », reverts of planned pieces and bots' pull requests are not outside.
 
 Only the newest entry is kept: `--save` replaces the follow-up file (the project's `entregables/seguimiento.md`, or the
@@ -25,7 +29,8 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
       follow_up.py <root> <area/project> --essentials <phase>
 
   --json        instead of the text: {"fecha", "desde", "piezas": {id: state}, "publicado": [...], "fuera_del_plan":
-                [...], "sin_leer": [...], "completa", "guardada", "ruta"}
+                [...], "sin_leer": [...], "completa", "guardada", "ruta", "pull_requests",
+                "versiones": {id: version}, "kit": {repo: the state of its rules}}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
   --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the session attaches those it lacks
@@ -64,7 +69,7 @@ CHECK = "pruebas de aceptación"   # the acceptance check's name (audit.py)
 PER_PAGE = 100
 FIRST_WINDOW = 30   # days a first follow-up looks back
 HEADER = ('---\nestado: vigente\nactualizado: {date}\naportacion: "El seguimiento del desarrollo: cada pieza con su estado '
-          'desde GitHub, lo que publicó quien no acepta y lo unido fuera del plan."\n---\n\n# Seguimiento\n\n')
+          'desde GitHub, lo que publicó quien no acepta y lo unido fuera del plan."\nbasado_en: []\n---\n\n# Seguimiento\n\n')
 
 
 class Failure(Exception):
@@ -315,6 +320,97 @@ def pull_requests(plan_ids, repos):
     return {pid: best[pid][1] for pid in plan_ids if pid in best}
 
 
+VERSION = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
+
+
+def version_of(title):
+    """The version a pull request's title carries (2.2.4, P92): its last « · » segment when that is a version number,
+    kept as written; "" otherwise («P77 · the invitation comes as a box», «Versión 2.0.0 · release.sh»)."""
+    last = (title or "").split(" · ")[-1].strip() if " · " in (title or "") else ""
+    return last if VERSION.match(last) else ""
+
+
+def versions(plan_ids, repos, st):
+    """{piece: version} of the newest merged pull request that delivered each piece (P92). Only a piece «entregada» or
+    «unida» carries one: pending, in progress and reverted give none, whatever an open pull request's title says."""
+    best = {}
+    for d in repos:
+        for p in d["pulls"]:
+            if not p.get("merged_at"):
+                continue
+            ids, kind = pieces_in(p.get("title"))
+            if kind != "pieza":
+                continue
+            for pid in (norm(i, plan_ids) for i in ids):
+                if pid in plan_ids and (pid not in best or p["merged_at"] > best[pid][0]):
+                    best[pid] = (p["merged_at"], version_of(p.get("title")))
+    return {pid: best[pid][1] for pid in plan_ids
+            if pid in best and best[pid][1] and st.get(pid) in ("entregada", "unida")}
+
+
+# ---------- the kit of each repository (2.2.4, P93) ----------
+KIT_FILES = ("CLAUDE.md", ".github/workflows/pruebas-aceptacion.yml")
+REVIEWED = ("how it is reviewed", "como se revisa")
+TESTED = ("how it is tested", "como se prueba")
+LIGHT_PATH = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(?:the light path|el camino ligero)\b", re.I)
+RULES_HEAD = "**Las reglas de cada repositorio:**"
+
+
+def content(repo, path, branch):
+    """The text of one file of the repository at its default branch, or None if GitHub says it is not there (404).
+    Raises GitHub with «sin comprobar: <motivo>» for any other refusal: the follow-up then saves nothing."""
+    try:
+        d = github.get(f"repos/{repo}/contents/{path}", ref=branch)
+    except github.GitHubError as e:
+        if e.http == 404:
+            return None
+        raise GitHub(f"sin comprobar: {path}: {e.message}")
+    if not isinstance(d, dict) or d.get("type") not in (None, "file"):
+        return None
+    if d.get("encoding") not in (None, "base64") or (not d.get("content") and (d.get("size") or 0) > 0):
+        raise GitHub(f"sin comprobar: {path}: demasiado grande para leerlo por la API")   # GitHub gives no content over 1 MB
+    try:
+        import base64
+        return base64.b64decode(re.sub(r"\s", "", d.get("content") or "")).decode("utf-8", "replace")
+    except ValueError:
+        raise GitHub(f"sin comprobar: {path}: GitHub no lo dio en base64")
+
+
+def _row_cells(line):
+    return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+
+
+def read_kit(claude, control):
+    """The state of one repository's rules (2.2.4, P93, second version), from its CLAUDE.md and its acceptance control:
+    «sin reglas» (no CLAUDE.md, or one without the kit's table), «sin control de pruebas», «anteriores» (a control
+    without ready_for_review, whatever CLAUDE.md says), «incompletas» (without the rules' sentence on how a version
+    travels) or «al día». No text of either file is kept: what comes from a repository is data."""
+    cells = set()
+    for line in (claude or "").splitlines():
+        if line.lstrip().startswith("|"):
+            c = _row_cells(line)
+            if len(c) >= 2:
+                cells.add(fold(c[0]).strip("*` "))
+    if claude is None or not any(k in cells for k in REVIEWED) or not any(k in cells for k in TESTED):
+        return "sin reglas"
+    if control is None:
+        return "sin control de pruebas"
+    if not any("ready_for_review" in l.split("#", 1)[0] for l in control.splitlines()):   # not in a comment
+        return "anteriores"
+    if not any(LIGHT_PATH.match(l) for l in claude.splitlines()):
+        return "incompletas"
+    return "al día"
+
+
+def kit_of(repo, branch):
+    claude, control = (content(repo, f, branch) for f in KIT_FILES)
+    return read_kit(claude, control)
+
+
+def kit_line(repo, state):
+    return f"- `{repo}` — reglas: {state}"
+
+
 def is_bot(p):
     u = p.get("user") or {}
     return (isinstance(u, dict) and u.get("type") == "Bot") or login(u).endswith("[bot]")
@@ -354,13 +450,17 @@ def outside_plan(repos, since, plan_ids):
 
 
 # ---------- the entry ----------
-def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None):
+def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None):
     # a «|» in a title would shift the table's cells for every reader: it goes as «/»
     titles = {p["id"]: (p.get("titulo") or "").replace("|", "/") for p in plan["piezas"]}
     prs = prs or {}
     L = [f"## {date}", f"Pidió: {asked_by or 'sin decir'} · desde: {since or 'el principio'}", "",
-         "| Pieza | Estado | Pull request |", "|---|---|---|"]
-    L += [f"| {pid}{' · ' + titles[pid] if titles.get(pid) else ''} | {s} | {prs.get(pid) or '—'} |" for pid, s in st.items()]
+         "| Pieza | Estado | Pull request | Versión |", "|---|---|---|---|"]
+    vers = vers or {}
+    L += [f"| {pid}{' · ' + titles[pid] if titles.get(pid) else ''} | {s} | {prs.get(pid) or '—'} | {vers.get(pid) or '—'} |"
+          for pid, s in st.items()]
+    if kits:   # 2.2.4 (P93): the state of each repository's rules
+        L += ["", RULES_HEAD] + [kit_line(r, k) for r, k in kits]
     L += ["", "**Publicado por quien no acepta:**"]
     L += [f"- {x}" for x in published] or ["- nada" if accepts_known else
                                           "- sin comparar: «Acepta» no tiene usuario de GitHub (@usuario)"]
@@ -380,7 +480,7 @@ def run(root, project, asked_by="", limit=10):
     old = read(in_root(root, path)) if path else None
     since = read_follow_up(old)[0] if old else ""
     accepts = {p.user.lower() for p in sec.roles.get("Acepta") or [] if p.user}
-    repos, unread = [], []
+    repos, unread, kits = [], [], []
     for repo in sec.repositories:
         try:
             d = read_repository(repo, since, limit)
@@ -390,6 +490,10 @@ def run(root, project, asked_by="", limit=10):
         if not d["complete"]:
             unread.append(f"{repo}: la lista de pull requests o de releases pasa de {limit} páginas")
         repos.append(d)
+        try:
+            kits.append((repo, kit_of(repo, d["branch"])))
+        except GitHub as e:
+            unread.append(f"{repo}: {e}")
     if not sec.repositories:
         unread.append("la sección no tiene «Repositorios»")
     st = states(plan_ids, repos)
@@ -397,8 +501,10 @@ def run(root, project, asked_by="", limit=10):
     outside = outside_plan(repos, since, plan_ids)
     date = today(root)
     prs = pull_requests(plan_ids, repos)
-    text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs)
-    return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "publicado": published, "fuera_del_plan": outside,
+    vers = versions(plan_ids, repos, st)
+    text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits)
+    return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "versiones": vers,
+            "kit": {r: k for r, k in kits}, "publicado": published, "fuera_del_plan": outside,
             "sin_leer": unread, "completa": not unread, "guardada": False, "ruta": path, "texto": text}
 
 

@@ -19,6 +19,8 @@ Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: before, the or
 line), «Alcance», «Cómo funciona», «Reglas», «Prototipos», «Dibujos del diseño técnico» (only with drawings) and «Plan».
 Changed in 2.0.2 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: «Alcance» from the project no longer carries the note
 «del proyecto; el diseño no tiene Alcance», and the test checks it is gone.
+Changed in 2.2.4 with Juanjo Jiménez-Alfaro's yes of 2026-12-06 (P93, decisionbits-product/plugin#2026-12-06-7): the group
+holds five, «Protecciones del repositorio» between «Diseño técnico» and «Plan»; the rest of the order is the same.
 """
 import pathlib, sys
 
@@ -134,8 +136,8 @@ def scenarios(inf):
         g = re.search(r"""<div\b[^>]*\bclass\s*=\s*["']base["'][^>]*>""", h)
         if not g or "Base del desarrollo" not in h[g.end():g.end() + 200]:
             problems.append("the page has no group «Base del desarrollo» (div.base with its label)")
-        elif [t for t, s0, _ in P59.headings(h) if s0 > g.end()][:4] != ["Alcance", "Prototipos", TECH, "Plan"]:
-            problems.append(f"«Base del desarrollo» does not hold «Alcance», «Prototipos», «{TECH}» and «Plan» in that order")
+        elif [t for t, s0, _ in P59.headings(h) if s0 > g.end()][:5] != ["Alcance", "Prototipos", TECH, "Protecciones del repositorio", "Plan"]:
+            problems.append(f"«Base del desarrollo» does not hold «Alcance», «Prototipos», «{TECH}», «Protecciones del repositorio» and «Plan» in that order")
         # «Diseño técnico»: the design's line and the architecture's, with «Abrir», and the drawings; nothing missing
         q = P59.section(h, TECH)
         for key, words in (("diseno", ("Diseño", "Abrir")), ("arquitectura", ("Arquitectura", "generada del diseño", "Abrir"))):

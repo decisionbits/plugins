@@ -217,6 +217,15 @@ section.funciona .more{margin-top:6px}
 .doc-m .doc-fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--soft);margin-bottom:6px}
 .cierre{margin:6px 0 0;font-size:13px}
 .aviso-pl{margin:0 0 8px;font-size:14px;color:var(--warn)}
+/* «Protecciones del repositorio» (2.2.4, P93): la frase, quién la hace y su estado; lo que no se cumple, en el color del aviso */
+.protec .repo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)} .protec .rn{margin:0 0 6px;font-weight:600}
+.protec li{display:grid;grid-template-columns:1fr 150px 190px;gap:4px 14px;align-items:baseline;padding:4px 0;font-size:14px}
+.protec .pq{color:var(--soft);font-size:13px} .protec .pe{color:var(--ink-soft)} .protec li[data-aviso] .pe{color:var(--warn);font-weight:600}
+.protec .pide{margin-top:10px}
+.protec .camino{margin:10px 0 4px;display:grid;gap:4px;font-size:14px} .protec .camino dt{display:inline;font-weight:600} .protec .camino dd{display:inline;margin:0}
+.protec .camino [data-aviso] dd{color:var(--warn)} .protec code.pedir{white-space:normal;user-select:all}
+@media (max-width:760px){.protec li{grid-template-columns:1fr;gap:0} .protec .pq::before{content:"Quién: "} .protec .cab{display:none}}
+.protec .cab{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em;padding-top:8px}
 /* la ventana */
 body.con-modal{overflow:hidden}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,14,12,.45);display:grid;place-items:center;padding:24px}
@@ -272,7 +281,14 @@ body.con-modal{overflow:hidden}
 const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
-  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", abrirPagina: "Abrir en página nueva",
+  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio",
+  proteccionesSub: "Lo que impide que un cambio llegue a tus usuarios sin pasar por ti.", sinRepos: "La sección «Desarrollo» del proyecto no nombra ningún repositorio.",
+  sePrueba: "Antes de tu sí se prueba en:", alAceptar: "Cuando aceptas:", sinEscribir: fila => `Sin escribir: falta «${fila}» en la configuración del proyecto`,
+  protQue: "Qué protege", protQuien: "Quién", protEstado: "Estado", sinReglas: "Este repositorio aún no tiene las reglas.", sinComprobarConf: "Lo que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
+  sinConfiguracion: "El proyecto aún no tiene la configuración de los repositorios, donde se anota lo que se comprueba. Pídesela a Claude:",
+  sinComprobarResto: "Lo demás que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
+  sinComprobarR5: "Quién puede publicar no lo ve la auditoría: lo comprueba a mano quien administra GitHub y lo anota en la configuración del proyecto.",
+  sinComprobarReglas: "Las reglas se leen en el seguimiento. Pídeselo a Claude:", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
   pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", archivado: "Archivado",
   base: "Base del desarrollo", baseSub: "Contra esto se construye, se sigue y se revisa.", sinAlcance: "Ni el diseño ni el proyecto dicen su alcance todavía.",
@@ -657,6 +673,8 @@ function alcanceDeProyecto(txt){
 // más de 7 días o ninguno, y una arquitectura más vieja que su diseño. Nada más; no sale en «Te toca» ni en Inicio.
 // Sin arquitectura, sus dibujos y su fecha no se cuentan aparte: vienen con ella
 const KIT_DIAS = 7;
+// la versión de una fase o de una pieza (2.2.4, P92): tal como la escribe el plan o el seguimiento; vacía o «—», ninguna
+const verFase = v => { const t = String(v === null || v === undefined ? "" : v).trim(); return t === "—" || t === "-" ? "" : t; };
 function kitIncompleto(p, dv, hoy){
   if(!dv || dv.falta) return [];
   const f = dv.fuentes || {}, n = (p && (p.nombre || p.id)) || "", out = [], pon = (falta, frase) => out.push({falta, frase});
@@ -717,7 +735,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
     if(faltan.length) h += `<p class="vacio">El diseño no tiene ${faltan.map(x => `«${esc(x)}»`).join(" ni ")}.</p>`;
     h += `</section>`;
   }
-  // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico y Plan, juntos y siempre; contra ellos se construye,
+  // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico, Protecciones del repositorio (2.2.4) y Plan, juntos y siempre; contra ellos se construye,
   // se sigue y se revisa. Un grupo con su rótulo, no un <h3>, para que cada caja siga siendo una sección
   h += `<div class="base" role="group" aria-labelledby="base-t"><div class="base-h"><p class="base-t" id="base-t">${TX.base}</p><p class="w">${TX.baseSub}</p></div>`;
   // «Alcance», lo primero: el del diseño; sin él, el del proyecto, con su nota
@@ -747,6 +765,8 @@ function seccionDesarrollo(p, dv, ver, hoy){
   if(falta === "diseno") h += `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`;
   else if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
   h += `</section>`;
+  // «Protecciones del repositorio» (2.2.4, P93): con la puesta en marcha, antes del plan
+  h += seccionProtecciones(p, dv, seg);
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
   const fases = pl.fases || [], vivas = fases.filter(x => x.estado !== "cerrada"), cerradas = fases.filter(x => x.estado === "cerrada");
@@ -756,13 +776,81 @@ function seccionDesarrollo(p, dv, ver, hoy){
   h += vivas.map(x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
     const hs = x.horas_total !== null && x.horas_total !== undefined ? (x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)) : "";
     const completa = zs.length > 0 && !resto.length;
-    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}</b> <span class="w">${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
+    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${verFase(x.version) ? "· " : ""}${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
       + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
       + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; }).join("");
   if(cerradas.length) h += `<div class="fase" data-fases-cerradas="${cerradas.length}"><b>${cerradas.length} fase${cerradas.length === 1 ? " cerrada" : "s cerradas"}</b> <span class="w">${cerradas.reduce((n, x) => n + (x.piezas || []).length, 0)} piezas</span></div>`;
   if(!fases.length) h += `<p class="vacio">${dv.plan ? "El plan no tiene fases." : "Sin plan todavía."}</p>`;
   else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
   return h + `</section></div>`;
+}
+// «Protecciones del repositorio» (2.2.4, P93, #2026-12-06-7): lo que impide que un cambio llegue a los usuarios sin pasar
+// por quien acepta, por repositorio. Cinco líneas salen de lo que comprobó la auditoría en configuracion.md (R1, R2, R3, R5)
+// y una de las reglas que leyó el seguimiento; nada se da por comprobado porque el CLAUDE.md lo diga. Todo se escapa, y un
+// estado que no se reconoce se lee «Sin comprobar»
+const PROTECCIONES = [
+  ["R1", "R1", "Ningún cambio entra directo: todos pasan por una propuesta que se puede revisar", "GitHub"],
+  ["R2", "R2", "Las pruebas corren solas en cada cambio y, si fallan, no se puede publicar", "GitHub"],
+  ["pruebas", "R2", "Cada pieza tiene sus pruebas escritas antes que su código", "Claude, y GitHub lo comprueba"],
+  ["R3", "R3", "Ninguna contraseña ni clave queda en el código", "GitHub"],
+  ["reglas", "", "Un modelo revisa cada versión y otro distinto la verifica antes de tu sí", "Claude"],
+  ["R5", "R5", "Solo llega a tus usuarios lo que tú aceptas", "Tú"]];
+// R5 no lo ve la auditoría (audit.py, NO_API): lo comprueba a mano quien administra y lo anota en la configuración
+const REGLAS_AVISO = {"anteriores": "Las reglas del repositorio son de una versión anterior del método",
+  "incompletas": "A las reglas del repositorio les falta cómo viaja una versión hasta tu sí",
+  "sin control de pruebas": "Al repositorio le falta el control que corre las pruebas",
+  "sin reglas": "El repositorio no tiene las reglas"};
+const fechaT = f => `<time datetime="${esc(f)}">${fmtL(f)}</time>`;
+function estadoProteccion(celda){
+  const c = String(celda == null ? "" : celda).trim();
+  let m = c.match(/^cumple\s*·\s*(\d{4}-\d{2}-\d{2})$/i);
+  if(m) return {html: `Comprobado · ${fechaT(m[1])}`};
+  m = c.match(/^no cumple\s*·\s*(\d{4}-\d{2}-\d{2})$/i);
+  if(m) return {html: `No se cumple · ${fechaT(m[1])}`, aviso: "no cumple"};
+  // como la auditoría (audit.py, untouchable: el comienzo de la celda, sin acentos ni mayúsculas), que no toca una celda
+  // así («no aplica: sin base de datos», «excepción (ver nota)»)
+  const f = c.normalize("NFKD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").toLowerCase();
+  if(f.startsWith("no aplica")) return {html: "No aplica"};
+  if(f.startsWith("excepcion")) return {html: "Excepción"};
+  return {html: "Sin comprobar", sin: "auditoria"};
+}
+function estadoReglas(k, seg){
+  const r = k ? String(k.reglas == null ? "" : k.reglas).trim() : "";
+  if(r === "al día" && seg) return {html: `Escrito en las reglas del repositorio · ${fechaT(seg)}`};
+  if(REGLAS_AVISO[r]) return {html: esc(REGLAS_AVISO[r]), aviso: r};
+  return {html: "Sin comprobar", sin: "seguimiento"};
+}
+function seccionProtecciones(p, dv, seg){
+  const reglas = Array.isArray(dv.kit_repositorios) ? dv.kit_repositorios : null;
+  const conf = dv.configuracion_repos && typeof dv.configuracion_repos === "object" ? dv.configuracion_repos : {};
+  const repos = Array.isArray(dv.repositorios) ? dv.repositorios.map(String) : (reglas || []).map(k => String(k.repo || ""));
+  let h = `<section class="protec"><div class="sh"><h3>${TX.protecciones}</h3></div><p class="w">${TX.proteccionesSub}</p>`;
+  // arriba, lo que distingue el camino de este proyecto: dónde se prueba antes del sí y qué pasa al darlo (escenarios 21 a 23)
+  const ver = dv.verificacion && typeof dv.verificacion === "object" ? dv.verificacion : {};
+  h += `<dl class="camino">` + [["prueba", "donde_corre", TX.sePrueba, "Dónde corre"], ["al-unir", "al_unir", TX.alAceptar, "Al unir"]].map(([clave, campo, rotulo, fila]) => {
+    const v = String(ver[campo] == null ? "" : ver[campo]).trim();
+    return `<div data-linea="${clave}"${v ? "" : ` data-aviso="sin escribir"`}><dt>${rotulo}</dt> <dd>${v ? esc(v) : TX.sinEscribir(fila)}</dd></div>`; }).join("") + `</dl>`;
+  if(!repos.length) return h + `<p class="vacio">${TX.sinRepos}</p></section>`;
+  const sin = new Set();
+  h += `<ul class="plain"><li class="cab" aria-hidden="true"><span>${TX.protQue}</span><span>${TX.protQuien}</span><span>${TX.protEstado}</span></li></ul>`;
+  h += repos.map(repo => {
+    const k = reglas ? reglas.find(x => String(x.repo || "") === repo) : null, c = conf[repo] || {};
+    const sinReglas = k && String(k.reglas || "").trim() === "sin reglas";
+    const filas = PROTECCIONES.map(([clave, fila, frase, quien]) => {
+      const e = clave === "reglas" ? estadoReglas(k, seg) : estadoProteccion(c[fila]);
+      if(e.sin === "auditoria" && fila === "R5") e.sin = "a-mano";
+      if(e.sin) sin.add(e.sin);
+      return `<li data-proteccion="${clave}"${e.aviso ? ` data-aviso="${esc(e.aviso)}"` : ""}><span class="pf">${frase}</span><span class="pq">${quien}</span><span class="pe">${e.html}</span></li>`; }).join("");
+    return `<div class="repo" data-repo="${esc(repo)}"><p class="rn"><code>${esc(repo)}</code></p>`
+      + (sinReglas ? `<p class="aviso-pl" data-aviso="sin reglas">${TX.sinReglas}</p>` : "")
+      + `<ul class="plain">${filas}</ul></div>`; }).join("");
+  // sin configuración no hay auditoría que correr: se pide prepararla, con la misma frase que el aviso del kit
+  const hayConf = !!(dv.configuracion_repos && typeof dv.configuracion_repos === "object");
+  if(sin.has("a-mano")) h += `<p class="w pide" data-a-mano>${TX.sinComprobarR5}</p>`;
+  if(sin.has("auditoria")) h += hayConf ? `<p class="w pide">${sin.has("a-mano") ? TX.sinComprobarResto : TX.sinComprobarConf} <code class="pedir">${esc(`audita la configuración de ${proyectoDe(p)}`)}</code></p>`
+    : `<p class="w pide" data-sin-configuracion>${TX.sinConfiguracion} <code class="pedir">${esc(`prepara la configuración de ${p.nombre || p.id}`)}</code></p>`;
+  if(sin.has("seguimiento")) h += `<p class="w pide">${TX.sinComprobarReglas} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
+  return h + `</section>`;
 }
 
 // lo que se abre en la ventana (F14B, puntos 5 y 5e): el marco, el diseño, un dibujo y las tarjetas de fase y de pieza.
@@ -840,7 +928,7 @@ function tarjetaFase(dv, fid){
   const obj = String(x.en_llano || "").trim() || String(x.listo_cuando || "").trim();
   let b = obj ? `<p class="lead">${inline(obj)}</p>` : `<p class="vacio">El plan no dice para qué es esta fase.</p>`;
   if(x.que_podra) b += `<p class="pq">${inline(x.que_podra)}</p>`;
-  b += `<dl class="est"><dt>Versión</dt><dd>${x.version ? esc(x.version) : "por fijar"}</dd>`;
+  b += `<dl class="est"><dt>Versión</dt><dd>${verFase(x.version) ? esc(verFase(x.version)) : "por fijar"}</dd>`;
   if(x.horas_total !== null && x.horas_total !== undefined) b += `<dt>Horas</dt><dd>${x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)}</dd>`;
   b += `<dt>Piezas</dt><dd>${TX.piezasHechas(hechas, total)}</dd></dl>`;
   return marcoModal(`${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}`, b);
@@ -852,6 +940,7 @@ function tarjetaPieza(dv, pid){
   const pr = /^https:\/\/github\.com\//.test(String(z.pr || "")) ? `<a href="${esc(z.pr)}" target="_blank" rel="noopener">${esc(String(z.pr).replace(/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\//, "#"))} ↗</a>` : "";
   let b = z.entrega ? `<p class="lead">${inline(z.entrega)}</p>` : `<p class="vacio">El plan no dice qué entrega.</p>`;
   b += `<dl class="est"><dt>Estado</dt><dd>${esc(z.estado || "sin estado")}${z.fecha_estado ? ` <span class="w">· seguimiento del ${fmtD(z.fecha_estado)}</span>` : ""}</dd>`;
+  if(verFase(z.version)) b += `<dt>Versión</dt><dd>${esc(verFase(z.version))}</dd>`;
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
   if(z.horas !== null && z.horas !== undefined) b += `<dt>Horas</dt><dd>${horasTxt(z.horas)} de sesión con IA</dd>`;
   if(z.tecnica) b += `<dt>Técnica</dt><dd>sin escenarios ni verificación</dd>`;
@@ -1026,7 +1115,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.2.3"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.2.4"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}

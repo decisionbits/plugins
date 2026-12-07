@@ -12,7 +12,7 @@ from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, D
                           ARCHITECTURE, URL)
 
 __all__ = ["read_design", "read_proposal", "drawing_pages", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
-           "drawings_view", "follow_up_pulls", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
+           "drawings_view", "follow_up_pulls", "follow_up_versions", "follow_up_rules", "configuration_states", "CONFIGURATION_ROWS", "configuration_verification", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
            "phase_notes"]
 
 
@@ -733,12 +733,124 @@ def follow_up_pulls(text: str, repositories=()) -> dict:
     return {k: v for k, v in out.items() if k}
 
 
+def follow_up_versions(text: str) -> dict:
+    """{piece: version} from the newest entry's «Versión» column (2.2.4, P92); {} for an entry written before it, and
+    nothing for a piece whose cell is «—» or empty."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return {}
+    lines, out = body.split("\n"), {}
+    while lines:
+        t, rows = _table(lines)
+        if not t:
+            break
+        c = {key(x): n for n, x in enumerate(t)}
+        if key("Pieza") in c and key("Estado") in c:
+            col = c.get(key("Versión"))
+            for r in rows if col is not None else []:
+                pid, v = _split_id(_cell(r, c[key("Pieza")]))[0], _clean(_cell(r, col)).strip(" `")
+                if pid and v and v not in ("—", "-"):
+                    out[pid] = v
+            break
+        i = next(n for n, l in enumerate(lines) if l.strip().startswith("|"))
+        lines = lines[i + 2 + len(rows):]
+    return out
+
+
+_RULES_HEAD = re.compile(r"^\s*\*\*Las reglas de cada repositorio:\*\*\s*$")
+_RULES_REPO = re.compile(r"^\s*(?:[-*]\s+)?`([^`\s]+/[^`\s]+)`\s+—\s+reglas:\s*(.*?)\.?\s*$")
+
+
+def follow_up_rules(text: str):
+    """The state of each repository's rules, from the block «Las reglas de cada repositorio» of the newest entry
+    (2.2.4, P93): a list of {repo, reglas} in the block's order, `reglas` as the follow-up wrote it («al día»,
+    «anteriores», «incompletas», «sin reglas», «sin control de pruebas»); None when the newest entry has no block (a
+    follow-up written before 2.2.4, or with the first version's block «El kit en cada repositorio»)."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return None
+    lines = _nfc(body).split("\n")
+    start = next((n for n, l in enumerate(lines) if _RULES_HEAD.match(l)), None)
+    if start is None:
+        return None
+    out = []
+    for l in lines[start + 1:]:
+        if not l.strip():
+            if out:
+                break
+            continue
+        if l.startswith("**") or l.startswith("#") or l.lstrip().startswith("|"):
+            break
+        m = _RULES_REPO.match(l)
+        if m:
+            out.append({"repo": m.group(1), "reglas": m.group(2).strip()})
+    return out
+
+
+CONFIGURATION_ROWS = ("R1", "R2", "R3", "R5")
+
+
+def configuration_states(text: str, repositories) -> dict:
+    """What `configuracion.md` records of the rows the board shows (2.2.4, P93): {repo: {R1, R2, R3, R5: the cell as
+    written, "" when empty}} for each repository of `repositories` with a column of its own in the table of rows «R…»
+    (the column whose heading is the repository's name; with only one repository and no such column, the last one, as the
+    audit writes it). A repository without a column has no key; nothing else of the file is read."""
+    repositories = list(repositories)
+    want = {key(r.strip("`")): r for r in repositories}
+    out = {}
+    for titles, rows in _tables(_nfc(text or "").split("\n")):
+        if not any(r and re.fullmatch(r"R\d+", _clean(r[0])) for r in rows):
+            continue
+        at = {}
+        for n, t in enumerate(titles):
+            repo = want.get(key(_clean(t).strip("`[] ")))
+            if repo is not None and repo not in at:
+                at[repo] = n
+        # the audit's rule (audit.py, column()): with only one repository and no column that names it, the last one,
+        # where the audit writes even if its heading is still the template's
+        if not at and len(repositories) == 1 and len(titles) > 3:
+            at[repositories[0]] = len(titles) - 1
+        for repo, n in at.items():
+            if repo in out:
+                continue
+            got = {k: "" for k in CONFIGURATION_ROWS}
+            for r in rows:
+                k = _clean(r[0]) if r else ""
+                if k in got:
+                    got[k] = _cell(r, n)
+            out[repo] = got
+    return out
+
+
+VERIFICATION_ROWS = (("donde_corre", "Dónde corre"), ("al_unir", "Al unir"))
+
+
+def configuration_verification(text: str) -> dict:
+    """Where the application is tried before the yes and what happens on giving it (2.2.4, P93, scenarios 21 to 23): the
+    rows «Dónde corre» and «Al unir» of the table under «## Verificación» of `configuracion.md`, by their exact name,
+    as {"donde_corre", "al_unir"}; each "" when the row is missing or its cell is still the template's text, between
+    brackets. Nothing outside that section is read."""
+    out = {k: "" for k, _ in VERIFICATION_ROWS}
+    sec = _sections(_nfc(text or "")).get(key("Verificación"))
+    if not sec:
+        return out
+    names = {key(n): k for k, n in VERIFICATION_ROWS}
+    for _, rows in _tables(sec[1].split("\n")):
+        for r in rows:
+            k = names.get(key(_clean(r[0]))) if r else None
+            if k and not out[k]:
+                v = r[1].strip() if len(r) > 1 else ""   # as written: the page escapes it
+                out[k] = "" if v.startswith("[") and v.endswith("]") else v
+    return out
+
+
 def development_view(section: DevSection, read: Callable[[str], object], drawings: bool = True) -> dict:
     """What the board shows of a project with the section: the sources with their dates, the design, the plan with each
     piece's state from the newest follow-up entry, and what could not be read or does not match. `read(path)` gives the
     text of a path from the root, or None. Without `drawings` (the board since 2.0.0, P61) the design is only what
     «Qué es» shows (`read_proposal`), with the project's `prototipos`, and no box of a drawing is read."""
-    view = {"fuentes": {"diseno": None, "plan": None, "seguimiento": None}, "diseno": None, "plan": None, "avisos": []}
+    view = {"fuentes": {"diseno": None, "plan": None, "seguimiento": None}, "diseno": None, "plan": None, "avisos": [],
+            "kit_repositorios": None, "repositorios": list(section.repositories)}
     if not drawings:
         view["prototipos"] = []
     say = lambda part, text: view["avisos"].append({"parte": part, "texto": text})
@@ -794,11 +906,15 @@ def development_view(section: DevSection, read: Callable[[str], object], drawing
         else:
             view["fuentes"]["seguimiento"] = {"ruta": path, "fecha": date}
             pulls = follow_up_pulls(text, section.repositories)
+            vers = follow_up_versions(text)   # 2.2.4 (P92)
             for p in (view["plan"] or {}).get("piezas", []):
                 if p["id"] in states:
                     p["estado"], p["fecha_estado"] = states[p["id"]], date
                 if p["id"] in pulls:
                     p["pr"] = pulls[p["id"]]
+                if p["id"] in vers:
+                    p["version"] = vers[p["id"]]
+            view["kit_repositorios"] = follow_up_rules(text)   # 2.2.4 (P93)
         if text is not None and date:
             outside, pending = read_outside_design(text), point4_pending(text)
     if drawings:
