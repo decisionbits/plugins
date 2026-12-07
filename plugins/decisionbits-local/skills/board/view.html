@@ -217,7 +217,7 @@ section.funciona .more{margin-top:6px}
 .doc-m .doc-fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--soft);margin-bottom:6px}
 .cierre{margin:6px 0 0;font-size:13px}
 .aviso-pl{margin:0 0 8px;font-size:14px;color:var(--warn)}
-.repos .repo .rv{color:var(--warn)} .repos .repo{margin-top:8px} .repos [data-check-requerido]{margin-top:10px}
+.repos .repo .rv{color:var(--warn)} .repos .repo{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px} .repos .repo .est{margin-top:6px} .repos [data-check-requerido]{margin-top:10px}
 /* la ventana */
 body.con-modal{overflow:hidden}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,14,12,.45);display:grid;place-items:center;padding:24px}
@@ -274,6 +274,7 @@ const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
   sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", repositorios: "Repositorios",
+  reposSinSeguimiento: "Sin seguimiento todavía. Para ver cómo está el kit en cada repositorio, pídeselo a Claude:",
   reposSinBloque: "El último seguimiento no dice cómo está el kit en cada repositorio. Para verlo, pídeselo a Claude:",
   checkRequerido: "Si la regla de main exige «pruebas de aceptación» no se lee: hace falta acceso de administración al repositorio.", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
@@ -761,7 +762,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
   h += vivas.map(x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
     const hs = x.horas_total !== null && x.horas_total !== undefined ? (x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)) : "";
     const completa = zs.length > 0 && !resto.length;
-    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
+    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${verFase(x.version) ? "· " : ""}${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
       + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
       + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; }).join("");
   if(cerradas.length) h += `<div class="fase" data-fases-cerradas="${cerradas.length}"><b>${cerradas.length} fase${cerradas.length === 1 ? " cerrada" : "s cerradas"}</b> <span class="w">${cerradas.reduce((n, x) => n + (x.piezas || []).length, 0)} piezas</span></div>`;
@@ -775,10 +776,13 @@ const codigo = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 function seccionRepos(p, dv, seg){
   const ks = Array.isArray(dv.kit_repositorios) ? dv.kit_repositorios : null;
   let h = `<section class="repos"><div class="sh"><h3>${TX.repositorios}</h3><small>${seg ? `según el seguimiento del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small></div>`;
-  if(!ks) return h + `<p class="vacio" data-kit-falta>${TX.reposSinBloque} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p></section>`;
+  if(!ks) return h + `<p class="vacio" data-kit-falta>${seg ? TX.reposSinBloque : TX.reposSinSeguimiento} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p></section>`;
   h += ks.map(k => { const r = String(k.repo || ""), av = String(k.aviso || "");
-    const det = k.revision || k.pruebas ? `revisión: ${codigo(k.revision || "—")}; pruebas: ${codigo(k.pruebas || "—")}; camino ligero: ${esc(k.camino_ligero || "—")}` : esc(av || k.camino_ligero || "sin kit");
-    return `<div class="doc-dev repo" data-repo="${esc(r)}"${av ? ` data-aviso="${esc(av)}"` : ""}><span><b><code>${esc(r)}</code></b></span><span class="${av ? "rv" : "w"}">${det}</span></div>`; }).join("");
+    // lo que necesita quien acepta va primero: si sigue el camino ligero; la revisión y las pruebas, debajo
+    const kit = k.revision || k.pruebas;
+    const cab = `<span><b><code>${esc(r)}</code></b> <span class="${av ? "rv" : "w"}">· ${kit ? `camino ligero: ${esc(k.camino_ligero || "—")}` : esc(av || k.camino_ligero || "sin kit")}</span></span>`;
+    const det = kit ? `<dl class="est"><dt>Revisión</dt><dd>${codigo(k.revision || "—")}</dd><dt>Pruebas</dt><dd>${codigo(k.pruebas || "—")}</dd></dl>` : "";
+    return `<div class="repo" data-repo="${esc(r)}"${av ? ` data-aviso="${esc(av)}"` : ""}>${cab}${det}</div>`; }).join("");
   return h + `<p class="w" data-check-requerido>${TX.checkRequerido}</p></section>`;
 }
 

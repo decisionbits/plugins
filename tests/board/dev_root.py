@@ -16,6 +16,15 @@ r = P61.root(P61.DESIGN_CHANGES + P61.without_technical_tables(), {**P61.DESIGN_
 dest = out / "raiz-dev"
 shutil.rmtree(dest, ignore_errors=True)
 shutil.copytree(r, dest)
+# 2.2.4 (P93): the newest entry says how the kit is in three repositories, so the walk sees «Repositorios» filled
+seg = dest / "ventas" / "portal" / "entregables" / "seguimiento.md"
+t = seg.read_text(encoding="utf-8")
+block = ("**El kit en cada repositorio:**\n"
+         "- `muestra/portal` — revisión: Con la skill `review`, a la medida del riesgo; pruebas: `pytest` con Python 3.9; camino ligero: sí\n"
+         "- `muestra/api` — sin kit\n"
+         "- `muestra/vieja` — revisión: Un revisor por pieza; pruebas: `make test`; camino ligero: anterior al camino ligero\n"
+         "- Si la regla de `main` exige «pruebas de aceptación» no se lee: hace falta acceso de administración al repositorio.\n\n")
+seg.write_text(t.replace("\n## 2026-11-10", "\n" + block + "## 2026-11-10", 1), encoding="utf-8")
 code, so, se = P61.drawings(dest)
 if code != 0:
     sys.exit(f"drawings.py failed ({code}): {P61.last_lines(se or so)}")

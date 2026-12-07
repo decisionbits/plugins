@@ -5,16 +5,20 @@ It reads the project's «Desarrollo» section and its plan from the root with th
 plugin's `lib/context_core`, found by the lines `packages/context-core/inline.py` writes), and from each repository of «Repositorios», by GitHub's REST API
 over HTTPS with the standard library (`context_core.github`; never `gh`, which signs in with the computer's saved login:
 2.2.0, P81), its pull requests to the default branch and its
-releases. With them it writes one entry with three things:
+releases, and the kit's `CLAUDE.md` and acceptance control (2.2.4, P93). With them it writes one entry with four things:
 
 1. each piece of the plan with its state, by the plan's rule («Cómo se sabe en qué estado está cada pieza»): `pendiente`
    (nothing open or merged), `en curso` (one open), `unida` (merged, waiting for a release, only in a repository that
    publishes releases), `entregada` (published: merged to the default branch, or in a release published after the merge
    if the repository uses releases) and `revertida` (a revert merged after it; back to `en curso` with its next pull
-   request);
-2. what was published, since the previous entry, by someone who is not in «Acepta»: merges to the default branch, or
+   request), with the version it went out in (the «Versión» column, 2.2.4, P92: the last « · » segment of the title of
+   its newest merged pull request, only for `unida` and `entregada`);
+2. how the kit is in each repository («El kit en cada repositorio», P93): how it is reviewed, how it is tested and
+   whether it follows the light path, read from its `CLAUDE.md` and its acceptance control; a file GitHub refuses
+   other than with 404 stops the save, like the pull requests;
+3. what was published, since the previous entry, by someone who is not in «Acepta»: merges to the default branch, or
    releases if the repository uses them;
-3. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
+4. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
    plan does not have. «Escenarios · », «Kit · », reverts of planned pieces and bots' pull requests are not outside.
 
 Only the newest entry is kept: `--save` replaces the follow-up file (the project's `entregables/seguimiento.md`, or the
@@ -25,7 +29,8 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
       follow_up.py <root> <area/project> --essentials <phase>
 
   --json        instead of the text: {"fecha", "desde", "piezas": {id: state}, "publicado": [...], "fuera_del_plan":
-                [...], "sin_leer": [...], "completa", "guardada", "ruta"}
+                [...], "sin_leer": [...], "completa", "guardada", "ruta", "pull_requests",
+                "versiones": {id: version}, "kit": {repo: {...}}}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
   --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the session attaches those it lacks
@@ -364,6 +369,8 @@ def content(repo, path, branch):
         raise GitHub(f"sin comprobar: {path}: {e.message}")
     if not isinstance(d, dict) or d.get("type") not in (None, "file"):
         return None
+    if d.get("encoding") not in (None, "base64") or (not d.get("content") and (d.get("size") or 0) > 0):
+        raise GitHub(f"sin comprobar: {path}: demasiado grande para leerlo por la API")   # GitHub gives no content over 1 MB
     try:
         import base64
         return base64.b64decode(re.sub(r"\s", "", d.get("content") or "")).decode("utf-8", "replace")
@@ -379,7 +386,7 @@ def clean(text):
     """What comes from a repository is data (P93, scenario 16): its first sentence, at most TEXT_MAX characters, «|»
     as «/» and no line breaks, so that it cannot move the follow-up's lines or columns."""
     t = re.sub(r"\s+", " ", (text or "").replace("\\|", "/").replace("|", "/")).strip()
-    m = re.search(r"[.!?](?=\s)", t)
+    m = re.search(r"(?<!e\.g)(?<!i\.e)[.!?](?=\s)", t)
     if m:
         t = t[:m.start() + 1]
     if len(t) > TEXT_MAX:
@@ -406,7 +413,7 @@ def read_kit(claude, control):
         light = "sin control de aceptación"
     else:
         sentence = any(LIGHT_PATH.match(l) for l in claude.splitlines())
-        ready = "ready_for_review" in control
+        ready = any("ready_for_review" in l.split("#", 1)[0] for l in control.splitlines())   # not in a comment
         light = ("sí" if sentence else "falta la frase del camino ligero en CLAUDE.md") if ready else "anterior al camino ligero"
     return {"revision": clean(rev), "pruebas": clean(tes), "camino_ligero": light}
 
