@@ -2,10 +2,11 @@
 """P91 · One count (scenarios approved: Juanjo Jiménez-Alfaro, 2026-12-05, «Sí»).
 
 12. One count. The tab's list and the project page's number come from the same computation and always agree.
+    (Narrowed on 2026-12-07 with 11: the project page's line no longer shows the number; it carries it in data-kit.)
 
 Through the «paginas» block of view.html, run with node as P59 does (decided in the scenarios' brief), over several
-development data built from the complete kit of P91_kit_notice.py (one, three, six and nine... gaps): the number in «Kit
-incompleto: N» of the «Proyecto» tab, the <li> of the «Desarrollo» tab's notice and kitIncompleto(p, dv, hoy).length are
+development data built from the complete kit of P91_kit_notice.py (one, three, six and nine... gaps): the number in
+data-kit="N" of the «Proyecto» tab's line «Kit incompleto», the <li> of the «Desarrollo» tab's notice and kitIncompleto(p, dv, hoy).length are
 the same. And view.html as text: paginaProyecto calls kitIncompleto(, and every function of the «paginas» block that
 writes «Kit incompleto» or data-kit-incompleto calls it (none counts the gaps on its own).
 Usage, from the repository root: python3 -I tests/acceptance/P91_one_count.py (0 passes, 1 fails, 2 could not be set
@@ -48,8 +49,8 @@ def scenarios(inf):
         h1, h2 = K.project_tab(dv, problems), K.development_tab(dv, problems)
         if h1 is None or h2 is None:
             continue
-        m = re.search(r"Kit incompleto:\s*(\d+)", P59.text_of(h1))
-        number = int(m.group(1)) if m else None
+        m = [a.get("data-kit") for a, t in P59.elements(h1, "data-kit") if "Kit incompleto" in t]
+        number = int(m[0]) if len(m) == 1 and (m[0] or "").isdigit() else None
         items = len(K.notice(h2)[2])
         if not (number == items == len(k)):
             problems.append(f"with {what}: the «Proyecto» tab says {number}, the notice has {items} lines and "
