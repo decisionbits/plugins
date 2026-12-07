@@ -22,6 +22,9 @@ dimming, the check, the folding, the order in the column, what the phase's heade
 line comes at the foot of the column with its hours are left to the verification: RESUMEN.md says so.
 Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the board shows no «decisión pendiente» anywhere;
 scenario 3 keeps checking only that para_antes arrives, and F14B_plan_cards.py checks that the cards do not bring it.
+Changed in 2.2.5 with Juanjo Jiménez-Alfaro's yes of 2026-12-07 (decisionbits-product/method#2026-12-07, the phase's state
+is deduced from its pieces): a phase the plan marks «cerrada» no longer has 0 h left; what is left comes from its pieces,
+as in any other phase. Before, scenario 2 asked F1 «cerrada» for horas_faltan 0; now 0.75, the same as unmarked.
 Usage, from the repository's root: python3 -I tests/acceptance/P26_plan_by_state.py (0 passes, 1 fails, 2 not set up).
 """
 import pathlib, sys
@@ -144,8 +147,8 @@ def scenarios(inf):
     inf.escenario("States are told apart (merged, reverted, another state and delivered in capitals)", problems)
 
     # 2 · The phase says what is left: P01 0.5 h (merged: finished), P02 0.75 h (under way), P03 1.5 h. No «Horas de
-    #     cierre». F1: 1.25 in total, 0.75 left, 1 of 2 pieces finished; F2: 1.5, 1.5 left, 0 of 1. With F1 closed,
-    #     0 left. Added: with P01 «Revertida» it is not finished: F1 0 of 2 and 1.25 left
+    #     cierre». F1: 1.25 in total, 0.75 left, 1 of 2 pieces finished; F2: 1.5, 1.5 left, 0 of 1. With F1 marked
+    #     «cerrada», the same 0.75 left (2.2.5: the mark no longer counts). Added: with P01 «Revertida» it is not finished: F1 0 of 2 and 1.25 left
     problems = []
     hours = pieces_with({"P01": ("0.5", ""), "P02": ("0.75", ""), "P03": ("1.5", "")})
     d = pestana(*generar(hours), problems)
@@ -158,7 +161,7 @@ def scenarios(inf):
         no_close_warning(d, problems)
     d = pestana(*generar(hours + phases_with(states={"F1": "cerrada", "F2": "en curso"})), problems)
     if d is not None:
-        phases(d, problems, {"F1": {"horas_total": 1.25, "horas_faltan": 0}, "F2": {"horas_faltan": 1.5}})
+        phases(d, problems, {"F1": {"horas_total": 1.25, "horas_faltan": 0.75}, "F2": {"horas_faltan": 1.5}})
     d = pestana(*generar(hours + [REVERTED]), problems)
     if d is not None:
         phases(d, problems, {"F1": {"horas_faltan": 1.25, "piezas_hechas": 0}})

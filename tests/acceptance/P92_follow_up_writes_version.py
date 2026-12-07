@@ -31,6 +31,9 @@ import re  # noqa: E402
 REPO = G.REPO
 CONTEXT_CORE = REPO / "plugins" / "decisionbits-local" / "lib"
 HEADER = ["Pieza", "Estado", "Pull request", "Versión"]
+# 2.2.5 (P97, scenario 6, approved by Juanjo Jiménez-Alfaro on 2026-12-07): the table gains «Escenarios» after «Versión»;
+# the check narrows to the first four columns being these, with «Escenarios» as the only fifth allowed
+HEADERS = (HEADER, HEADER + ["Escenarios"])
 NONE = "—"
 ID = r"[A-Za-z]+\d+[A-Za-z]?"
 
@@ -107,8 +110,8 @@ def check_rows(what, text, expected, problems):
     if head is None:
         problems.append(f"{what}: the saved entry has no table «| Pieza | …»: {G.short(text, 300)}")
         return None
-    if head != HEADER:
-        problems.append(f"{what}: the table's header is «| {' | '.join(head)} |», not «| {' | '.join(HEADER)} |»")
+    if head not in HEADERS:
+        problems.append(f"{what}: the table's header is «| {' | '.join(head)} |», not «| {' | '.join(HEADER)} |» (or with «Escenarios» after it)")
     bad = [r for r in rows if len(r) != len(head)]
     if bad:
         problems.append(f"{what}: {len(bad)} rows do not have the header's {len(head)} cells: «| {' | '.join(bad[0])} |»")
@@ -119,7 +122,7 @@ def check_rows(what, text, expected, problems):
             continue
         if len(row) < 2 or row[1] != state:
             problems.append(f"{what}: {pid}'s state is «{row[1] if len(row) > 1 else ''}», not «{state}»")
-        got = row[3] if len(row) > 3 and head == HEADER else None
+        got = row[3] if len(row) > 3 and head in HEADERS else None
         if got != version:
             problems.append(f"{what}: {pid}'s «Versión» is «{got if got is not None else '(no column)'}», not «{version}» "
                             f"(its row: «| {' | '.join(row)} |»)")

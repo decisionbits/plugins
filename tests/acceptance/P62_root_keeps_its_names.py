@@ -58,6 +58,30 @@ APPROVED_CHANGES = {
         ("Dónde encuentra la verificación la aplicación antes del sí (decisión tecnologia/metodologia-desarrollo#2026-11-19-8).",
          'Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones tecnologia/metodologia-desarrollo#2026-11-19-8 y decisionbits-product/plugin#2026-12-06-8). El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».'),
         ("entorno de prueba] |\n| Cuentas de prueba |", "entorno de prueba] |\n" + '| Al unir | [Qué pasa cuando quien acepta une: «se publica sola»; «la despliega después [quién]»; o «pasa por la revisión de la tienda, y la envía [quién]». Con varios repositorios que publican distinto, uno por uno: «web: …; app: …»] |' + "\n| Cuentas de prueba |")],
+    # 2.2.5 (decisionbits-product/method#2026-12-07): the phase's state is deduced from its pieces, so the plan loses its
+    # «Estado» column and the line that explained its values. Juanjo Jiménez-Alfaro approved this exception on 2026-12-07.
+    "skills/development/plantillas/plan.md": [
+        ("| Fase | Qué podrá hacer quién | Versión | Listo cuando | Estado |\n|---|---|---|---|---|\n"
+         "| F1 · [name] | [One sentence] | [version] | [Something that is checked] | en curso |\n"
+         "| F2 · [name] | | | | pendiente |\n\nEstado: `cerrada`, `en curso` (only one) or `pendiente`.\n",
+         "| Fase | Qué podrá hacer quién | Versión | Listo cuando |\n|---|---|---|---|\n"
+         "| F1 · [name] | [One sentence] | [version] | [Something that is checked] |\n"
+         "| F2 · [name] | | | |\n"),
+        # 2.2.5 (decisionbits-product/method#2026-12-07 and -2): what the phase gate checked goes in the version's pull
+        # request, and Claude's time comes from the tool's timestamps, without tokens. Approved by Juanjo on 2026-12-07.
+        ('Horas: waits on [person]: [what]. Claude: [time] · [tokens], as the tool reports them, blank where it gives none.',
+         "Horas: waits on [person]: [what]. Claude: [time], from the tool's timestamps, blank where they give none."),
+        ('Al cerrar la fase, cada línea del alcance:',
+         'En el PR de la versión que resuelve su última pieza, cada línea del alcance:'),
+        ("«Uso real» and the scope's lines are filled at the phase gate.",
+         "«Uso real» and the scope's lines are filled in the pull request of the version that resolves the phase's last piece."),],
+    # 2.2.5 (decisionbits-product/method#2026-12-07-3): the design points to the project's scope instead of copying it,
+    # and changes with the yes of whoever accepts on «Design:». Approved by Juanjo Jiménez-Alfaro on 2026-12-07.
+    "skills/development/plantillas/diseno.md": [
+        ('**The rule:** what is not here (a screen, a rule, a concept) enters only with a decision, and that session',
+         "**The rule:** what is not here (a screen, a rule, a concept) enters only with the yes of whoever accepts, written on the pull request's line «Design:», and that session"),
+        ('## Alcance\n[What it is for, in a few points. What does not serve one of them is outside the scope, and the scope changes first, by a decision that says it extends it.]\n1. [One sentence]\n',
+         "## Alcance\nThe project's, in its `proyecto.md`: this design points to it and does not copy it. What does not serve one of its lines is outside the scope, and the scope changes first, by a decision that says it extends it.\n"),],
 }
 NEW_SKILL = "skills/new/SKILL.md"
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)

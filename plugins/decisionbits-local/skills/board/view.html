@@ -129,8 +129,11 @@ section{color:var(--ink-soft);font-size:14.5px;background:var(--card);border:1px
 .num{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:6px}
 .num b{font-variant-numeric:tabular-nums}
 .tira{display:flex;gap:2px;flex-wrap:wrap}
+button.fases-pl{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;padding:10px 0} button.fases-pl:hover b{text-decoration:underline} .fases-pl .fl{color:var(--soft)}
 .tira i{width:7px;height:14px;border-radius:2px;background:var(--paper)}
 .tira i.on{background:var(--accent)}
+.tira i{position:relative} .tira i[data-t]:hover::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);right:0;background:var(--ink);color:var(--card);font:italic 12.5px/1.2 var(--body);padding:5px 9px;border-radius:5px;white-space:nowrap;z-index:5;pointer-events:none}
+.hbar{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--paper);overflow:hidden;vertical-align:middle;margin:0 2px} .hbar i{display:block;height:100%;background:var(--accent)}
 .barra{display:flex;height:9px;border-radius:5px;background:var(--paper);overflow:hidden;margin:6px 0}
 .barra i{display:block;height:100%}
 .barra .s{background:var(--accent)} .barra .d{background:var(--accent);opacity:.45} .barra .p{background:var(--warn)}
@@ -206,7 +209,7 @@ section.funciona .more{margin-top:6px}
 .dibs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .dib{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:12px 14px}
 .dib span{font-size:13px;color:var(--accent)} .dib:hover{border-color:var(--accent)}
-/* F14B (punto 5e): fases y piezas que abren su tarjeta; lo hecho, plegado; las horas */
+/* F14B (punto 5e): fases y piezas que abren su tarjeta; las fases terminadas, plegadas al principio (P98); las horas */
 .fase-b{all:unset;cursor:pointer;border-radius:4px} .fase-b:hover b{color:var(--accent)} .fase-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pz button{font:500 12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--card);color:var(--ink);position:relative}
 .pz button:hover{border-color:var(--accent)!important}
@@ -217,6 +220,10 @@ section.funciona .more{margin-top:6px}
 .doc-m .doc-fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--soft);margin-bottom:6px}
 .cierre{margin:6px 0 0;font-size:13px}
 .aviso-pl{margin:0 0 8px;font-size:14px;color:var(--warn)}
+/* «Kit incompleto» (2.2.5): un aviso de lo pendiente, con el color de aviso del sistema de diseño (ámbar), no el de error (rojo, para lo vencido) */
+section.kit-inc{background:var(--warn-soft);border-color:var(--warn);border-left:4px solid var(--warn)}
+section.kit-inc h3{color:var(--warn)} section.kit-inc h3::before{content:"⚠\FE0E";margin-right:8px} section.kit-inc .sh small{color:var(--warn)}
+.kit-l .more[data-kit]{color:var(--warn);font-weight:600} .kit-l .more[data-kit]::before{content:"⚠\FE0E";margin-right:6px}
 /* «Protecciones del repositorio» (2.2.4, P93): la frase, quién la hace y su estado; lo que no se cumple, en el color del aviso */
 .protec .repo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)} .protec .rn{margin:0 0 6px;font-weight:600}
 .protec li{display:grid;grid-template-columns:1fr 150px 190px;gap:4px 14px;align-items:baseline;padding:4px 0;font-size:14px}
@@ -281,7 +288,9 @@ body.con-modal{overflow:hidden}
 const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
-  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio",
+  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio", escenarios: "Escenarios de prueba", verResumen: "Ver el resumen ↗",
+  escRepite: "Todas las pruebas corren solas en cada cambio que se propone. Las esenciales se vuelven a comprobar, aparte, en la verificación de cada fase posterior.",
+  escSinComprobar: "Sin comprobar: el último seguimiento no dice cuántos escenarios hay aprobados. Pídelo a Claude:",
   proteccionesSub: "Lo que impide que un cambio llegue a tus usuarios sin pasar por ti.", sinRepos: "La sección «Desarrollo» del proyecto no nombra ningún repositorio.",
   sePrueba: "Antes de tu sí se prueba en:", alAceptar: "Cuando aceptas:", sinEscribir: fila => `Sin escribir: falta «${fila}» en la configuración del proyecto`,
   protQue: "Qué protege", protQuien: "Quién", protEstado: "Estado", sinReglas: "Este repositorio aún no tiene las reglas.", sinComprobarConf: "Lo que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
@@ -473,14 +482,15 @@ function teToca(D){
 
 // los botones de una tarea: «hecho» y «fecha»; la que habla de decidir, «Decidir con Claude»
 // las tareas abiertas de un proyecto cuya fecha ya pasó, con la misma regla que «En riesgo» (estadoProyecto): sus índices en p.pasos
-function vencidasDe(D, p){
+// conHechas (2.2.5, Juanjo): en «Lo que sigue», una vencida marcada hecha se queda en su sitio, tachada, para poder deshacerla
+function vencidasDe(D, p, conHechas){
   if(!D || !D.hoy) return [];
-  return (p.pasos || []).map((s, i) => i).filter(i => { const s = p.pasos[i]; if(esEncabezado(s.texto) || hecho(D, p, s)) return false; const f = fechaDe(D, p, s); return f && diasEntre(f, D.hoy) > 0; });
+  return (p.pasos || []).map((s, i) => i).filter(i => { const s = p.pasos[i]; if(esEncabezado(s.texto) || (!conHechas && hecho(D, p, s))) return false; const f = fechaDe(D, p, s); return f && diasEntre(f, D.hoy) > 0; });
 }
 function marcas(D, p, s, i){
   const k = `${esc(p.id)}|${i}`, f = fechaDe(D, p, s);
   if(hablaDeDecidir(s.texto)) return `<div class="acts"><button type="button" class="chip" data-copia="${esc(frasePaso(p))}">Decidir con Claude</button><button type="button" class="chip" data-marca="fecha" data-k="${k}">${f ? "Nueva fecha" : "Poner fecha"}</button></div>`;
-  return `<div class="acts"><button type="button" class="chip" data-marca="hecho" data-k="${k}" aria-pressed="${hecho(D, p, s)}">${hecho(D, p, s) ? "Hecha ✓" : "Hecha"}</button><button type="button" class="chip" data-marca="fecha" data-k="${k}">${f ? "Nueva fecha" : "Poner fecha"}</button></div>`;
+  return `<div class="acts"><button type="button" class="chip" data-marca="hecho" data-k="${k}" aria-pressed="${hecho(D, p, s)}"${hecho(D, p, s) ? ` data-tip="Pulsa para deshacerlo: se quita la marca y la tarea sigue abierta"` : ""}>${hecho(D, p, s) ? "Deshacer «hecha»" : "Hecha"}</button><button type="button" class="chip" data-marca="fecha" data-k="${k}">${f ? "Nueva fecha" : "Poner fecha"}</button></div>`;
 }
 function pildora(x){
   if(x.tipo === "decidir") return `<span class="pill dec">Decidir</span>`;
@@ -599,7 +609,7 @@ function paginaProyecto(D, id, ver){
     if(dev) return h + seccionDesarrollo(p, (D.desarrollo || {})[p.id], ver, D.hoy);
     // 2.2.0 (P91): en «Proyecto», cuántos huecos tiene el kit, con la misma cuenta que el aviso de «Desarrollo», que abre
     const nKit = kitIncompleto(p, (D.desarrollo || {})[p.id], D.hoy).length;
-    if(nKit) h += `<p class="kit-l"><button type="button" class="more" data-kit data-go="p-${pid}-t-desarrollo">Kit incompleto: ${nKit}</button></p>`;
+    if(nKit) h += `<p class="kit-l"><button type="button" class="more" data-kit="${nKit}" data-go="p-${pid}-t-desarrollo">Kit incompleto · revísalo en Desarrollo</button></p>`;
   }
   const e = estatus(p.en_corto);
   if(!e.tit && !e.puntos.length) e.tit = p.estado_resumen || primeraFrase(p.estado_actual) || "";   // sin «En corto», el primer párrafo de su estado
@@ -613,7 +623,7 @@ function paginaProyecto(D, id, ver){
   if(k > 0) grupos.unshift(grupos.splice(k, 1)[0]);
   // 2.0.1 (Juanjo, 2026-12-05): las vencidas, en un grupo propio arriba de todo y siempre enteras, con su fecha en rojo; el
   // resto sigue igual, con 7 a la vista
-  const venc = p.cerrado ? [] : vencidasDe(D, p), enVenc = new Set(venc);
+  const venc = p.cerrado ? [] : vencidasDe(D, p, true), enVenc = new Set(venc);
   grupos.forEach(g => { g.is = g.is.filter(i => !enVenc.has(i)); });
   if(venc.length){ grupos.forEach(g => { if(!g.h) g.h = "Lo demás"; }); grupos.unshift({h: "Vencidas", id: "vencidas", todas: true, is: venc}); }   // sin encabezado, el resto quedaría bajo «Vencidas»
   const nTareas = grupos.reduce((n, g) => n + g.is.length, 0), lim = ver.pasos ? nTareas : A_LA_VISTA_LISTA + venc.length;
@@ -621,9 +631,9 @@ function paginaProyecto(D, id, ver){
   for(const g of grupos){
     const is = g.todas ? g.is : g.is.slice(0, Math.max(0, lim - vistas)); vistas += is.length;
     if(!is.length) continue;
-    if(g.h) h += `<p class="sub-h${g.id ? " venc-h" : ""}"${g.id ? ` id="${g.id}" tabindex="-1"` : ""}>${esc(g.h)}${g.id ? ` <span class="pill late">${is.length}</span>` : ""}</p>`;
+    if(g.h) h += `<p class="sub-h${g.id ? " venc-h" : ""}"${g.id ? ` id="${g.id}" tabindex="-1"` : ""}>${esc(g.h)}${g.id && is.some(i => !hecho(D, p, p.pasos[i])) ? ` <span class="pill late">${is.filter(i => !hecho(D, p, p.pasos[i])).length}</span>` : ""}</p>`;
     h += is.map(i => { const s = pasos[i], f = fechaDe(D, p, s);
-      return `<div class="row dos${hecho(D, p, s) ? " done" : ""}" data-paso="${i}"><div><div class="t">${inline(s.texto)}</div>${f ? `<div class="w">${enVenc.has(i) ? `<span class="venc-f">Vencida · ${fmtD(f)} · hace ${diasEntre(f, D.hoy)} ${diasEntre(f, D.hoy) === 1 ? "día" : "días"}</span>` : fmtD(f)}${f !== (s.fecha || null) ? " · fecha nueva, se escribe al sincronizar" : ""}</div>` : ""}</div>${p.cerrado ? "" : marcas(D, p, s, i)}</div>`; }).join("");
+      return `<div class="row dos${hecho(D, p, s) ? " done" : ""}" data-paso="${i}"><div><div class="t">${inline(s.texto)}</div>${f ? `<div class="w">${enVenc.has(i) ? `<span class="venc-f">Vencida · ${fmtD(f)} · hace ${diasEntre(f, D.hoy)} ${diasEntre(f, D.hoy) === 1 ? "día" : "días"}</span>` : fmtD(f)}${f !== (s.fecha || null) ? " · fecha nueva, se escribe al sincronizar" : ""}</div>` : ""}${hecho(D, p, s) ? `<div class="w" data-marcada-hecha>Marcada hecha · se escribe en la carpeta al sincronizar</div>` : ""}</div>${p.cerrado ? "" : marcas(D, p, s, i)}</div>`; }).join("");
   }
   if(!nTareas) h += `<p class="vacio">Sin siguientes pasos.</p>`;
   if(nTareas > vistas) h += botonVer("pasos", `Ver las ${nTareas}`);
@@ -735,7 +745,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
     if(faltan.length) h += `<p class="vacio">El diseño no tiene ${faltan.map(x => `«${esc(x)}»`).join(" ni ")}.</p>`;
     h += `</section>`;
   }
-  // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico, Protecciones del repositorio (2.2.4) y Plan, juntos y siempre; contra ellos se construye,
+  // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico, Protecciones del repositorio (2.2.4), Escenarios de prueba (2.2.5) y Plan, juntos y siempre; contra ellos se construye,
   // se sigue y se revisa. Un grupo con su rótulo, no un <h3>, para que cada caja siga siendo una sección
   h += `<div class="base" role="group" aria-labelledby="base-t"><div class="base-h"><p class="base-t" id="base-t">${TX.base}</p><p class="w">${TX.baseSub}</p></div>`;
   // «Alcance», lo primero: el del diseño; sin él, el del proyecto, con su nota
@@ -767,19 +777,38 @@ function seccionDesarrollo(p, dv, ver, hoy){
   h += `</section>`;
   // «Protecciones del repositorio» (2.2.4, P93): con la puesta en marcha, antes del plan
   h += seccionProtecciones(p, dv, seg);
+  // «Escenarios de prueba» (2.2.5, P97): lo que quien acepta aprobó, junto al plan, antes de él
+  h += seccionEscenarios(p, dv, seg);
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
-  const fases = pl.fases || [], vivas = fases.filter(x => x.estado !== "cerrada"), cerradas = fases.filter(x => x.estado === "cerrada");
+  // 2.2.5 (P98, Juanjo; decisionbits-product/method#2026-12-07): una fase se pliega solo cuando tiene piezas y todas están unidas o entregadas; la marca «cerrada»
+  // del plan no cuenta. Las plegadas van en una línea al principio, en orden cronológico, que las despliega y las vuelve a plegar
+  const fases = pl.fases || [], zsDe = x => (x.piezas || []).map(i => porId[i]).filter(Boolean);
+  const terminada = x => zsDe(x).length > 0 && zsDe(x).every(z => EST_PIEZA(z.estado) === "hecha");
+  const vivas = fases.filter(x => !terminada(x)), cerradas = fases.filter(terminada);
+  const lineaFase = x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
+    const completa = zs.length > 0 && !resto.length, def = v => v !== null && v !== undefined && v !== "";
+    // 2.2.5 (P98, Juanjo): una fase completa dice sus piezas y su total, sin «faltan 0 h»; una en curso, una barra de las
+    // horas estimadas de lo entregado y «12 de 20 h estimadas», para no confundirlas con las horas reales (P86)
+    const hNum = n => String(Math.round(+n * 10) / 10).replace(".", ",");
+    let hs = "";
+    if(def(x.horas_total)){
+      if(completa) hs = horasTxt(x.horas_total);
+      else if(def(x.horas_faltan) && +x.horas_total > 0){ const hecho = Math.max(0, +x.horas_total - +x.horas_faltan), pct = Math.min(100, Math.round(hecho / +x.horas_total * 100));
+        hs = `<span class="hbar" data-horas-barra data-tip="${esc(`${hNum(hecho)} h estimadas entregadas, faltan ${horasTxt(x.horas_faltan)}`)}"><i style="width:${pct}%"></i></span> ${hNum(hecho)} de ${horasTxt(x.horas_total)} estimadas`; }
+      else hs = `${horasTxt(x.horas_total)} estimadas`;
+    }
+    const cuenta = completa ? `${zs.length} ${zs.length === 1 ? "entregada" : "entregadas"}` : `${hechas.length} de ${zs.length} entregadas`;
+    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${verFase(x.version) ? "· " : ""}${cuenta}${hs ? " · " + hs : ""}</span></button>`
+      + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
+      + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; };
   h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p)}</div></div>`;
   const sueltas = (dv.avisos || []).map(a => String(a.texto || "").match(/^(\S+) es de la fase «[^»]*», que no está en «Fases»/)).filter(Boolean).map(m => m[1]);
   h += sueltas.map(z => `<p class="aviso-pl" data-suelta="${esc(z)}">${esc(TX.suelta(z))}</p>`).join("");
-  h += vivas.map(x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
-    const hs = x.horas_total !== null && x.horas_total !== undefined ? (x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)) : "";
-    const completa = zs.length > 0 && !resto.length;
-    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${verFase(x.version) ? "· " : ""}${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
-      + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
-      + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; }).join("");
-  if(cerradas.length) h += `<div class="fase" data-fases-cerradas="${cerradas.length}"><b>${cerradas.length} fase${cerradas.length === 1 ? " cerrada" : "s cerradas"}</b> <span class="w">${cerradas.reduce((n, x) => n + (x.piezas || []).length, 0)} piezas</span></div>`;
+  if(cerradas.length){ const abiertas = !!(ver && ver.fases), nP = cerradas.reduce((n, x) => n + (x.piezas || []).length, 0);
+    h += `<button type="button" class="fase fases-pl" data-fases-cerradas="${cerradas.length}" data-ver="fases" aria-expanded="${abiertas}"><span class="fl" aria-hidden="true">${abiertas ? "▾" : "▸"}</span> <b>${cerradas.length} ${cerradas.length === 1 ? "fase terminada" : "fases terminadas"}</b> <span class="w">· ${nP} ${nP === 1 ? "pieza" : "piezas"}</span></button>`;
+    if(abiertas) h += `<div class="fases-ab">${cerradas.map(lineaFase).join("")}</div>`; }
+  h += vivas.map(lineaFase).join("");
   if(!fases.length) h += `<p class="vacio">${dv.plan ? "El plan no tiene fases." : "Sin plan todavía."}</p>`;
   else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
   return h + `</section></div>`;
@@ -851,6 +880,30 @@ function seccionProtecciones(p, dv, seg){
     : `<p class="w pide" data-sin-configuracion>${TX.sinConfiguracion} <code class="pedir">${esc(`prepara la configuración de ${p.nombre || p.id}`)}</code></p>`;
   if(sin.has("seguimiento")) h += `<p class="w pide">${TX.sinComprobarReglas} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
   return h + `</section>`;
+}
+
+// «Escenarios de prueba» (2.2.5, P97, #2026-12-06-5): cuántos escenarios aprobados hay por repositorio, de cuántas piezas y
+// cuántos esenciales, según el último seguimiento, que los cuenta en el resumen de las pruebas de aceptación; el tablero no
+// lee GitHub. Sin resumen, «Sin escenarios aprobados», nunca un 0; un resumen sin la forma del kit dice que no se pudo
+// contar, con su enlace. El enlace se arma con el nombre del repositorio y la
+// ruta, solo si los dos son nombres simples; todo se escapa
+const REPO_SIMPLE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const RUTA_SIMPLE = p => /^[A-Za-z0-9_.\-\/]+$/.test(p) && !p.startsWith("/") && !p.split("/").some(x => x === "" || x === "." || x === "..");
+function seccionEscenarios(p, dv, seg){
+  const e = dv.escenarios && typeof dv.escenarios === "object" && Array.isArray(dv.escenarios.repos) ? dv.escenarios : null;
+  let h = `<section class="escen"><div class="sh"><h3>${TX.escenarios}</h3>${e && seg ? `<small>seguimiento del ${fechaT(seg)}</small>` : ""}</div>`;
+  if(!e) return h + `<p class="w pide">${TX.escSinComprobar} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p></section>`;
+  const num = v => /^\d+$/.test(String(v)) ? String(v) : "";
+  h += `<ul class="plain">` + e.repos.map(r => {
+    const repo = String(r.repo == null ? "" : r.repo), ruta = String(r.ruta == null ? "" : r.ruta);
+    const n = num(r.escenarios), z = num(r.piezas), s = num(r.esenciales);
+    const enlace = REPO_SIMPLE.test(repo) && RUTA_SIMPLE(ruta) ? ` <a href="${esc(`https://github.com/${repo}/blob/HEAD/${ruta}`)}" target="_blank" rel="noopener">${TX.verResumen}</a>` : "";
+    // 2.2.5 (P97, escenario 13): un resumen sin la forma del kit no se pudo contar; nunca se dice que no hay escenarios
+    if(r.sin_forma) return `<li data-escenarios="${esc(repo)}" data-sin-forma>El resumen de <code>${esc(repo)}</code> no tiene la forma del kit: no se pudieron contar sus escenarios.${enlace}</li>`;
+    if(r.sin || !n || n === "0") return `<li data-escenarios="${esc(repo)}" data-sin>Sin escenarios aprobados en <code>${esc(repo)}</code></li>`;
+    const pl = (k, uno, varios) => `${k} ${k === "1" ? uno : varios}`;
+    return `<li data-escenarios="${esc(repo)}"><b>${pl(n, "escenario aprobado", "escenarios aprobados")} en ${pl(z, "pieza", "piezas")} · ${pl(s, "esencial", "esenciales")}</b> <span class="w">· <code>${esc(repo)}</code></span>${enlace}</li>`; }).join("") + `</ul>`;
+  return h + `<p class="w">${TX.escRepite}</p></section>`;
 }
 
 // lo que se abre en la ventana (F14B, puntos 5 y 5e): el marco, el diseño, un dibujo y las tarjetas de fase y de pieza.
@@ -929,8 +982,16 @@ function tarjetaFase(dv, fid){
   let b = obj ? `<p class="lead">${inline(obj)}</p>` : `<p class="vacio">El plan no dice para qué es esta fase.</p>`;
   if(x.que_podra) b += `<p class="pq">${inline(x.que_podra)}</p>`;
   b += `<dl class="est"><dt>Versión</dt><dd>${verFase(x.version) ? esc(verFase(x.version)) : "por fijar"}</dd>`;
-  if(x.horas_total !== null && x.horas_total !== undefined) b += `<dt>Horas</dt><dd>${x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)}</dd>`;
-  b += `<dt>Piezas</dt><dd>${TX.piezasHechas(hechas, total)}</dd></dl>`;
+  // 2.2.5 (P98, revisión): la tarjeta dice lo mismo que la línea de la fase: completa, sin «faltan 0 h» ni «N de N»;
+  // las horas, «estimadas», para no confundirlas con las reales (P86)
+  const completa = total > 0 && hechas >= total, def = v => v !== null && v !== undefined && v !== "";
+  if(def(x.horas_total)){
+    const hs = completa ? `${horasTxt(x.horas_total)} estimadas`
+      : def(x.horas_faltan) ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)} estimadas`
+      : `${horasTxt(x.horas_total)} estimadas`;
+    b += `<dt>Horas</dt><dd>${hs}</dd>`;
+  }
+  b += `<dt>Piezas</dt><dd>${completa ? `${total} ${total === 1 ? "entregada" : "entregadas"}` : TX.piezasHechas(hechas, total)}</dd></dl>`;
   return marcoModal(`${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}`, b);
 }
 // la tarjeta de una pieza: qué entrega y para quién, su estado y su pull request y sus horas (2.0.1: sin «decisión pendiente»)
@@ -941,6 +1002,7 @@ function tarjetaPieza(dv, pid){
   let b = z.entrega ? `<p class="lead">${inline(z.entrega)}</p>` : `<p class="vacio">El plan no dice qué entrega.</p>`;
   b += `<dl class="est"><dt>Estado</dt><dd>${esc(z.estado || "sin estado")}${z.fecha_estado ? ` <span class="w">· seguimiento del ${fmtD(z.fecha_estado)}</span>` : ""}</dd>`;
   if(verFase(z.version)) b += `<dt>Versión</dt><dd>${esc(verFase(z.version))}</dd>`;
+  if(!z.tecnica && /^\d+$/.test(String(z.escenarios_aprobados || "")) && +z.escenarios_aprobados > 0) b += `<dt>Escenarios</dt><dd>${esc(String(z.escenarios_aprobados))}</dd>`;
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
   if(z.horas !== null && z.horas !== undefined) b += `<dt>Horas</dt><dd>${horasTxt(z.horas)} de sesión con IA</dd>`;
   if(z.tecnica) b += `<dt>Técnica</dt><dd>sin escenarios ni verificación</dd>`;
@@ -1025,7 +1087,7 @@ function actividad(D){
   const nom = x => String(x || "");   // ya llega con su nombre de «Quién es quién»: la puesta al día lo resuelve
   const dentro = f => !!hasta && String(f || "").slice(0, 10) >= desde && String(f || "").slice(0, 10) <= hasta;
   const per = {}, ars = {};
-  const persona = n => per[n] || (per[n] = {nombre: n, ses: 0, dec: 0, esc: 0, pub: 0, dias: new Set()});
+  const persona = n => per[n] || (per[n] = {nombre: n, ses: 0, dec: 0, esc: 0, pub: 0, dias: new Map()});   // día → sesiones
   for(const a of (D.areas || [])) if(legible(a)) ars[a.slug] = {slug: a.slug, nombre: a.nombre, ses: 0, dec: 0, pub: 0, mov: new Set()};
   for(const p of (D.proyectos || [])){
     if(!legible(p)) continue;
@@ -1034,7 +1096,7 @@ function actividad(D){
     for(const s of [...(p.sesiones || []), ...(p.sesiones_recientes || [])]){
       if(!esSesion(s.titulo) || !dentro(s.fecha)) continue;
       const e = (s.escribio || []).length, u = (s.publico || []).length;
-      if(s.quien){ const q = persona(nom(s.quien)); q.ses++; q.esc += e; q.pub += u; q.dias.add(String(s.fecha).slice(0, 10)); }
+      if(s.quien){ const q = persona(nom(s.quien)); q.ses++; q.esc += e; q.pub += u; const dia = String(s.fecha).slice(0, 10); q.dias.set(dia, (q.dias.get(dia) || 0) + 1); }
       if(ar){ ar.ses++; ar.pub += u; ar.mov.add(p.id); }
     }
     for(const d of (p.decisiones || [])){
@@ -1085,7 +1147,9 @@ function paginaCarpeta(D){
   const A = actividad(D);
   h += `<section><div class="sh"><h3>Actividad por persona</h3><small>últimos 28 días · del ${fmtD(A.desde)} al ${fmtD(A.hasta)}</small></div>`;
   for(const q of A.personas){
-    const tira = Array.from({length: DIAS_ACT}, (_, i) => `<i data-dia="${masDias(A.desde, i)}" class="${q.dias.has(masDias(A.desde, i)) ? "on" : ""}"></i>`).join("");
+    // 2.2.5: al pasar el ratón, cada día dice su fecha y cuántas sesiones tuvo («30 nov · 6 sesiones»), como antes de 2.0.0
+    const tira = Array.from({length: DIAS_ACT}, (_, i) => { const d = masDias(A.desde, i), n = q.dias.get(d) || 0, t = `${fmtD(d)} · ${n ? `${n} ${plural(n, "sesión", "sesiones")}` : "sin sesiones"}`;
+      return `<i data-dia="${d}" data-t="${esc(t)}" aria-label="${esc(t)}" class="${n ? "on" : ""}"></i>`; }).join("");
     h += `<div class="act" data-persona="${esc(q.nombre)}" data-ses="${q.ses}" data-dec="${q.dec}" data-esc="${q.esc}" data-pub="${q.pub}" data-dias="${q.dias.size}" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(q.nombre)}</b><div class="num"><span><b>${q.ses}</b> ${plural(q.ses, "sesión", "sesiones")}</span><span><b>${q.dec}</b> ${plural(q.dec, "decisión", "decisiones")}</span><span><b>${q.esc}</b> ${plural(q.esc, "escrito", "escritos")} · <b>${q.pub}</b> ${plural(q.pub, "publicado", "publicados")}</span></div></div><div class="tira" aria-label="Días con sesión en los últimos 28">${tira}</div></div>`;
   }
   if(!A.personas.length) h += `<p class="vacio">Nadie trabajó en estos 28 días.</p>`;
@@ -1115,7 +1179,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.2.4"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.2.5"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}
@@ -1283,6 +1347,7 @@ document.addEventListener("click", e => {
   if((b.getAttribute("role") === "tab" || b.dataset.kit !== undefined) && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
   if(b.dataset.go !== undefined){ if(b.closest("#idx")) menuIdx(false); VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
   if(b.dataset.todo){ VER = {...VER, todo: true}; render(); return; }
+  if(b.dataset.ver === "fases"){ VER = {...VER, fases: !VER.fases}; render(); return; }   // 2.2.5 (P98): se despliega y se vuelve a plegar
   if(b.dataset.ver){ VER = {...VER, [b.dataset.ver === "docs-lista" ? "docs_todos" : b.dataset.ver]: true}; render(); return; }
   if(b.dataset.docs){ VER = {...VER, docs: b.dataset.docs, docs_todos: false}; render(); return; }
   if(b.dataset.marca === "hecho"){ marcarHecho(b.dataset.k); return; }

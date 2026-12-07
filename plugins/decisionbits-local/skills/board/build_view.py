@@ -33,7 +33,7 @@ sizes; and meta/enfoque-candidatos.json, which does not go to the base: the upda
 """
 import sys, os, re, json, datetime, pathlib, hashlib, unicodedata
 
-ESTE_PLUGIN = "2.2.4"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.2.5"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 # --- quién escribe: «Quién es quién» y la tabla de áreas de guia.md, y la línea «Colabora:» de un proyecto ---
 # Since step 0 of the hosted version it lives in one place, the context_core package, and since P58 only once, as
@@ -1223,10 +1223,9 @@ def plan_by_state(view, plan_text):
         its_pieces = [pieces[i] for i in f["piezas"] if i in pieces]
         f["piezas_total"] = len(its_pieces)
         f["piezas_hechas"] = sum(1 for p in its_pieces if p["grupo"] == "hecha") if has_follow_up else None
+        # 2.2.5 (decisionbits-product/method#2026-12-07): the plan's mark «cerrada» no longer sets what is left to 0
         if not has_follow_up or f["horas_total"] is None:
             f["horas_faltan"] = None
-        elif f["estado"] == "cerrada":
-            f["horas_faltan"] = 0
         else:
             f["horas_faltan"] = round(sum(p["horas"] or 0 for p in its_pieces if p["grupo"] != "hecha") + (f["horas_cierre"] or 0), 2)
 

@@ -23,7 +23,7 @@ A decision does not wait for the close: it is written as soon as the person conf
 
 ## Close the session
 
-**In a thread** of a Claude project with a coordinator (2.1.0, P89), the thread is one session: before it is resolved, it proposes its close, as «How it is shown before writing» says, and waits for the yes; a thread is not resolved with work that is not registered.
+**In a thread** of a Claude project with a coordinator (2.1.0, P89), the thread is one session: before it is resolved, it proposes its close, as «How it is shown before writing» says, and waits for the yes; a thread is not resolved with work that is not registered. «Cierra el hilo», «termina el hilo» or «resuelve el hilo» count as «cierra la sesión» (2.2.5, P99): it proposes the close, with the yes writes it and then resolves the thread; with the no, the thread stays open. When it delivers what it was asked and nothing is left pending of it, it proposes the close in that same reply, without waiting to be asked. A thread resolved without a turn (by the person in the app, or when it stops) can write nothing: that is why each decision is registered as soon as it is confirmed, and the next opening warns of «Trabajo sin sesión».
 
 **The area's rules first.** The `Proyectos` block of the project's `area.md` and the house rules of `guia.md` may ask for something at closing (a pipeline row, another project's card). It is done in this close, as one more replacement in «otros», within what the account can write; if it asks to write in an area of another account, the text is prepared and the person is told whom to pass it to.
 

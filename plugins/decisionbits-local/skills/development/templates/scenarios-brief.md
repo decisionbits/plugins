@@ -18,7 +18,7 @@ Filled in by the session that builds before launching the `escenarios` subagent,
 [The templates or sample data needed and where they are.]
 
 ## 6. Where the files go
-[As «Acceptance tests» of the `CLAUDE.md` says: the files' names and how the runner runs them.]
+[As «Acceptance tests» of the `CLAUDE.md` says: the files' names and how the runner runs them. The summary goes in that folder as `SUMMARY.md` (or `RESUMEN.md` if the repository already has one), in the form the follow-up counts: one section `## <ID> · <name>` per piece, a table whose first column is «Título», one row per approved scenario, «(esencial)» at the end when it is, and what is added beyond the scenarios as rows starting «Añadido:».]
 
 ## 7. Where the work is left
 [One commit on the piece's branch, in a worktree of its own, without pushing and without touching the list of active pieces: the session that builds adds the piece to the list in the commit with its code.]

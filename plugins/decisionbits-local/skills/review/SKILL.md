@@ -44,7 +44,7 @@ Write in three or four lines what would have to be true if the objective is met,
 |---|---|
 | Errors | What is wrong: a datum, a rule, a calculation, code that fails, a broken path? |
 | Risks | What would fail in someone else's hands, with other data, at another scale, or in silence? |
-| Objective | What is missing to meet the objective, what is being built that does not serve it, what meets the letter and not the intent? |
+| Objective | What is missing to meet the objective, what is being built that does not serve it, what meets the letter and not the intent? In the pull request of the version that resolves a phase's last piece, also each line of the project's scope: delivered, planned for a named later phase, or withdrawn by a decision (decisionbits-product/method#2026-12-07-3) |
 | Efficiency | What costs too much: bytes loaded per operation, calls, time, and what could be removed or merged without losing anything? Measured, not estimated |
 
 Each reviewer is launched with the agents tool, all at once, each with the objective of step 2, the material, its lens and the reading rules: of other areas, only their public surface; what is restricted without access is named and skipped. None has seen the work while it was made. If the agents tool is not there, one pass per lens, and say the review was not independent.

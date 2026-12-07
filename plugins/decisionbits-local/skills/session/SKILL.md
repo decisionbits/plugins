@@ -1,6 +1,6 @@
 ---
 name: session
-description: "Opens and closes work sessions on a project. Use it when they say 'abre sesion', 'retomamos X', 'en que quedamos con...', 'cierra la sesion', 'guarda lo de hoy', 'terminamos' or 'cierra el proyecto', and when a project's responsible asks about theirs: '¿como va X?', '¿en que estatus esta X?', '¿que falta en X?', and for an area: '¿como va el area X?', 'actualiza el estatus del area'. Also the shared folder's permissions: 'revisa los permisos', 'aplica los permisos', '¿quien puede escribir donde?'; and the folder's maintenance: 'haz el mantenimiento de la carpeta', 'programa el mantenimiento'."
+description: "Opens and closes work sessions on a project. Use it when they say 'abre sesion', 'retomamos X', 'en que quedamos con...', 'cierra la sesion', 'cierra el hilo', 'termina el hilo', 'resuelve el hilo', 'guarda lo de hoy', 'terminamos' or 'cierra el proyecto', and when a project's responsible asks about theirs: '¿como va X?', '¿en que estatus esta X?', '¿que falta en X?', and for an area: '¿como va el area X?', 'actualiza el estatus del area'. Also the shared folder's permissions: 'revisa los permisos', 'aplica los permisos', '¿quien puede escribir donde?'; and the folder's maintenance: 'haz el mantenimiento de la carpeta', 'programa el mantenimiento'."
 ---
 
 # Session
@@ -23,7 +23,7 @@ Opening only reads. Before writing anything in the folder, load the annex `writi
 
 **During the session, a decision**: when the person takes something as decided and it passes the four cases of «What is registered as a decision» of `close.md` (it changes the scope, is hard to reverse, affects another project or person, or replaces an earlier one), it does not wait for the close: load `close.md` and `writing.md`, show it quoted as it will be written, and with the yes `close.py` writes it without closing the session. Several together, one yes. A yes to options Claude proposed decides too when it chooses between alternatives and commits what will be built (`close.md`, «When proposing»). The rest of what is chosen goes in «Avances» at closing.
 
-**In a thread** of a Claude project with a coordinator (2.1.0, P89), the thread is one session: it opens once, given the root and the project, and before it is resolved it proposes its close and waits for the yes (`close.md`).
+**In a thread** of a Claude project with a coordinator (2.1.0, P89; 2.2.5, P99), the thread is one session. Every thread with the folder's tools that is for work of a project opens its full session once, when it starts, even if nobody gave it the project or the root: if it does not know which project, it asks which project before working. Every thread for work of the root (the board, a new area, a question to the memory, permissions, maintenance) or a scheduled task asks for no project and opens no session. Before it is resolved it proposes its close and waits for the yes (`close.md`); «cierra el hilo», «termina el hilo» or «resuelve el hilo» count as «cierra la sesión».
 
 **The root** is the connected folder with `guia.md` and `metodo.md` at its first level, by the path `get_device_info` gives. Never say there is no folder without having listed them; with none, `no-folder.md`. With more than one root, ask which one is worked in, and the session stays in it. If the project is not clear, ask; never assume the last one used.
 
