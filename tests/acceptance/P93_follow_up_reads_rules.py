@@ -1,32 +1,34 @@
 #!/usr/bin/env python3
-"""P93 · The follow-up reads the kit (esencial) (scenarios approved: Juanjo Jiménez-Alfaro, 2026-12-06, «Sí, los dos»,
-decisionbits-product/plugin#2026-12-06-4).
+"""P93 · The follow-up reads the rules (esencial) (second version of P93, «The repository's protections»: scenarios
+10 to 20 of `taller/escenarios-P92-P93.md`, which replace the first version's after Juanjo Jiménez-Alfaro's objection of
+2026-12-06; approved by Juanjo Jiménez-Alfaro on 2026-12-06, decisionbits-product/plugin#2026-12-06-7).
 
-10. (esencial) The follow-up reads the kit. Given a repository of «Repositorios» whose default branch has a `CLAUDE.md`
-    with the kit's table, when `follow_up.py` runs, then for that repository it reads three things: how it is reviewed
-    (the cell «How it is reviewed»), how it is tested (the cell «How it is tested») and whether it follows the light
-    path.
+10. (esencial) The follow-up reads the rules. Given a repository of «Repositorios», when `follow_up.py` runs, then it
+    reads `CLAUDE.md` and `.github/workflows/pruebas-aceptacion.yml` from its default branch and records one state for
+    the repository: «al día» (the kit's table, the rules' sentence on how a version travels, and `ready_for_review` in
+    the control), «anteriores» (the control lacks `ready_for_review`, whatever `CLAUDE.md` says), «incompletas» (the
+    sentence is missing), «sin reglas» (no `CLAUDE.md`, or one without the kit's table) or «sin control de pruebas» (no
+    control). It copies no text from either file.
 
-How it is called (decided in the scenarios' brief): follow_up.py <root> <area/project> --asked-by "<Name>" --save, as
-P81 runs it (P81_never_gh.py: a fake `gh` that must not run, no token, the network closed but for 127.0.0.1), over P81's
-sample root, against a fake GitHub written here that answers what P81's does (the repository, its pull requests and
-releases, who merged each) plus GitHub's contents API: `repos/{repo}/contents/CLAUDE.md` and
-`repos/{repo}/contents/.github/workflows/pruebas-aceptacion.yml`, as JSON with the file in base64 in «content» (with a
-line break every 60 characters, as GitHub sends it), 404 when the file is not there, and the refusals a test asks for
-(403 with the rate limit spent, 500…).
-Here the repository's default branch is «trunk», and its CLAUDE.md is the kit's template
-(skills/development/templates/claude-md.md, its markdown block) with «How it is tested» filled in and the light path's
-sentence in its rules; its control is the kit's workflow template, which has `ready_for_review` among its triggers. The
-two contents requests ask for that branch (`ref=trunk`, or no `ref`, which GitHub reads as the default branch; never
-another). The saved entry has, for `muestra/portal`, a line «- `muestra/portal` — revisión: …; pruebas: …; camino
-ligero: sí»: the review is the cell's first sentence cut to at most 200 characters (the template's is 383 long), the
-tests the cell as filled in, and «sí».
+How it is called: follow_up.py <root> <area/project> --asked-by "<Name>" --save, as P81 runs it (P81_never_gh.py: a
+fake `gh` that must not run, no token, the network closed but for 127.0.0.1), over P81's sample root, against a fake
+GitHub written here that answers what P81's does (the repository, its pull requests and releases, who merged each) plus
+GitHub's contents API: `repos/{repo}/contents/CLAUDE.md` and `repos/{repo}/contents/.github/workflows/
+pruebas-aceptacion.yml`, as JSON with the file in base64 in «content» (a line break every 60 characters, as GitHub sends
+it), 404 when the file is not there, and the refusals a test asks for (403 with the rate limit spent, 500…).
+Seven repositories in «Repositorios», each with the kit's CLAUDE.md template (skills/development/templates/claude-md.md,
+its markdown block) and the kit's workflow template, or a variation: both signs (the first with its default branch
+«trunk», whose two contents requests ask `ref=trunk` or no `ref`, never another); the sentence without
+`ready_for_review`; `ready_for_review` without the sentence; neither; no CLAUDE.md; a CLAUDE.md without the table; no
+control. The saved entry's block has one line per repository, `` - `owner/repo` — reglas: <state> `` (the «- » may be
+missing), with «al día», «anteriores», «incompletas», «anteriores», «sin reglas», «sin reglas», «sin control de pruebas»;
+and no line of the block carries any text of the CLAUDE.md's cells (its «How it is tested», «How it is reviewed»).
 
 This file also keeps what P93's script-side tests share (the fake GitHub with the contents API and its refusals, the
-CLAUDE.md and control files, how the kit's block of an entry is read): the other P93_* import it. How each scenario is
-read is in SUMMARY.md.
-Usage, from the repository root: python3 -I tests/acceptance/P93_follow_up_reads_kit.py (0 passes, 1 fails, 2 could not
-be set up).
+CLAUDE.md and control files, how the block of an entry is read): the other P93_* import it. How each scenario is read is
+in SUMMARY.md.
+Usage, from the repository root: python3 -I tests/acceptance/P93_follow_up_reads_rules.py (0 passes, 1 fails, 2 could
+not be set up).
 """
 import pathlib, sys
 
@@ -43,9 +45,8 @@ CLAUDE_TEMPLATE = TEMPLATES / "claude-md.md"
 CONTROL_TEMPLATE = TEMPLATES / "acceptance-tests.yml"
 CLAUDE = "CLAUDE.md"
 CONTROL = ".github/workflows/pruebas-aceptacion.yml"
-BLOCK = "**El kit en cada repositorio:**"
-CHECK = "pruebas de aceptación"
-CUT = 200
+BLOCK = "**Las reglas de cada repositorio:**"
+STATES = ("al día", "anteriores", "incompletas", "sin reglas", "sin control de pruebas")
 
 # what the repositories' CLAUDE.md say in «How it is tested» (one sentence each)
 TESTED = "`python3 -m pytest --ignore=tests/aceptacion` with Python 3.9 and the current one"
@@ -129,12 +130,6 @@ def control(ready=True):
     return t
 
 
-def first_sentence(cell):
-    """The cell's first sentence, «|» as «/», line breaks as spaces, without its final period."""
-    s = re.split(r"(?<=[.!?])\s+", cell.strip(), maxsplit=1)[0]
-    return re.sub(r"\s+", " ", s.replace("|", "/")).strip().rstrip(".")
-
-
 # ---------- the fake GitHub, with the contents API and refusals ----------
 class Refusal:
     """What GitHub answers instead of a file: a status code, a message and headers."""
@@ -146,6 +141,8 @@ class Refusal:
 RATE_LIMIT = Refusal(403, "API rate limit exceeded for 127.0.0.1.", {"X-RateLimit-Remaining": "0", "X-RateLimit-Limit": "60"})
 NOT_ACCESSIBLE = Refusal(403, "Resource not accessible by integration")
 SERVER_ERROR = Refusal(500, "Server Error")
+# what GitHub answers for a file over 1 MB: no content, «encoding: none»
+TOO_BIG = {"type": "file", "encoding": "none", "name": "CLAUDE.md", "path": "CLAUDE.md", "size": 1500000, "content": ""}
 
 
 def contents(path, text):
@@ -164,6 +161,8 @@ def repository(repo, claude=None, control_=None, branch="main", pulls=None, merg
     r[f"repos/{repo}"]["default_branch"] = branch
     for path, v in ((CLAUDE, claude), (CONTROL, control_)):
         if isinstance(v, Refusal):
+            r[f"repos/{repo}/contents/{path}"] = v
+        elif isinstance(v, dict):   # an answer as it is (TOO_BIG)
             r[f"repos/{repo}/contents/{path}"] = v
         elif v is not None:
             r[f"repos/{repo}/contents/{path}"] = contents(path, v)
@@ -247,7 +246,7 @@ def run(repos, previous=None):
 
 # ---------- the kit's block of an entry ----------
 LINE = re.compile(r"^(?:-\s+)?`([^`]+)`\s+—\s+(.*?)\s*$")
-DETAIL = re.compile(r"^revisión: (.*?); pruebas: (.*?); camino ligero: (.*)$")
+RULES = re.compile(r"^reglas: (.*?)\.?$")
 
 
 def block(text):
@@ -275,24 +274,10 @@ def repo_lines(text):
     return out
 
 
-def detail(rest):
-    """(revisión, pruebas, camino ligero) of a line with the three, or None."""
-    m = DETAIL.match(rest or "")
-    return (m.group(1), m.group(2), m.group(3)) if m else None
-
-
-def cut_problems(what, got, cell, problems):
-    """That got is the cell's first sentence, cut to at most 200 characters (a final «…» or «...» counts in them)."""
-    full = first_sentence(cell)
-    if len(got) > CUT:
-        problems.append(f"{what}: it is {len(got)} characters long, more than {CUT}: «{got[:80]}…»")
-    v = re.sub(r"(…|\.\.\.)$", "", got).rstrip().rstrip(".")
-    if len(full) <= CUT:
-        if v != full:
-            problems.append(f"{what}: it says «{got}», not the cell's first sentence «{full}»")
-    elif not full.startswith(v) or len(v) < CUT // 2:
-        problems.append(f"{what}: it says «{got}», which is not the start of the cell's first sentence «{full[:120]}…» "
-                        f"cut to at most {CUT} characters")
+def state(rest):
+    """The state of a line «reglas: <state>», or None."""
+    m = RULES.match(rest or "")
+    return m.group(1).strip() if m else None
 
 
 def saved_problems(what, rc, out, text, problems):
@@ -315,25 +300,38 @@ def ref_problems(gh, repo, branch, problems):
                 problems.append(f"follow_up.py asked for {path} of {repo} at ref={q['ref']}, not its default branch «{branch}»")
 
 
+# the seven repositories of scenario 10: (name, CLAUDE.md, control, the state it must record)
+def cases():
+    return [("muestra/portal", claude_md(), control(), "al día"),
+            ("muestra/frase", claude_md(), control(ready=False), "anteriores"),
+            ("muestra/control", claude_md(light=False), control(), "incompletas"),
+            ("muestra/nada", claude_md(light=False), control(ready=False), "anteriores"),
+            ("muestra/sin-claude", None, control(), "sin reglas"),
+            ("muestra/prosa", WITHOUT_TABLE, control(), "sin reglas"),
+            ("muestra/sin-control", claude_md(), None, "sin control de pruebas")]
+
+
 def scenarios(inf):
     problems = []
-    repo = "muestra/portal"
-    rc, out, root, text, gh = run({repo: repository(repo, claude_md(), control(), branch="trunk")})
-    ref_problems(gh, repo, "trunk", problems)
-    if saved_problems("a repository with the kit", rc, out, text, problems):
-        rest = repo_lines(text).get(repo)
-        d = detail(rest)
-        if rest is None:
-            problems.append(f"the kit's block has no line for `{repo}`: {block(text)[1]}")
-        elif d is None:
-            problems.append(f"the line of `{repo}` does not read «revisión: …; pruebas: …; camino ligero: …»: «{rest[:200]}»")
-        else:
-            cut_problems(f"the review of `{repo}`", d[0], template_cell("How it is reviewed"), problems)
-            if d[1].rstrip(".") != first_sentence(TESTED):
-                problems.append(f"the tests of `{repo}` say «{d[1]}», not «{TESTED}»")
-            if d[2] != "sí":
-                problems.append(f"the light path of `{repo}` says «{d[2]}», not «sí»")
-    inf.escenario("The follow-up reads the kit (esencial)", problems)
+    cs = cases()
+    repos = {}
+    for n, (repo, claude, ctrl, _) in enumerate(cs):
+        repos[repo] = repository(repo, claude, ctrl, branch="trunk" if n == 0 else "main", pulls=None if n == 0 else [])
+    rc, out, root, text, gh = run(repos)
+    ref_problems(gh, "muestra/portal", "trunk", problems)
+    if saved_problems("seven repositories", rc, out, text, problems):
+        lines = repo_lines(text)
+        for repo, _, _, want in cs:
+            rest = lines.get(repo)
+            if rest is None:
+                problems.append(f"the block has no line for `{repo}`: {block(text)[1]}")
+            elif state(rest) != want:
+                problems.append(f"the line of `{repo}` is «{rest[:160]}», not «reglas: {want}»")
+        _, ls = block(text)
+        for cell in (TESTED, template_cell("How it is reviewed")[:40], "pytest", "review"):
+            if any(cell in l for l in ls):
+                problems.append(f"the block copies text of a CLAUDE.md («{cell}»): {ls}")
+    inf.escenario("The follow-up reads the rules (esencial)", problems)
 
 
 if __name__ == "__main__":   # the other P93_* import what they share from here
