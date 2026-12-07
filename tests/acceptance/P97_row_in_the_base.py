@@ -65,6 +65,8 @@ def href(r):
 
 
 def block_line(r):
+    if r.get("sin_forma"):
+        return f"- `{r['repo']}` — resumen sin la forma del kit, sin contar · {r['ruta']}"
     if r.get("sin"):
         return f"- `{r['repo']}` — sin escenarios aprobados"
     return f"- `{r['repo']}` — {r['escenarios']} escenarios en {r['piezas']} piezas, {r['esenciales']} esenciales · {r['ruta']}"
@@ -95,12 +97,16 @@ def norm_repo(r):
     """A repository of follow_up_scenarios as text, to compare 349 and "349" alike; None if it is not a dict."""
     if not isinstance(r, dict):
         return None
+    if r.get("sin_forma"):
+        return {"repo": r.get("repo"), "ruta": r.get("ruta"), "sin_forma": True}
     if r.get("sin"):
         return {"repo": r.get("repo"), "sin": True}
     return {k: (str(r.get(k)) if r.get(k) is not None else None) for k in ("repo", "ruta", "escenarios", "piezas", "esenciales")}
 
 
 def norm_expected(r):
+    if r.get("sin_forma"):
+        return {"repo": r["repo"], "ruta": r["ruta"], "sin_forma": True}
     return {"repo": r["repo"], "sin": True} if r.get("sin") else {k: str(r[k]) for k in ("repo", "ruta", "escenarios", "piezas", "esenciales")}
 
 

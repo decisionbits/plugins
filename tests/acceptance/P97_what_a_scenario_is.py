@@ -4,7 +4,10 @@ on 2026-12-07, «Sí, los 12»).
 
 4. What a scenario is. A row of a table whose header starts with «Title» or «Título» is one scenario. A row whose title
    starts with «Added», «Añadido» (with or without bold or parentheses) or «(no se cuenta)» is a control case and does
-   not count. A title that ends in «(esencial)» counts as essential.
+   not count. A title that ends in «(esencial)» counts as essential. This is the form the kit asks for: the scenarios
+   agent writes the summary with one section «## <ID> · <name>» per piece, a table whose first column starts with
+   «Título», one row per approved scenario, «(esencial)» at the end when it is, control cases starting with «Añadido».
+   (Changed on 2026-12-07 with Juanjo's yes: the form is now fixed by the kit; scenario 14 checks the templates.)
 
 Through follow_up.py --save against the fake GitHub of P97_finds_the_summary.py, one repository `muestra/portal`
 (`ACEPTACION: tests/acceptance`) whose SUMMARY.md, written here, has under «## P01 · Lista» a table «| Title it prints |
