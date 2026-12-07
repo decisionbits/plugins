@@ -424,7 +424,14 @@ _CONTROL_CASE = re.compile(r"^[*(\s]*(added|anadido|no se cuenta)\b")
 def acceptance_folder(control):
     """The acceptance tests' folder, from the line «ACEPTACION:» of the control; None without it."""
     m = _ACCEPTANCE.search(control or "")
-    return m.group(1).strip("/") if m else None
+    if not m:
+        return None
+    parts = [x for x in m.group(1).split("/") if x]
+    while parts and parts[0] == ".":
+        parts.pop(0)
+    if not parts or any(x in (".", "..") for x in parts):
+        raise GitHub(f"sin comprobar: la carpeta de ACEPTACION del control no es una ruta simple ({m.group(1)})")
+    return "/".join(parts)
 
 
 def count_scenarios(text, plan_ids):
