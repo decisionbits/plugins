@@ -875,8 +875,10 @@ function seccionEscenarios(p, dv, seg){
   h += `<ul class="plain">` + e.repos.map(r => {
     const repo = String(r.repo == null ? "" : r.repo), ruta = String(r.ruta == null ? "" : r.ruta);
     const n = num(r.escenarios), z = num(r.piezas), s = num(r.esenciales);
-    if(r.sin || !n || n === "0") return `<li data-escenarios="${esc(repo)}" data-sin>Sin escenarios aprobados en <code>${esc(repo)}</code></li>`;
     const enlace = REPO_SIMPLE.test(repo) && RUTA_SIMPLE(ruta) ? ` <a href="${esc(`https://github.com/${repo}/blob/HEAD/${ruta}`)}" target="_blank" rel="noopener">${TX.verResumen}</a>` : "";
+    // 2.2.5 (P97, escenario 13): un resumen sin la forma del kit no se pudo contar; nunca se dice que no hay escenarios
+    if(r.sin_forma) return `<li data-escenarios="${esc(repo)}" data-sin-forma>El resumen de <code>${esc(repo)}</code> no tiene la forma del kit: no se pudieron contar sus escenarios.${enlace}</li>`;
+    if(r.sin || !n || n === "0") return `<li data-escenarios="${esc(repo)}" data-sin>Sin escenarios aprobados en <code>${esc(repo)}</code></li>`;
     const pl = (k, uno, varios) => `${k} ${k === "1" ? uno : varios}`;
     return `<li data-escenarios="${esc(repo)}"><b>${pl(n, "escenario aprobado", "escenarios aprobados")} en ${pl(z, "pieza", "piezas")} · ${pl(s, "esencial", "esenciales")}</b> <span class="w">· <code>${esc(repo)}</code></span>${enlace}</li>`; }).join("") + `</ul>`;
   return h + `<p class="w">${TX.escRepite}</p></section>`;

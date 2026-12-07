@@ -435,14 +435,15 @@ def acceptance_folder(control):
 
 
 def count_scenarios(text, plan_ids):
-    """The approved scenarios of an acceptance summary (2.2.5, P97): ({piece: n}, total, essential). A scenario is a
+    """The approved scenarios of an acceptance summary (2.2.5, P97): ({piece: n}, total, essential, rows), rows being
+    the rows in the kit's form (in a scenarios table under a piece of the plan), control cases included. A scenario is a
     row of a table whose header starts with «Title» or «Título»; a control case («Added», «Añadido», «(no se cuenta)»)
     does not count; a title ending in «(esencial)» is essential. A row belongs to the nearest heading above it that starts
     with identifiers of the plan; a lower heading without them keeps the piece, one of the same or a higher level ends it,
     and a heading of something the plan does not have («F14B») gives its rows no piece. A row under no piece counts for
     nothing; one under two pieces counts once in the total and once for each. No text of the summary is kept."""
     known = {fold(i): i for i in plan_ids}
-    per, total, essential = {}, 0, 0
+    per, total, essential, rows = {}, 0, 0, 0
     cur, level, table = None, 0, False
     fence = None
     for line in (text or "").splitlines():
@@ -472,36 +473,50 @@ def count_scenarios(text, plan_ids):
             continue
         if table != "scen" or re.fullmatch(r"[-:| ]+", s):
             continue
-        if not cur or _CONTROL_CASE.match(first):
+        if not cur:
+            continue
+        rows += 1
+        if _CONTROL_CASE.match(first):
             continue
         total += 1
         if re.search(r"\(esencial\)$", first.rstrip("*` .")):
             essential += 1
         for pid in cur:
             per[pid] = per.get(pid, 0) + 1
-    return per, total, essential
+    return per, total, essential, rows
 
 
 def scenarios_of(repo, branch, control, plan_ids):
     """The approved scenarios of one repository, from the summary in its acceptance folder: None when it has no
-    control or no summary («sin escenarios aprobados»), else {ruta, piezas: {piece: n}, escenarios, esenciales}.
-    Raises GitHub with «sin comprobar: …» when GitHub refuses the summary other than with a 404."""
+    control, no summary, or one whose rows in the kit's form are all control cases («sin escenarios aprobados»);
+    {ruta, sin_forma: True} when a summary is there but has no row in the kit's form (the board then says it could not
+    count them, never that there are none); else {ruta, piezas: {piece: n}, escenarios, esenciales}. SUMMARY.md first;
+    RESUMEN.md is read when SUMMARY.md is missing or counts nothing. Raises GitHub with «sin comprobar: …» when GitHub
+    refuses a summary other than with a 404."""
     folder = acceptance_folder(control) if control is not None else None
     if not folder:
         return None
+    found = None   # (path, rows) of the first summary read that counted nothing
     for name in SUMMARIES:
         path = f"{folder}/{name}"
         text = content(repo, path, branch)
         if text is None:
             continue
-        per, total, essential = count_scenarios(text, plan_ids)
-        return {"ruta": path, "piezas": per, "escenarios": total, "esenciales": essential} if total else None
+        per, total, essential, rows = count_scenarios(text, plan_ids)
+        if total:
+            return {"ruta": path, "piezas": per, "escenarios": total, "esenciales": essential}
+        if found is None or (rows and not found[1]):
+            found = (path, rows)
+    if found and not found[1]:
+        return {"ruta": found[0], "sin_forma": True}
     return None
 
 
 def scenarios_line(repo, s):
     if not s:
         return f"- `{repo}` — sin escenarios aprobados"
+    if s.get("sin_forma"):
+        return f"- `{repo}` — resumen sin la forma del kit, sin contar · {s['ruta']}"
     n = len(s["piezas"])
     return (f"- `{repo}` — {s['escenarios']} escenario{'' if s['escenarios'] == 1 else 's'} en {n} pieza{'' if n == 1 else 's'}, "
             f"{s['esenciales']} esencial{'' if s['esenciales'] == 1 else 'es'} · {s['ruta']}")

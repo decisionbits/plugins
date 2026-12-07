@@ -790,12 +790,14 @@ def follow_up_rules(text: str):
 _SCEN_HEAD = re.compile(r"^\s*\*\*Escenarios aprobados:\*\*\s*$")
 _SCEN_REPO = re.compile(r"^\s*(?:[-*]\s+)?`([^`\s]+/[^`\s]+)`\s+—\s+(.*?)\.?\s*$")
 _SCEN_COUNTS = re.compile(r"^(\d+)\s+escenarios?\s+en\s+(\d+)\s+piezas?,\s+(\d+)\s+esencial(?:es)?\s+·\s+(\S+)$")
+_SCEN_NO_FORM = re.compile(r"^resumen sin la forma del kit, sin contar\s+·\s+(\S+?)\.?$")
 
 
 def follow_up_scenarios(text: str):
     """The approved scenarios of the newest entry (2.2.5, P97): None when it has no block «Escenarios aprobados»
     (a follow-up written before 2.2.5), else {"repos": [...], "piezas": {piece: n}}, each repository as
-    {repo, ruta, escenarios, piezas, esenciales} or {repo, sin: True}, in the block's order; the pieces from the
+    {repo, ruta, escenarios, piezas, esenciales}, {repo, ruta, sin_forma: True} (a summary without the kit's form) or
+    {repo, sin: True}, in the block's order; the pieces from the
     column «Escenarios» of the pieces' table, without those whose cell is «—»."""
     date, body = _newest_entry(text or "")
     if not date:
@@ -816,7 +818,10 @@ def follow_up_scenarios(text: str):
         if not m:
             continue
         c = _SCEN_COUNTS.match(m.group(2).strip())
-        if c:
+        f = None if c else _SCEN_NO_FORM.match(m.group(2).strip())
+        if f:
+            repos.append({"repo": m.group(1), "ruta": f.group(1), "sin_forma": True})
+        elif c:
             repos.append({"repo": m.group(1), "ruta": c.group(4), "escenarios": int(c.group(1)),
                           "piezas": int(c.group(2)), "esenciales": int(c.group(3))})
         else:
