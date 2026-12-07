@@ -133,6 +133,7 @@ button.fases-pl{display:block;width:100%;text-align:left;font:inherit;color:inhe
 .tira i{width:7px;height:14px;border-radius:2px;background:var(--paper)}
 .tira i.on{background:var(--accent)}
 .tira i{position:relative} .tira i[data-t]:hover::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);right:0;background:var(--ink);color:var(--card);font:italic 12.5px/1.2 var(--body);padding:5px 9px;border-radius:5px;white-space:nowrap;z-index:5;pointer-events:none}
+.hbar{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--paper);overflow:hidden;vertical-align:middle;margin:0 2px} .hbar i{display:block;height:100%;background:var(--accent)}
 .barra{display:flex;height:9px;border-radius:5px;background:var(--paper);overflow:hidden;margin:6px 0}
 .barra i{display:block;height:100%}
 .barra .s{background:var(--accent)} .barra .d{background:var(--accent);opacity:.45} .barra .p{background:var(--warn)}
@@ -780,15 +781,25 @@ function seccionDesarrollo(p, dv, ver, hoy){
   h += seccionEscenarios(p, dv, seg);
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
-  // 2.2.5 (P98, Juanjo): una fase se pliega cuando tiene piezas y todas están unidas o entregadas, o cuando el plan la marca
-  // «cerrada»; las plegadas van en una línea al principio, en orden cronológico, que las despliega y las vuelve a plegar
+  // 2.2.5 (P98, Juanjo; decisionbits-product/method#2026-12-07): una fase se pliega solo cuando tiene piezas y todas están unidas o entregadas; la marca «cerrada»
+  // del plan no cuenta. Las plegadas van en una línea al principio, en orden cronológico, que las despliega y las vuelve a plegar
   const fases = pl.fases || [], zsDe = x => (x.piezas || []).map(i => porId[i]).filter(Boolean);
-  const terminada = x => x.estado === "cerrada" || (zsDe(x).length > 0 && zsDe(x).every(z => EST_PIEZA(z.estado) === "hecha"));
+  const terminada = x => zsDe(x).length > 0 && zsDe(x).every(z => EST_PIEZA(z.estado) === "hecha");
   const vivas = fases.filter(x => !terminada(x)), cerradas = fases.filter(terminada);
   const lineaFase = x => { const zs = (x.piezas || []).map(i => porId[i]).filter(Boolean), hechas = zs.filter(z => EST_PIEZA(z.estado) === "hecha"), resto = zs.filter(z => EST_PIEZA(z.estado) !== "hecha");
-    const hs = x.horas_total !== null && x.horas_total !== undefined ? (x.horas_faltan !== null && x.horas_faltan !== undefined ? `faltan ${horasTxt(x.horas_faltan)} de ${horasTxt(x.horas_total)}` : horasTxt(x.horas_total)) : "";
-    const completa = zs.length > 0 && !resto.length;
-    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${verFase(x.version) ? "· " : ""}${hechas.length} de ${zs.length} entregadas${hs ? " · " + hs : ""}</span></button>`
+    const completa = zs.length > 0 && !resto.length, def = v => v !== null && v !== undefined && v !== "";
+    // 2.2.5 (P98, Juanjo): una fase completa dice sus piezas y su total, sin «faltan 0 h»; una en curso, una barra de las
+    // horas estimadas de lo entregado y «12 de 20 h estimadas», para no confundirlas con las horas reales (P86)
+    const hNum = n => String(Math.round(+n * 10) / 10).replace(".", ",");
+    let hs = "";
+    if(def(x.horas_total)){
+      if(completa) hs = horasTxt(x.horas_total);
+      else if(def(x.horas_faltan) && +x.horas_total > 0){ const hecho = Math.max(0, +x.horas_total - +x.horas_faltan), pct = Math.min(100, Math.round(hecho / +x.horas_total * 100));
+        hs = `<span class="hbar" data-horas-barra data-tip="${esc(`${hNum(hecho)} h estimadas entregadas, faltan ${horasTxt(x.horas_faltan)}`)}"><i style="width:${pct}%"></i></span> ${hNum(hecho)} de ${horasTxt(x.horas_total)} estimadas`; }
+      else hs = `${horasTxt(x.horas_total)} estimadas`;
+    }
+    const cuenta = completa ? `${zs.length} ${zs.length === 1 ? "entregada" : "entregadas"}` : `${hechas.length} de ${zs.length} entregadas`;
+    return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${verFase(x.version) ? "· " : ""}${cuenta}${hs ? " · " + hs : ""}</span></button>`
       + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
       + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; };
   h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p)}</div></div>`;

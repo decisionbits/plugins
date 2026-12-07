@@ -1553,14 +1553,16 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 7 December 2026, with one change
 
 | Título | Situación | Qué pasa |
 |---|---|---|
-| What folds (esencial) | F1 «cerrada» (P01 unida), F2 «en curso» with P02 entregada, F3 «cerrada» with P03 pending, F4 with P04 unida and P05 en curso, F5 pending without pieces | F4 and F5 show; one `data-fases-cerradas="3"`; no P01, P02 or P03 |
-| The fold line (esencial) | The same plan, folded and unfolded | A `<button>` «3 fases terminadas · 3 piezas», `data-ver="fases"`, before F4; unfolded, `aria-expanded="true"` and F1, F2, F3, F4, F5 in order, F1 and F2 with ✓ and «1 de 1 entregadas», F3 «0 de 1», F1 with «1.0.0» |
-| Their pieces open the same | Unfolded | P01, P02 and P03 on the same tag as P04; F1 to F3 on a `<button>` |
-| A phase without pieces | F1 without pieces «en curso», then «cerrada» | Nothing folds; then F1 folds, «1 fase terminada» |
-| Without follow-up | The plan of the first, no piece with a state | F1 and F3 fold; F2, F4 and F5 show |
+| What folds (esencial) | F1 «cerrada» (P01 unida), F2 «en curso» with P02 entregada, F3 «cerrada» with P03 pending, F4 with P04 unida and P05 en curso, F5 pending without pieces | F3, F4 and F5 show; one `data-fases-cerradas="2"`; no P01 or P02 |
+| The fold line (esencial) | The same plan, folded and unfolded | A `<button>` «2 fases terminadas · 2 piezas», `data-ver="fases"`, before F3; unfolded, `aria-expanded="true"` and F1, F2, F3, F4, F5 in order, F1 and F2 with ✓ and «1 entregada», F3 «0 de 1», F1 with «1.0.0» |
+| Their pieces open the same | Unfolded | P01 and P02 on the same tag as P04; F1 and F2 on a `<button>` |
+| A phase without pieces | F1 without pieces «en curso», then «cerrada» | Nothing folds, either time |
+| Without follow-up | The plan of the first, no piece with a state | Nothing folds; F1 to F5 show |
 | A complete phase's line | Unfolded: F1 with one piece and 4 h, F2 with two and 18 h, none left | «1 entregada · 4 h», «2 entregadas · 18 h»; no «de N entregadas», no «faltan» |
 | The hours of a phase in progress | F4 with 20 h, 8 left; F5 with 6 h and nothing left said | F4: a `data-horas-barra` filled to 60%, «12 de 20 h estimadas», hover «12 h estimadas entregadas, faltan 8 h», no «faltan 8 h de 20 h»; F5: «6 h estimadas», no bar |
 
 **Left for the verification on screen**: that pressing the line opens and folds the phases, and how it looks.
 
 Scenarios 6 and 7 came the same day, from Juanjo's note that «faltan 0 h de 18 h» makes no sense in a complete phase; «estimadas» keeps the estimate apart from P86's real hours. When they went in, both failed (the line says «1 de 1 entregadas · faltan 0 h de 4 h» and «faltan 8 h de 20 h», with no bar). When the first five went in, four failed as they should (the page folds only what the plan marks «cerrada», in a `<div>` at the end that says «fases cerradas» and opens nothing); «Without follow-up» already held, since without states the page folds only what is marked.
+
+**Changed on 2026-12-07, with Juanjo's yes.** Method dropped the plan's mark «cerrada» (decisionbits-product/method#2026-12-07): a phase's state is deduced from its pieces. Scenarios 1, 4 and 5 changed: before, a phase folded also when the plan marked it «cerrada» (F1 and F3 folded by their mark, a «cerrada» phase without pieces folded, and without follow-up the marked phases folded); now only a phase with pieces, all delivered or merged, folds, and the mark does not count. Scenario 2 narrowed with scenario 6: a complete phase says «1 entregada», not «1 de 1 entregadas». When the changed tests went in, four failed as they should (the page still folded by the mark).

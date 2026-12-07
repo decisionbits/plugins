@@ -3,8 +3,8 @@
 
 3. Their pieces open the same. With the phases unfolded, each phase and each piece opens its card like the others.
 
-Over the plan of P98_what_folds.py with ver {fases: true}: P01, P02 and P03 carry data-pieza like P04, on the same tag,
-and F1, F2 and F3 carry data-fase on a <button> like F4. The card itself is P61's.
+Over the plan of P98_what_folds.py with ver {fases: true}: P01 and P02 carry data-pieza like P04, on the same tag, and
+F1 and F2 carry data-fase on a <button> like F4. The card itself is P61's.
 Usage, from the repository root: python3 -I tests/acceptance/P98_pieces_open.py (0 passes, 1 fails, 2 could not be set up).
 """
 import pathlib, sys
@@ -22,13 +22,13 @@ def scenarios(inf):
     if f is not None:
         pz = {a.get("data-pieza"): tag for tag, a, _ in P61.with_tag(f, "data-pieza")}
         ref = pz.get("P04")
-        for z in ("P01", "P02", "P03"):
+        for z in ("P01", "P02"):
             if z not in pz:
                 problems.append(f"unfolded, «Plan» has no data-pieza=\"{z}\"")
             elif pz[z] != ref:
                 problems.append(f"unfolded, {z} is a <{pz[z]}>, not a <{ref}> like P04")
         ph = {a.get("data-fase"): tag for tag, a, _ in P61.with_tag(f, "data-fase")}
-        for x in ("F1", "F2", "F3"):
+        for x in ("F1", "F2"):
             if ph.get(x) != "button":
                 problems.append(f"unfolded, {x} is {('a <' + ph[x] + '>') if x in ph else 'missing'}, not a <button> like F4")
     inf.escenario("Their pieces open the same", problems)

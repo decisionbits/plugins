@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """P98 · A phase without pieces (scenarios of P98, approved by Juanjo Jiménez-Alfaro on 2026-12-07).
 
-4. A phase without pieces does not fold by deduction, only if the plan says «cerrada».
+4. A phase without pieces never folds, even if the plan says «cerrada».
+   (Changed on 2026-12-07 with Juanjo's yes: the plan's mark «cerrada» no longer counts, as he chose in Method.)
 
 Two plans: F1 «en curso» without pieces and F2 «pendiente» with P01 pending: nothing folds, no data-fases-cerradas, both
-show; F1 «cerrada» without pieces and F2 as before: F1 folds, data-fases-cerradas="1", the line says «1 fase terminada ·
-0 piezas».
+show; F1 «cerrada» without pieces and F2 as before: the same, nothing folds.
 Usage, from the repository root: python3 -I tests/acceptance/P98_phase_without_pieces.py (0 passes, 1 fails, 2 could not
 be set up).
 """
@@ -28,12 +28,9 @@ def scenarios(inf):
     plan[0]["estado"] = "cerrada"
     f = W.plan_of(W.dev(plan, {"P01": None}), problems)
     if f is not None:
-        if W.phases_shown(f) != ["F2"] or W.folded_count(f) != ["1"]:
+        if W.phases_shown(f) != ["F1", "F2"] or W.folded_count(f):
             problems.append(f"a «cerrada» phase without pieces: «Plan» shows {W.phases_shown(f)} and folds {W.folded_count(f)}, "
-                            "not F2 with F1 folded")
-        c = W.fold_control(f)
-        if c and not re.search(r"1 fase terminada\b", c[2]):
-            problems.append(f"one folded phase: the line says «{c[2][:120]}», not «1 fase terminada · 0 piezas»")
+                            "not F1 and F2 with nothing folded")
     inf.escenario("A phase without pieces", problems)
 
 

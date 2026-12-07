@@ -2,14 +2,15 @@
 """P98 · What folds (esencial) (scenarios of P98, «Las fases terminadas, plegadas y desplegables», approved by Juanjo
 Jiménez-Alfaro on 2026-12-07, with the fold line at the start, «para mantener el orden cronológico»).
 
-1. (esencial) What folds. A phase folds when it has pieces and all of them are delivered or merged, or when the plan
-   marks it «cerrada» even if a piece is missing. The others show as today, in the plan's order.
+1. (esencial) What folds. Only a phase that has pieces, all of them delivered or merged, folds; the plan's mark
+   «cerrada» does not count. The others show as today, in the plan's order.
+   (Changed on 2026-12-07 with Juanjo's yes: the plan's mark «cerrada» no longer counts, as he chose in Method.)
 
 Through paginaProyecto(D, "ventas--portal", {tab: "desarrollo"}) of view.html's «paginas» block, run with node as in
 P61, over P61's «D» with the development data written here: F1 «cerrada» (P01 unida), F2 «en curso» with its only piece
-P02 entregada (folds by deduction), F3 «cerrada» with P03 pending (folds by its mark), F4 «en curso» with P04 unida and
-P05 en curso (shows), F5 «pendiente» without pieces (shows). The «Plan» section carries data-fase F4 and F5 only, in that
-order, and one element data-fases-cerradas="3"; no data-pieza of P01, P02 or P03 while folded.
+P02 entregada, F3 «cerrada» with P03 pending (shows: the mark does not count), F4 «en curso» with P04 unida and P05 en
+curso (shows), F5 «pendiente» without pieces (shows). The «Plan» section carries data-fase F3, F4 and F5, in that order,
+and one element data-fases-cerradas="2"; no data-pieza of P01 or P02 while folded.
 The helpers the other P98 files use live here.
 Usage, from the repository root: python3 -I tests/acceptance/P98_what_folds.py (0 passes, 1 fails, 2 could not be set up).
 """
@@ -85,12 +86,12 @@ def scenarios(inf):
     problems = []
     f = plan_of(dev(), problems)
     if f is not None:
-        if phases_shown(f) != ["F4", "F5"]:
-            problems.append(f"«Plan» shows the phases {phases_shown(f)}, not [F4, F5]: F2 has all its pieces delivered "
-                            "and F1 and F3 are marked «cerrada»")
-        if folded_count(f) != ["3"]:
-            problems.append(f"the folded phases are not one element data-fases-cerradas=\"3\" (there are {folded_count(f)})")
-        shown = [z for z in pieces_shown(f) if z in ("P01", "P02", "P03")]
+        if phases_shown(f) != ["F3", "F4", "F5"]:
+            problems.append(f"«Plan» shows the phases {phases_shown(f)}, not [F3, F4, F5]: F1 and F2 have all their pieces "
+                            "delivered, and F3's mark «cerrada» does not count")
+        if folded_count(f) != ["2"]:
+            problems.append(f"the folded phases are not one element data-fases-cerradas=\"2\" (there are {folded_count(f)})")
+        shown = [z for z in pieces_shown(f) if z in ("P01", "P02")]
         if shown:
             problems.append(f"while folded, «Plan» lists {shown}")
     inf.escenario("What folds (esencial)", problems)
