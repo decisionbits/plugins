@@ -22,7 +22,6 @@ printf '%s' "$INPUT" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true
 # the response that just ended already opened (the transcript may lag behind)
 printf '%s' "$INPUT" | grep -Eq 'Decisionbits (·|\\u00b7)[^|"]*(·|\\u00b7) v[0-9]|Memoria de trabajo (·|\\u00b7)|Memoria activa' && exit 0
 T="$(printf '%s' "$INPUT" | sed -n 's/.*"transcript_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
-T="${T/#\~/$HOME}"
 [ -n "$T" ] && [ -r "$T" ] || exit 0
 
 MARK='[memoria-apertura]'

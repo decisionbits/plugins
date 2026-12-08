@@ -4,7 +4,10 @@
 # the account writes; the skills say the rest. The block's text lives in the annex and here
 # it is only read: a single source.
 set -u
-ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+# Claude Code always gives the plugin's root; without it, nothing is injected (2.2.6, P101: a root worked out from the
+# script's own path is one the directory's validator cannot follow).
+ROOT="${CLAUDE_PLUGIN_ROOT:-}"
+[ -n "$ROOT" ] || exit 0
 CONTRACT="$ROOT/skills/conventions/setup.md"
 VERSION="$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' "$ROOT/.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
 BLOCK="$(sed -n '/^Este proyecto trabaja sobre una memoria/,/^Antes de guardar algo/p' "$CONTRACT" 2>/dev/null)"
