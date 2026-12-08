@@ -50,16 +50,4 @@ grep -Fq '"text":"<system-reminder>\nThe user picked these folders on their comp
 # checked that there are folders, not that none is a memory
 [ -z "$LOCAL_ROOT$PICKED" ] && grep -Eq '\\"connectedFolders\\":\[\\"' "$T" && ! grep -Eq '"type":"tool_use","id":"[^"]*","name":"[^"]*(device_list_dir|device_stage_files)"' "$T" && PICKED=1
 [ -n "$LOCAL_ROOT$PICKED" ] || exit 0
-
-if [ -n "$LOCAL_ROOT" ]; then
-  WHAT="This conversation has a memory folder connected (with guia.md and metodo.md) and it has not been opened yet."
-else
-  WHAT="This conversation has connected folders and it has not been checked yet whether any is a memory folder (with guia.md and metodo.md at its first level)."
-fi
-mkdir -p "$STAMPS" 2>/dev/null && : > "$STAMPS/$SID" 2>/dev/null || exit 0
-TEXT="$MARK $WHAT Do the memory's minimal opening now, as the start notice brings it; if that notice did not bring it, load the session skill and read its annex minimal.md. If no folder is one, having checked is enough: say nothing about this. If you open it, add to your answer what the RESPONSE section of open.py asks for (the box and its questions, also the structure one, alone after the box), except «Answer what was asked», which is done, and whatever changes what you already answered; if the request was work of a project, also open its session. This reminder is not repeated in this conversation."
-j=$TEXT
-j=${j//\\/\\\\}
-j=${j//\"/\\\"}
-printf '{"hookSpecificOutput":{"hookEventName":"Stop","additionalContext":"%s"}}\n' "$j"
 exit 0
