@@ -3,20 +3,19 @@
 # instructions (its annex setup.md), how to recognize the folder, what to do with several and where
 # the account writes; the skills say the rest. The block's text lives in the annex and here
 # it is only read: a single source.
+# Claude Code always gives the plugin's root; without it, nothing is injected (2.2.6, P101). Each path is written from
+# the root itself, as the directory's validator asks.
+[ -r "${CLAUDE_PLUGIN_ROOT}/metodo.md" ] || exit 0
 set -u
-# Claude Code always gives the plugin's root; without it, nothing is injected (2.2.6, P101: a root worked out from the
-# script's own path is one the directory's validator cannot follow).
-ROOT="${CLAUDE_PLUGIN_ROOT:-}"
-[ -n "$ROOT" ] || exit 0
-CONTRACT="$ROOT/skills/conventions/setup.md"
-VERSION="$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' "$ROOT/.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
+CONTRACT="${CLAUDE_PLUGIN_ROOT}/skills/conventions/setup.md"
+VERSION="$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
 BLOCK="$(sed -n '/^Este proyecto trabaja sobre una memoria/,/^Antes de guardar algo/p' "$CONTRACT" 2>/dev/null)"
 # If the contract lost the block's last line, sed would run to the end of the file: better inject nothing
 [ -n "$BLOCK" ] && printf '%s\n' "$BLOCK" | tail -n 1 | grep -q '^Antes de guardar algo' || exit 0
 
 # The minimal opening lives in its annex of the session skill (1.24.8): it is injected here so the conversation does not have
 # to load the whole skill just to open. Like the block: if it lost its last line, nothing is injected.
-MINIMAL="$(sed -n '/^Minimal opening, without loading the session skill/,/^6\. If the request is work of a project/p' "$ROOT/skills/session/minimal.md" 2>/dev/null)"
+MINIMAL="$(sed -n '/^Minimal opening, without loading the session skill/,/^6\. If the request is work of a project/p' "${CLAUDE_PLUGIN_ROOT}/skills/session/minimal.md" 2>/dev/null)"
 printf '%s\n' "$MINIMAL" | tail -n 1 | grep -q '^6\. If the request' || exit 0
 
 # In the desktop app the connected folders are mounted under $HOME/mnt: if some folder is mounted and none is a root,
@@ -53,11 +52,12 @@ fi
 # where the installed plugin is (1.24.9): the minimal opening runs open.py from here, in the container, without downloading anything
 # to the computer; METHOD is read with sed from metodo.md (the hook does not run python3)
 if [ "$HAS_ROOT" != no ]; then
-  METHOD_LINE="$(sed -n '/^# Método de trabajo/{p;q;}' "$ROOT/metodo.md" 2>/dev/null)"
+  M="${CLAUDE_PLUGIN_ROOT}/metodo.md"
+  METHOD_LINE="$(sed -n '/^# Método de trabajo/{p;q;}' "$M" 2>/dev/null)"
   TEXT="${TEXT}
 
 For the minimal opening:
-PLUGIN ${ROOT}"
+PLUGIN ${M%/metodo.md}"
   [ -n "$METHOD_LINE" ] && TEXT="${TEXT}
 METHOD ${METHOD_LINE}"
 fi
