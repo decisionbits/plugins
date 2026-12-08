@@ -45,13 +45,14 @@ In a Claude Team or Enterprise organization, the owner can distribute the plugin
 | `board` | Setting up and maintaining a personal page that shows the whole folder, brought up to date when whoever set it up asks, with the help inside |
 | `board-task` | The steps of the board's update, loaded by its scheduled task; not used in a conversation |
 
-The plugin also brings the method's two templates (brief and comparison), inside the `new` skill; the development kit's templates, inside the `development` skill, with its scripts for the follow-up (`follow_up.py`) and the audit (`collect_github.py` and `audit.py`); that skill's two subagents in `agents/` (`scenarios` and `verifier`, each with its model); the generated file `metodo.md`; and three scripts:
+The plugin also brings the method's two templates (brief and comparison), inside the `new` skill; the development kit's templates, inside the `development` skill, with its scripts for the follow-up (`follow_up.py`) and the audit (`collect_github.py` and `audit.py`); that skill's two subagents in `agents/` (`scenarios` and `verifier`, each with its model); the generated file `metodo.md`; and `verify.sh <root>`, which checks a whole root against the contract without writing anything: structure, names, headers and indexes.
+
+Whoever maintains the plugin has two more scripts in the repository's `scripts/`, outside the plugin and so outside what gets installed (2.2.6):
 
 | Script | What for |
 |---|---|
-| `build-method.sh` | Generates `metodo.md` from the contract and the index of skills |
-| `release.sh <version>` | Prepares a version: first checks the version, the contract and the version's entry in `CHANGELOG.md`, then raises the number, regenerates `metodo.md` and says what is left to do by hand; if something fails, it leaves everything as it was |
-| `verify.sh <root>` | Checks a whole root against the contract without writing anything: structure, names, headers and indexes |
+| `scripts/build-method.sh` | Generates `metodo.md` from the contract and the index of skills |
+| `scripts/release.sh <version>` | Prepares a version: first checks the version, the contract and the version's entry in `CHANGELOG.md`, then raises the number, regenerates `metodo.md` and says what is left to do by hand; if something fails, it leaves everything as it was |
 
 Outside the plugin, and so outside what gets installed, `tests/board/test.sh` tests the plugin against an invented organization: the board (that nothing restricted leaks, that deadlines and deliverables are read right, the queue and, with Node and Playwright, that the page shows no errors in light, dark and mobile), the session's opening in one call and the close with `close.py` (`tests/session/`), and the hooks (`tests/hook/`). It runs before any version is published. Apart from that, `tests/evals/` runs scripted conversations with the plugin loaded and a fake computer, and checks what Claude does with the skills (opening, closing, confirming a decision, two people on the same project, a copy in conflict); it costs tokens, so it runs before publishing and when asked (its README says how).
 

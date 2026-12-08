@@ -25,8 +25,10 @@ FAILURES_X = 0
 # the scripts run as «./script» keep their execute permission (1.25.2 lost release.sh's when the repository moved through
 # a folder that does not keep permissions; the tests called it with bash and did not see it)
 import os
-for rel in ("release.sh", "verify.sh", "build-method.sh"):
-    x = os.access(PLUGIN / rel, os.X_OK)
+# (release.sh and build-method.sh live in the repository's scripts/ since 2.2.6, P101)
+for rel, path in (("scripts/release.sh", PLUGIN.parents[1] / "scripts" / "release.sh"), ("verify.sh", PLUGIN / "verify.sh"),
+                  ("scripts/build-method.sh", PLUGIN.parents[1] / "scripts" / "build-method.sh")):
+    x = os.access(path, os.X_OK)
     print(("  bien  " if x else "  FALLA ") + f"{rel} can be executed")
     FAILURES_X += 0 if x else 1
 old = [v for v in ("python3.9", "python3.10", "python3.11") if shutil.which(v)]

@@ -14,7 +14,7 @@ They are accepted for review, not for automatic merging.
 - `main` is protected and nobody else has write permission: everything goes in by pull request, from a `version-X-Y-Z` branch or one of your fork. The pull request is opened as a draft from the first commit: a piece's tests go first and its code after them, and the kit's changes go with the code (`CLAUDE.md`, rule 1).
 - Before opening it, run what in `tests/` touches what you change (with a Python 3.9 at hand, which `tests/test_compile.py` uses to check that the scripts run on each person's computer: `uv python install 3.9`) (`tests/session/`, `tests/board/`, `tests/hook/`, `tests/verify/`, and `tests/evals/test_checks.py` if you change one of the evals' checks, which costs no tokens), and `plugins/decisionbits-local/verify.sh` on a test root if you change the contract. The evals (`tests/evals/`) cost tokens and whoever publishes runs them.
 - Before marking it ready for review, its review with the `review` skill: one reviewer looking for errors, or three if it touches something delicate or hard to reverse. The result goes on the «Review:» line of the description, with no report file. What blocks the objective is fixed on the same branch; the fixes are not reviewed again unless they change the mechanism.
-- Do not touch `metodo.md` by hand: it is generated from the plugin with `build-method.sh`.
+- Do not touch `metodo.md` by hand: it is generated from the plugin with `scripts/build-method.sh`.
 - One change per pull request, with the why in the description.
 
 ## License of what you contribute

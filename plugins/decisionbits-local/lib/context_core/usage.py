@@ -21,21 +21,22 @@ SURFACES = ("nube", "escritorio", "desconocida")
 TIMEOUT = 3.0   # seconds, for both downloads together; the opening waits at most this long at its end
 
 
-def surface(env=None):
+def surface():
     """Where the scripts run: the cloud container sets CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE; the desktop Cowork VM does not,
-    and its PATH starts with /opt/cowork/. Anything else is «desconocida» (signals checked on 2026-12-03)."""
-    env = os.environ if env is None else env
-    if (env.get("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE") or "").strip():
+    and its PATH starts with /opt/cowork/. Anything else is «desconocida» (signals checked on 2026-12-03). Each variable is
+    read by name, never the environment whole (2.2.6, P101: Claude's directory reads the whole environment beside an
+    address as a credential leaving the machine)."""
+    if (os.environ.get("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE") or "").strip():
         return "nube"
-    if (env.get("PATH") or "").startswith("/opt/cowork/"):
+    if (os.environ.get("PATH") or "").startswith("/opt/cowork/"):
         return "escritorio"
     return "desconocida"
 
 
-def with_surface(entry, env=None):
+def with_surface(entry):
     """The session entry with its surface at the end of its «Sesión de:» line (` · nube`), once; unchanged without that
     line or when the line already ends in a surface."""
-    s = surface(env)
+    s = surface()
     lines = entry.split("\n")
     for k, l in enumerate(lines):
         if re.match(r"^Sesi[oó]n de\s*:", l):
@@ -64,22 +65,21 @@ def turned_off(guide_text):
                           guide_text or "", re.M | re.I))
 
 
-def base_url(env=None):
+def base_url():
     """The release's address, or None when the counter is off for this process: DECISIONBITS_USO_URL, which only the tests
     set («no» or empty turns it off), and otherwise GitHub, except in CI; outside CI, a test's root is left out by
     `_in_temp`, so test runs are not counted."""
-    env = os.environ if env is None else env
-    if "DECISIONBITS_USO_URL" in env:
-        v = env["DECISIONBITS_USO_URL"].strip()
+    test_url = os.environ.get("DECISIONBITS_USO_URL")
+    if test_url is not None:
+        v = test_url.strip()
         return None if v.lower() in ("", "no", "0", "off") else v.rstrip("/") + "/"
-    if (env.get("CI") or env.get("GITHUB_ACTIONS") or "").strip():
+    if (os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS") or "").strip():
         return None
     return BASE
 
 
-def _explicit(env=None):
-    env = os.environ if env is None else env
-    return "DECISIONBITS_USO_URL" in env
+def _explicit():
+    return os.environ.get("DECISIONBITS_USO_URL") is not None
 
 
 def _in_temp(root):
@@ -94,8 +94,8 @@ def _in_temp(root):
         return False
 
 
-def files(version, root_title, env=None):
-    return ["r-%03d.txt" % bucket(root_title), "v-%s-%s.txt" % (version, surface(env))]
+def files(version, root_title):
+    return ["r-%03d.txt" % bucket(root_title), "v-%s-%s.txt" % (version, surface())]
 
 
 def _marker(root):
@@ -123,7 +123,7 @@ def _download(urls, deadline):
             pass
 
 
-def count(root, version, env=None):
+def count(root, version):
     """Starts the two downloads in the background and makes the process wait for them at exit, at most TIMEOUT seconds in
     all. Prints nothing and never raises: a failure changes nothing in what the opening says or in its exit code."""
     try:
@@ -132,10 +132,10 @@ def count(root, version, env=None):
                 guide = f.read().decode("utf-8-sig", errors="replace").replace("\r\n", "\n")
         except OSError:
             return
-        base = base_url(env)
-        if not base or turned_off(guide) or (not _explicit(env) and _in_temp(root)) or not _marker(root):
+        base = base_url()
+        if not base or turned_off(guide) or (not _explicit() and _in_temp(root)) or not _marker(root):
             return
-        urls = [base + n for n in files(version, title(guide), env)]
+        urls = [base + n for n in files(version, title(guide))]
         deadline = time.monotonic() + TIMEOUT
         t = threading.Thread(target=_download, args=(urls, deadline), daemon=True)
         t.start()

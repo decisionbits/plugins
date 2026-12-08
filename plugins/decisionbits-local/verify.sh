@@ -100,7 +100,8 @@ def names_in_participants(line):
     names = nombres_de(line)
     if not names or not re.match(r"^\s*[-*]?\s*\**\s*responsable\s*\**\s*:", line, re.I):
         return names
-    body = re.sub(r"^\s*[-*]?\s*\**\s*responsable\s*\**\s*:\s*\**\s*", "", line, flags=re.I).strip()
+    # the label, then the bold and spaces after it: two patterns, so none carries more than two «\**» (2.2.6, P101)
+    body = re.sub(r"^\s*[-*]?\s*\**\s*responsable\s*\**\s*:", "", line, flags=re.I).lstrip(" \t*").strip()
     out = []
     for _ in range(4):   # «A y B y C»: a few people at most
         words_ = body.replace(",", " , ").split()
@@ -252,7 +253,8 @@ if guide_txt:
                     h("nombre que no está en «Quién es quién»", "guia.md", "«%s», en «%s»" % (_n, _s.split(":", 1)[0].strip()))
     if not re.search(r"^Contexto común", guide_txt, re.M):
         h("guia.md sin «Contexto común»", "guia.md", "la línea que dice quién mantiene guia.md y base/")
-    _z = re.search(r"^\s*[-*]?\s*\**\s*zona horaria\s*\**\s*:\s*\**\s*`?\s*([A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+){0,2})", guide_txt, re.M | re.I)
+    _zl = re.search(r"^\s*[-*]?\s*\**\s*zona horaria\s*\**\s*:(.*)$", guide_txt, re.M | re.I)   # as «Responsable:» (P101)
+    _z = _zl and re.match(r"([A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+){0,2})", _zl.group(1).lstrip(" \t*`"))
     if _z:
         try:
             from zoneinfo import ZoneInfo

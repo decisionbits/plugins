@@ -8,7 +8,9 @@
 # and the maintenance read only that line, so any change of text changes it even with the same number.
 set -euo pipefail
 
-PLUGIN_DIR="$(cd "$(dirname "$0")" && pwd)"
+# Since 2.2.6 (P101) this script lives in the repository's scripts/, outside the plugin; it takes the plugin folder as its
+# argument (the evals pass a copy) and, without one, the repository's.
+PLUGIN_DIR="$(cd "${1:-$(dirname "$0")/../plugins/decisionbits-local}" && pwd)"
 SKILLS="$PLUGIN_DIR/skills"
 OUT="$PLUGIN_DIR/metodo.md"
 # To confirm with Juanjo before publishing 2.0.0 (plan, F14): the pages do not exist yet.

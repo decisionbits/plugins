@@ -36,12 +36,12 @@ nopy="$(PATH="$nopydir" CLAUDE_PLUGIN_ROOT="$PLUGIN" "$(command -v bash)" "$PLUG
 printf '%s' "$nopy" | python3 -c 'import json,sys; t=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; assert "Antes de guardar algo" in t and "\nPLUGIN " in t and "\nMETHOD # Método de trabajo" in t' 2>/dev/null; ok $? "without python3 the notice comes out the same, with PLUGIN and METODO"
 # a copy of the plugin with the block broken: the hook injects nothing, and release.sh detects it
 tmp="$(mktemp -d)"; mkdir -p "$tmp/repo/plugins" "$tmp/repo/.claude-plugin"
-cp -R "$PLUGIN" "$tmp/repo/plugins/decisionbits-local"; cp "$HERE/../../.claude-plugin/marketplace.json" "$tmp/repo/.claude-plugin/"; cp "$HERE/../../README.md" "$HERE/../../CHANGELOG.md" "$tmp/repo/"
+cp -R "$PLUGIN" "$tmp/repo/plugins/decisionbits-local"; cp -R "$HERE/../../scripts" "$tmp/repo/scripts"; cp "$HERE/../../.claude-plugin/marketplace.json" "$tmp/repo/.claude-plugin/"; cp "$HERE/../../README.md" "$HERE/../../CHANGELOG.md" "$tmp/repo/"
 copy="$tmp/repo/plugins/decisionbits-local"
 sed -i.bak 's/^Antes de guardar algo/Antes de guardar nada/' "$copy/skills/conventions/setup.md"
 broken="$(CLAUDE_PLUGIN_ROOT="$copy" bash "$copy/hooks/start.sh")"
 [ -z "$broken" ]; ok $? "with the block broken the hook injects nothing (and release.sh detects it before publishing)"
-( cd "$copy" && bash release.sh 9.9.9 >/dev/null 2>"$tmp/err" ); grep -q 'does not inject the instructions block' "$tmp/err"; ok $? "release.sh refuses to publish with the block broken, without asking for a review report (2.0.0, light path)"
-( cd "$copy" && bash release.sh 9.9.9 --revisada x.md >/dev/null 2>"$tmp/err2" ); ! grep -q 'Falta la revisión de calidad' "$tmp/err2"; ok $? "and no longer asks for the quality review: it goes in the pull request"
+( cd "$tmp/repo" && bash scripts/release.sh 9.9.9 >/dev/null 2>"$tmp/err" ); grep -q 'does not inject the instructions block' "$tmp/err"; ok $? "release.sh refuses to publish with the block broken, without asking for a review report (2.0.0, light path)"
+( cd "$tmp/repo" && bash scripts/release.sh 9.9.9 --revisada x.md >/dev/null 2>"$tmp/err2" ); ! grep -q 'Falta la revisión de calidad' "$tmp/err2"; ok $? "and no longer asks for the quality review: it goes in the pull request"
 rm -rf "$tmp"
 echo; if [ "$failures" = 0 ]; then echo "All good."; else echo "$failures failure(s)."; exit 1; fi

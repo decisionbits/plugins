@@ -1,24 +1,20 @@
 #!/usr/bin/env bash
-# «Claude outputs» guard of the plugin memoria (PreToolUse and PostToolUse hooks). «Claude outputs» is the folder where
-# the Claude app leaves what it produces on a connected folder; it is not part of the memory, nobody finds it and, in
-# a shared folder, the whole team reads it.
+# «Claude outputs» warning of the plugin decisionbits-local (PostToolUse hook on Bash). «Claude outputs» is the folder
+# where the Claude app leaves what it produces on a connected folder; it is not part of the memory, nobody finds it and,
+# in a shared folder, the whole team reads it.
 #
-#   PreToolUse (Write, Edit, MultiEdit, NotebookEdit): refuses writing into «Claude outputs» of a memory root (the
-#     folder with guia.md and metodo.md that contains it) and says where it goes; also in $HOME/mnt/outputs when it is that
-#     same folder. Moving files out of there («ordena Claude outputs») does not go through these tools and is left alone.
-#   PostToolUse (Bash): if since the previous command something new appeared in «Claude outputs» of a root under
-#     $HOME/mnt (created, or moved or copied there: also by change time), it tells Claude so it moves it to
-#     its project, marking what the command named. What a command writes cannot be known beforehand; it is seen afterwards.
-#     The first time in a conversation it looks at the last ten minutes. MCP tools (device_bash in a cloud session
-#     linked to the computer) do not go through here: the opening remains, which lists what is loose.
+#   If since the previous command something new appeared in «Claude outputs» of a root under $HOME/mnt (created, or moved
+#   or copied there: also by change time), it tells Claude so it moves it to its project, marking what the command named.
+#   What a command writes cannot be known beforehand; it is seen afterwards. The first time in a conversation it looks at
+#   the last ten minutes. MCP tools (device_bash in a cloud session linked to the computer) do not go through here: the
+#   opening remains, which lists what is loose.
 #
-# It refuses by exiting with 2 and its reason on stderr, which blocks the tool and shows Claude the reason; it never answers
-# with a permission decision, so it can only block, never approve a call (2.0.2: Claude's directory reads any
-# permissionDecision as able to approve). It warns with additionalContext. Without a memory root, on any doubt or failure, it lets things pass silently. No python or jq:
-# grep, sed and awk, like the other hooks. Without a console (Google Drive on Windows) there is no root under $HOME/mnt and it does
-# nothing: the opening remains, which there looks at the folder with device_list_dir for every account (session skill).
+# Writing into «Claude outputs» is refused before it happens by guard.sh (PreToolUse), a script of its own since 2.2.6
+# (P101). This one warns with additionalContext and never blocks. Without a memory root, on any doubt or failure, it
+# lets things pass silently. No jq: grep and sed, like the other hooks. Without a console (Google Drive on Windows) there
+# is no root under $HOME/mnt and it does nothing.
 set -u
-HOME="${HOME:-}"
+H="${HOME:-}"
 INPUT="$(cat 2>/dev/null)" || exit 0
 EVENT="$(printf '%s' "$INPUT" | sed -n 's/.*"hook_event_name"[[:space:]]*:[[:space:]]*"\([A-Za-z]*\)".*/\1/p' | head -n 1)"
 MARK='[memoria-salidas]'
@@ -31,20 +27,15 @@ json() { # json <event> <text>: context for Claude after a tool
   printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$1" "$j"
 }
 
-refuse() { # refuse <text>: blocks the tool call with exit 2; Claude reads stderr as the reason
-  printf '%s\n' "$1" >&2
-  exit 2
-}
-
 field() { # the first text value of a key of the input JSON
   printf '%s' "$INPUT" | grep -o "\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"$/\1/'
 }
 
 find_outputs() { # the «Claude outputs» folders of the connected roots (the name, case-insensitive)
   OUTPUTS=()
-  [ -n "$HOME" ] || return 0
+  [ -n "$H" ] || return 0
   local g r d
-  for g in "$HOME"/mnt/*/guia.md; do
+  for g in "$H"/mnt/*/guia.md; do
     r="$(dirname "$g")"
     [ -f "$g" ] && [ -f "$r/metodo.md" ] || continue
     for d in "$r"/*/; do
@@ -54,34 +45,7 @@ find_outputs() { # the «Claude outputs» folders of the connected roots (the na
   done
 }
 
-linked() { # is mnt/outputs one of those folders? The same inode, or, if the app mounts it separately, the same non-empty content
-  [ -n "$HOME" ] && [ -d "$HOME/mnt/outputs" ] || return 1
-  local d a b
-  a="$(ls -A "$HOME/mnt/outputs" 2>/dev/null)"
-  for d in ${OUTPUTS[@]+"${OUTPUTS[@]}"}; do
-    [ "$HOME/mnt/outputs" -ef "$d" ] && return 0
-    b="$(ls -A "$d" 2>/dev/null)"
-    [ -n "$a" ] && [ "$a" = "$b" ] && return 0
-  done
-  return 1
-}
-
 case "$EVENT" in
-PreToolUse)
-  P="$(field file_path)"
-  [ -n "$P" ] || P="$(field notebook_path)"
-  [ -n "$P" ] || exit 0
-  case "$P" in /*) ;; *) exit 0 ;; esac
-  # «…/<root>/Claude outputs/…»: the folder before that segment has to be a memory root
-  PARENT="$(printf '%s' "$P" | awk '{ i = index(tolower($0), "/claude outputs/"); if (i > 1) print substr($0, 1, i - 1) }')"
-  IN_OUTPUTS=""
-  [ -n "$PARENT" ] && [ -f "$PARENT/guia.md" ] && [ -f "$PARENT/metodo.md" ] && IN_OUTPUTS=1
-  if [ -z "$IN_OUTPUTS" ] && [ -n "$HOME" ]; then
-    case "$P" in "$HOME/mnt/outputs/"*) find_outputs; linked && IN_OUTPUTS=1 ;; esac
-  fi
-  [ -n "$IN_OUTPUTS" ] || exit 0
-  refuse "$MARK Nothing is written in «Claude outputs»: it is not part of the memory, nobody finds it and, in a shared folder, the whole team reads it. $WHERE"
-  ;;
 PostToolUse)
   find_outputs
   [ ${#OUTPUTS[@]} -gt 0 ] || exit 0
