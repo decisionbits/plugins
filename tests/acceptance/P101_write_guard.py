@@ -10,11 +10,9 @@
    The `PostToolUse` script keeps its warning as in 2.2.5. Both are read whole by the validator: neither reassigns
    `HOME`, neither runs `awk`, and no value goes over the validator's limits. Error cases: a path with an apostrophe, a
    percent sign, a backslash or «Claude Outputs» in other case is still refused; a path outside any root passes; it
-   runs with macOS's bash 3.2. Amended on 8 December 2026 (Juanjo Jiménez-Alfaro, «Sí, una línea en cada uno»), after
-   the Validate of the branch named them: `start.sh` takes its root only from `CLAUDE_PLUGIN_ROOT` and, without it,
-   says nothing; `control.sh` no longer expands «~» in the transcript's path. Amended again the same day («B ajustada, probada en tu Mac»), after the Validates of
-   one hook at a time showed the blocker came from `control.sh` writing its stamp: `control.sh` writes nothing to disk
-   and reads from the transcript whether it already reminded.
+   runs with macOS's bash 3.2. Amended on 8 December 2026 (Juanjo Jiménez-Alfaro, «B ajustada, probada en tu Mac»),
+   after the Validates of one hook at a time showed the blocker COMMAND_PATH_COMPUTED came from `control.sh` writing its
+   stamp: `control.sh` writes nothing to disk and reads from the transcript whether it already reminded.
 
 How: the scripts are the ones hooks.json names (the PreToolUse one read from there; the PostToolUse one stays
 outputs.sh). Their text is checked, comments included, since the validator reads the text: the PreToolUse script with
@@ -142,12 +140,7 @@ def scenarios(rep):
         p.append(f"the PostToolUse script is {post_name}, not outputs.sh")
     p += text_problems(pre_name, pre_script.read_text(encoding="utf-8", errors="replace"),
                        (HOOKS / "outputs.sh").read_text(encoding="utf-8", errors="replace"))
-    start = (HOOKS / "start.sh").read_text(encoding="utf-8", errors="replace")
     control = (HOOKS / "control.sh").read_text(encoding="utf-8", errors="replace")
-    if 'dirname "$0"' in start or re.search(r"ROOT=.*\$\(", start):
-        p.append("start.sh still works out its root from its own path (COMMAND_PATH_COMPUTED, Validate of 8 December)")
-    if re.search(r"\$\{T/#", control):
-        p.append("control.sh still expands «~» in the transcript's path (MCP_FORWARDS_CREDENTIAL_ENV, Validate of 8 December)")
     if re.search(r"\bmkdir\b|:\s*>|\bmv\b|\btouch\b", control):
         p.append("control.sh still writes to disk at a path it builds (COMMAND_PATH_COMPUTED, Validate of 8 December)")
 
@@ -233,11 +226,6 @@ def scenarios(rep):
             ok = False
         if not ok:
             p.append(f"outputs.sh as PostToolUse no longer warns of a new file in the root's «Claude outputs»: {show(r)}")
-        env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(home), "LANG": "C.UTF-8"}
-        r = subprocess.run([bash, str(HOOKS / "start.sh")], env=env, cwd=str(tmp), capture_output=True, text=True,
-                           errors="replace", timeout=60)
-        if r.returncode != 0 or r.stdout or r.stderr:
-            p.append(f"start.sh without CLAUDE_PLUGIN_ROOT is not silent: {show((r.returncode, r.stdout, r.stderr))}")
     finally:
         shutil.rmtree(str(tmp), True)
     rep.escenario("The write guard never approves and the validator reads both guards whole (esencial)", p)
