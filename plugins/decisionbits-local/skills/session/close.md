@@ -79,6 +79,13 @@ What the close wrote goes in a box like the opening's, headed «Decisionbits · 
 
 Under the box, in plain text and only if there is something: what is left for next time in one line, whom to tell in another area, what stayed in `fuentes/` pending whether it is confidential. Nothing more: the long summary is in the files. If the close wrote without asking for the yes, the row of `proyecto.md` says which steps it removed, and one line under the box gives the new `Estatus`'s bold sentence.
 
+
+**The follow-up, at the end** (2.2.8, P100, decisionbits-product/plugin#2026-12-07-4). Only in a project with the «Desarrollo» section, and only when the session opened, merged or reverted a pull request whose title names a piece of the plan. The follow-up stays on request: never at the opening.
+- **The line.** Then the close's answer ends, under the box, with one line: «El seguimiento es del <fecha de su entrada más reciente>; di "seguimiento" para actualizarlo». Without `entregables/seguimiento.md` in the folder's listing, the line is «No hay seguimiento todavía; di "seguimiento" para hacer el primero».
+- **Merged in the session, with write.** When the session merged a piece's pull request and the repository is connected with write, the close runs `follow_up.py --save` itself (`development`, «The follow-up»), without asking for another yes, after the close is written and returned to the folder: `seguimiento.md` goes back to the folder like the rest and adds its row to the close's box, and there is no reminder line.
+- **A follow-up that fails does not stop the close.** If `follow_up.py` exits with 3 (something could not be read), exits with 4 (the account does not write in the project) or GitHub refuses, nothing of the follow-up is saved; the close is already written and returned, and the answer says in one line what it could not read and gives the line above.
+- **Opened or reverted, or merged without write.** Then the close does not run the follow-up and connects nothing: it only gives the line.
+- **Nothing to remind.** A session that touched no piece's pull request (one that names no piece, or none), or a project without «Desarrollo», says nothing of the follow-up at the close.
 ---
 
 ## Close the project

@@ -1,6 +1,6 @@
 ---
 name: review
-description: "Quality review of something being built - a project's content, a deliverable, a development or the plugin, or the whole folder (audit) - measured against its objective, to find what is wrong, what is left over and what puts it at risk. Use it when they say 'revisión de calidad', 'revisa a fondo...', 'audita la carpeta', 'qué no cuadra en...', 'revísalo todo contra el objetivo', when a project's periodic review is due, and always before marking a development's pull request ready for review: independent reviewers are never set up by hand."
+description: "Quality review of something being built - a project's content, a deliverable, a development or the plugin, or the whole folder (audit) - measured against its objective, to find what is wrong, what is left over and what puts it at risk. Use it when they say 'revisión de calidad', 'revisa a fondo...', 'audita la carpeta', 'qué no cuadra en...', 'revísalo todo contra el objetivo', 'audita la arquitectura', 'revisa la arquitectura de...', '¿aguanta la arquitectura?' (a development project's documented architecture against its design), when a project's periodic review is due, and always before marking a development's pull request ready for review: independent reviewers are never set up by hand."
 ---
 
 # Quality review
@@ -67,6 +67,22 @@ Review: Opus 5.5, errors, risks and objective (public contract) · 2 blocked, fi
 ```
 
 Elsewhere, the result is the answer in the conversation, and what the session decides from it goes where the method says (a decision, a step, «Avances»).
+
+## The architecture audit
+
+«Audita la arquitectura», «revisa la arquitectura de X», «¿aguanta la arquitectura?» (2.2.8, P85, decisionbits-product/plugin#2026-12-05-4): a development project's `entregables/arquitectura.md` measured against its design, on request only, with no schedule, no script and no report file. Anyone who reads the project can ask; the findings go to whoever is in «Acepta». The yardstick is the design (`diseno.md`): objective, the scope it points to, how it works, rules and its six lines (security, personal data, expected load, accessibility, operating cost, a failure in Prod). The material is `arquitectura.md` and, with the repository connected to read only, the paths its «Dónde vive» column names. Out: checking the running infrastructure (cloud consoles), and the efficiency lens unless asked.
+
+**Before auditing.** Without the «Desarrollo» section in `proyecto.md`, say it is not a development project and offer the section (`development`). With «Diseño: por crear» or no `diseno.md`, say there is no design to measure against. With no `arquitectura.md`, offer to generate it from the design. In all three cases the architecture audit audits nothing. When the header «actualizado» of `diseno.md` is later than that of `arquitectura.md`, say so with both dates and propose generating the architecture again first; it does not audit the old one without a yes. An `arquitectura.md` whose «actualizado» is on or after that of `diseno.md` is audited.
+
+**The audit.** The architecture audit proposes the three lenses, errors, risks and objective, with their model in one line, and launches them with the yes, each with one question:
+
+- **Errors:** each row of the architecture comes from the design, and each built component exists where «Dónde vive» says. A row with «Externo» empty and «Pieza» `base`, or a piece the follow-up or the plan gives as `unida` or `entregada`, whose «Dónde vive» path is not in the repository's default branch, is reported by the errors lens with the path. Rows of pending pieces and external rows («Externo» filled) are not checked against the code.
+- **Risks:** the design's six lines hold in the architecture: each personal datum the design names has an entity in «Datos» and a resource of type `guarda` in «Infraestructura»; the resources fit the expected load and the cost ceiling; a failure in Prod can be noticed and undone with the components there are; security is checked in the code under «Dónde vive» or stays a doubt. A line of the design missing, empty or still holding the template's bracket text is a blocking finding of the risks lens, «the design does not say…», never an assumed rule; a line of the design that says «no aplica» is not a finding.
+- **Objective:** what the design says that has no place in the architecture.
+
+With the architecture's repository not connected, or connected and unreadable, the check against the code is a doubt with the reason and what would confirm it, never passed. With «Dónde vive» missing or renamed, the check against the code is a doubt naming the column. An «Infraestructura» table whose first column is «Pieza» is read as «Recurso», with no finding.
+
+**What it hands in.** The architecture audit answers only with what blocks, each with where (table and row, or the design's line), evidence and its way out: a change to the design, which whoever is in «Acepta» decides and after which the architecture is generated again; a new piece, only for what the design already says; or accepted in writing. What cannot be checked goes apart as a doubt. When nothing blocks in the architecture audit, the answer says nothing blocks and how many risks and improvements there are, shown only if they ask. A finding that asks for a change of design says which decision it needs and that whoever is in «Acepta» takes it; the audit registers nothing. The architecture audit writes nothing, in the folder or the repository: the project's session registers what is decided.
 
 ## What I never do
 
