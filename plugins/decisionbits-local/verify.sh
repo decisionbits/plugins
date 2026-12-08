@@ -254,7 +254,7 @@ if guide_txt:
     if not re.search(r"^Contexto común", guide_txt, re.M):
         h("guia.md sin «Contexto común»", "guia.md", "la línea que dice quién mantiene guia.md y base/")
     _zl = re.search(r"^\s*[-*]?\s*\**\s*zona horaria\s*\**\s*:(.*)$", guide_txt, re.M | re.I)   # as «Responsable:» (P101)
-    _z = _zl and re.match(r"([A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+){0,2})", _zl.group(1).lstrip(" \t*`"))
+    _z = _zl and re.match(r"[\s*`]*([A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+){0,2})", _zl.group(1))
     if _z:
         try:
             from zoneinfo import ZoneInfo

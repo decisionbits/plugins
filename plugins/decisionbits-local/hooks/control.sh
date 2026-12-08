@@ -12,8 +12,8 @@
 #      «Decisionbits · <org> · v<version>» (2.0.0: only the opening's box, not «Decisionbits · avisos» or «· mantenimiento»; «Memoria de trabajo ·» until 1.32, «Memoria activa» until 1.22.0) in the response that just ended.
 #   3. It is not the board's update (a scheduled task that is not a work session).
 #   4. This control did not step in before in this conversation: its own reminder, whole sentence and all, is already in
-#      the transcript (2.2.6, P101: nothing is written to disk, because the directory's validator cannot follow a path the
-#      script builds; the sentence never appears in this file, so reading this code does not count).
+#      the transcript (2.2.6, P101: nothing is written to disk: the directory's validator, which reads this script whole,
+#      refused its stamp at a path the script builds; the sentence never appears in this file, so reading this code does not count).
 # No python or jq: grep and sed (the start hook only uses python3, with a time limit, for the opening's download).
 set -u
 HOME="${HOME:-}"
