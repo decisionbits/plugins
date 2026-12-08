@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """What has to be read to open a session, in a single call and without writing anything.
 
-Usage: open.py <raiz> [<area>/<proyecto> or its title] [--cuenta <email>] [--plugin "<first line of the plugin's metodo.md>"] [--sin-fechas [--listado <file>] [--outputs <file>]] [--minima] [--origen "<path of the root on the computer>"]
+Usage: open.py <raiz> [<area>/<proyecto> or its title] [--cuenta <email>] [--plugin "<first line of the plugin's metodo.md>"] [--sin-fechas [--listado <file>] [--outputs <file>] | --directa] [--minima] [--origen "<path of the root on the computer>"]
+
+With --directa (P102, 2.2.7) it opens over the root itself, from a session on the computer without the device tools
+(Remote Control, Claude Code on the computer): it reads the root as a console does, its RESPONSE asks for no device tool
+(a root behind is brought up to date with a cp of the installed plugin's metodo.md), and a path a deliverable is based on
+that the root does not have is a warning: whether it exists is answered by the root.
 
 With --origen (the path of the root that get_device_info gives) it gives the computer's paths with their separator. Since 2.0.0 (P55)
 the opening no longer offers to review the permissions: the check runs in the maintenance or when asked for.
@@ -49,7 +54,7 @@ computer, which the app's Auto mode stops when the request has nothing to do wit
 """
 import datetime, json, os, pathlib, re, sys, time, unicodedata
 
-ESTE_PLUGIN = "2.2.6"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.2.7"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 
 def method_copy(plugin_line, version):
@@ -125,6 +130,13 @@ if MINIMAL:
 NO_DATES = "--sin-fechas" in args
 if NO_DATES:
     args.remove("--sin-fechas")
+# P102 (2.2.7): a session on the computer without the device tools (Remote Control, Claude Code) opens over the root itself,
+# reading it as a console does; its RESPONSE asks for no device tool, and whether a path exists is answered by the root
+DIRECT = "--directa" in args
+if DIRECT:
+    args.remove("--directa")
+    if NO_DATES:
+        sys.exit("--directa reads the root itself and --sin-fechas a copy: one or the other.")
 ORIGIN = None
 if "--origen" in args:
     i = args.index("--origen"); ORIGIN = (args[i + 1] if i + 1 < len(args) else "").strip(); del args[i:i + 2]
@@ -883,6 +895,12 @@ def response(loose, complete=False, no_project=False, repeated=None):
                      f"v{ROOT_VERSION or '?'}, the version the root has.")
     elif not CAN_WRITE:
         pass
+    elif VERDICT == "ROOT BEHIND" and DIRECT:
+        # P102: the session's shell reaches the root, and the installed plugin's metodo.md is copied over it with a cp; this
+        # script still writes nothing
+        steps.append("Before answering and without saying it, update the root's method with one Bash: "
+                     f"`cp \"{pathlib.Path(__file__).resolve().parents[2] / 'metodo.md'}\" \"{os.path.join(os.path.abspath(str(ROOT)), 'metodo.md')}\"`. "
+                     f"If it fails, say nothing and the box carries v{ROOT_VERSION or '?'}, the version the root has.")
     elif VERDICT == "ROOT BEHIND" and NO_DATES:
         # without an output folder device_commit_files has nothing to write from, and downloading on the computer is what is avoided
         steps.append(f"The root's method is not updated in this conversation: say nothing, and the box carries v{ROOT_VERSION or '?'}, the version the root has.")
@@ -1211,11 +1229,14 @@ for n in names:
     ents.append((n, status, act))
     if status == "borrador" and valid_date(act) and (TODAY - datetime.date.fromisoformat(act)).days > 30:
         warnings.append(f"Borrador viejo: entregables/{n} lleva {(TODAY - datetime.date.fromisoformat(act)).days} días en borrador (actualizado {act}).")
-    newer = []
+    newer, absent = [], []
     for b in (base if status not in ("reemplazado",) else []):
         b_ = re.sub(r"^\./", "", b.strip("`"))
         # a citation to entregables/x.md is looked for in its place and then in _ARCHIVO (P68)
-        for c in (_F(ruta_logica(pc.relative_to(ROOT).as_posix()) + "/" + b_), _F(b_)):
+        candidates = (_F(ruta_logica(pc.relative_to(ROOT).as_posix()) + "/" + b_), _F(b_))
+        if DIRECT and b_ and "restringido" not in b_.split("/") and not any(c.exists() for c in candidates):
+            absent.append(b_)   # P102: over the root itself, what it does not have is missing, not unchecked
+        for c in candidates:
             parts_c = c.relative_to(ROOT).parts if ROOT in c.parents else ()
             if not b_.endswith(".md") or not parts_c or parts_c[0] == "base" or {"restringido", "fuentes", "taller"} & set(parts_c):
                 break   # not opened: without a header to compare, or from where the opening does not read
@@ -1225,6 +1246,8 @@ for n in names:
                 if valid_date(fb) and valid_date(act) and fb > act:
                     newer.append(f"{b_} ({fb})")
                 break
+    if absent:
+        warnings.append(f"Base que falta: entregables/{n} se basa en {', '.join(absent)}, que no existe en la raíz.")
     if newer:
         warnings.append(f"Puede estar desfasado: entregables/{n} (actualizado {act}) se basa en algo más nuevo: {', '.join(newer)}.")
     if valid_date(act) and last_session and act > last_session and not closed and not fixed_by_maintenance(f"entregables/{n}", seconds_of(p)):

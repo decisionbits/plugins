@@ -272,7 +272,7 @@ def scenarios(rep):
     full_d = run_open(root_d, PROJECT, "--directa", *args)
     full_c = run_open(root_c, PROJECT, "--sin-fechas", *args)
     if compare(p, "the full opening", full_d, full_c):
-        missing = [s for s in SECTIONS if s not in headings(full_d[1])]
+        missing = [s for s in SECTIONS if not any(h == s or h.startswith(s + " ") for h in headings(full_d[1]))]   # «PROJECT <area>/<proyecto>/proyecto.md»
         if missing:
             p.append(f"the full opening with --directa lacks the sections {', '.join(missing)}")
         if f"PROJECT {PROJECT}/proyecto.md" not in headings(full_d[1]):

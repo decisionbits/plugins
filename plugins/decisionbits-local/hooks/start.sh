@@ -28,11 +28,26 @@ if [ -n "${HOME:-}" ] && [ -d "$HOME/mnt" ]; then
   done
 fi
 
+# P102 (2.2.7): with no root under $HOME/mnt, a session on the computer (Remote Control, Claude Code) may have one in its
+# working folder: the folder itself, or one at its first level. Then the notice carries it, and its minimal opening runs
+# open.py directly over it with --directa, without the device tools.
+DIRECT_ROOT=""
+if [ "$HAS_ROOT" != 1 ]; then
+  for base in "${CLAUDE_PROJECT_DIR:-}" "${PWD:-}"; do
+    [ -n "$base" ] && [ -d "$base" ] || continue
+    if [ -f "$base/guia.md" ] && [ -f "$base/metodo.md" ]; then DIRECT_ROOT="${base%/}"; break; fi
+    for d in "$base"/*/; do
+      [ -f "$d/guia.md" ] && [ -f "$d/metodo.md" ] && { DIRECT_ROOT="${d%/}"; break 2; }
+    done
+  done
+  [ -n "$DIRECT_ROOT" ] && HAS_ROOT=1
+fi
+
 # How it introduces itself. The scheduled tasks and prompts of 1.32.5 and earlier ask for the skills with the old prefix: it
 # says once here which one is current, so they keep loading without anyone rewriting their prompt.
 SOY="Plugin Decisionbits Local ${VERSION} (decisionbits-local; until 1.32.5, memoria: a skill asked for as memoria:<skill> is decisionbits-local:<skill>, with its English name: sesion→session, tablero→board, tarea-tablero→board-task, calidad→review, consulta→ask; migrar→new, and entregable, revisar and donde-va→conventions)."
 if [ "$HAS_ROOT" = no ]; then
-  TEXT="${SOY} None of the folders mounted in this console is a memory (with guia.md and metodo.md at its first level). If get_device_info lists a connected folder that is not in \$HOME/mnt (Google Drive on Windows), or a memory is connected later, load the session skill of this plugin and follow its «Minimal opening» (its annex minimal.md). If they ask for something about the method without a folder, its annex no-folder.md. Otherwise, ignore this notice."
+  TEXT="${SOY} None of the folders mounted in this console is a memory (with guia.md and metodo.md at its first level). If get_device_info lists a connected folder that is not in \$HOME/mnt (Google Drive on Windows), or a memory is connected later, load the session skill of this plugin and follow its «Minimal opening» (its annex minimal.md) then, before reading it. If they ask for something about the method without a folder, its annex no-folder.md. Otherwise, ignore this notice."
 else
 TEXT="${SOY} A connected folder with guia.md and metodo.md at its first level is the memory of an organization that follows the Memoria method. If the conversation has connected folders or belongs to a Claude project, the first call of your first answer, without writing anything before it, is the one of step 1 below. Without a memory: if they ask for something about the method, the annex no-folder.md of the session skill; otherwise, ignore this notice.
 
@@ -57,6 +72,9 @@ For the minimal opening:
 PLUGIN ${ROOT}"
   [ -n "$METHOD_LINE" ] && TEXT="${TEXT}
 METHOD ${METHOD_LINE}"
+  [ -n "$DIRECT_ROOT" ] && TEXT="${TEXT}
+ROOT ${DIRECT_ROOT}
+This session's own shell reaches that root. Without device_list_dir, device_stage_files and device_commit_files, the minimal opening is one Bash directly over it, with nothing staged or downloaded: \`python3 \"${ROOT}/skills/session/open.py\" \"${DIRECT_ROOT}\" --minima --directa --cuenta <the account's e-mail> --plugin \"<the METHOD line without «METHOD »>\"\`; then step 5."
 fi
 
 # JSON by hand, without python: the text can only carry backslashes, quotes, tabs and newlines
