@@ -292,6 +292,17 @@ def without_p88_keys(lines):
     return as_lines(json.dumps({k: v for k, v in obj.items() if k not in P88_KEYS}, ensure_ascii=False)) + lines[end:]
 
 
+# Changed by P103 (2.2.9) with Juanjo Jiménez-Alfaro's yes of 2026-12-08 («Sí, que las ignore»): close.py writes one
+# blank line between the fields of a decision or a session entry. Only a blank line between two non-blank lines whose
+# second opens a field is dropped from what the close wrote; every non-blank line still has to be equal, in its order.
+P103_FIELD = re.compile(r"^(Decidió|Por qué|Descartado|Reemplaza|Afecta a|Tema|Avances|Escribió|Publicó|Sesión de)\s*:")
+
+
+def without_p103_blank_lines(lines):
+    return [l for i, l in enumerate(lines)
+            if not (l == "" and 0 < i < len(lines) - 1 and lines[i - 1] != "" and P103_FIELD.match(lines[i + 1]))]
+
+
 # 2.2.3, P95 (scenario approved by Juanjo Jiménez-Alfaro on 2026-12-06): the full opening prints RESPONSE and WARNINGS
 # right after METHOD, so that they survive the tool's 40 KB cut. Only the order of its sections moves, never a line, so
 # the reference's full opening is put in that order before comparing.
@@ -349,6 +360,8 @@ def compare(problems):
             want = in_p95_order(want)
         want = without_data_format(without_boxes([l for l in want if not l.startswith(P87_GONE)]))
         got = without_data_format(without_boxes(without_p88_keys(result["outputs"].get(name, []))))
+        if name == "cierre":
+            got = without_p103_blank_lines(got)
         if name == "completa":
             got = in_p95_order(got)
         if result["codes"].get(name) != ref["codes"].get(name):

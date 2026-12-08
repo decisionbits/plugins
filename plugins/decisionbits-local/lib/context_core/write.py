@@ -226,23 +226,28 @@ def text_field(value: str, field: str, register: str, pack: Pack = ES, required:
 
 # ── entries readable at a glance (2.2.9, P103) ─────────────────────────────────────────────────────────────────────
 
-def _field_labels(pack: Pack) -> tuple:
-    """The labels that open a field of a decisiones.md or sesiones.md entry, lowercase, with their colon."""
-    return tuple(pre for pre, _ in pack.decision_fields) + pack.session_topic + pack.session_progress \
-        + pack.session_pending + pack.session_by + tuple(w + ":" for w in pack.session_wrote + pack.session_published)
+def _field_labels(pack: Pack, register: str) -> tuple:
+    """The labels that open a field of a decisiones.md («decisions») or sesiones.md («sessions») entry, lowercase, with
+    their colon: only the register's own, so a «Por qué» line that starts with «Avances:» stays text of the «Por qué»."""
+    if register == "decisions":
+        return tuple(pre for pre, _ in pack.decision_fields)
+    return pack.session_topic + pack.session_progress + pack.session_pending + pack.session_by \
+        + tuple(w + ":" for w in pack.session_wrote + pack.session_published)
 
 
-def airy(entry: str, pack: Pack = ES) -> str:
+def airy(entry: str, register: str, pack: Pack = ES) -> str:
     """A decision or a session entry with one blank line between each field, so that a Markdown viewer shows each in
     its own paragraph (P103). A field's own paragraphs keep one blank line between them. An «Avances» of several points
     (one per line, with or without «- » or «* ») goes as «Avances:» and one «- » line per point; one of a single point
     stays on its line. The heading goes first, right above the first field. Readers read entries line by line and skip
     blank lines, so the old form and this one read the same; only the whitespace changes, and the «- » of the points."""
-    lines = (entry or "").strip("\n").split("\n")
+    lines = (entry or "").replace("\r\n", "\n").strip("\n").split("\n")
     if not lines or not lines[0].startswith("## "):
         return entry
-    labels = _field_labels(pack)
-    head, fields, current = lines[0], [], None
+    if register not in ("decisions", "sessions"):
+        raise ValueError("register must be «decisions» or «sessions»")
+    labels = _field_labels(pack, register)
+    head, fields, current = lines[0].rstrip(), [], None
     for l in lines[1:]:
         low = l.strip().lower()
         if low.startswith(labels):
@@ -262,11 +267,14 @@ def airy(entry: str, pack: Pack = ES) -> str:
         if not f:
             continue
         label, sep, rest = f[0].partition(":")
-        if sep and f[0].strip().lower().startswith(pack.session_progress):
+        if register == "sessions" and sep and f[0].strip().lower().startswith(pack.session_progress):
             points = [re.sub(r"^\s*[-*]\s+", "", x).strip() for x in [rest] + f[1:]]
             points = [x for x in points if x]
             if len(points) > 1:
                 out.append(label.strip() + ":\n" + "\n".join("- " + x for x in points))
+                continue
+            if len(points) == 1:   # a single point stays on the line, even if it came as «- …»
+                out.append(label.strip() + ": " + points[0])
                 continue
         body, blank = [], False
         for x in f:

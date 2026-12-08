@@ -557,6 +557,7 @@ def parse_sessions(text):
         who = ""
         docs = {"escribio": [], "publico": []}
         current = None
+        as_list = False
         for l in body.split("\n"):
             s = l.strip()
             low = s.lower()
@@ -574,6 +575,7 @@ def parse_sessions(text):
                 current = "trabajamos"; fields[current] = s.split(":", 1)[1].strip()
             elif low.startswith("avances:"):
                 current = "avances"; fields[current] = s.split(":", 1)[1].strip()
+                as_list = not fields[current]
             elif low.startswith("pendiente:"):
                 current = "pendiente"; fields[current] = s.split(":", 1)[1].strip()
             elif low.startswith("sesión de:") or low.startswith("sesion de:"):
@@ -581,7 +583,11 @@ def parse_sessions(text):
                 # who closed, without the plugin version: «Sesión de: Nombre Apellido · plugin 1.16.0» → «Nombre Apellido»
                 who = re.split(r"\s+[·\-–—]\s+|\s*\(", s.split(":", 1)[1].strip(), maxsplit=1)[0].strip()[:80]
             elif current and s:
-                fields[current] += "\n" + s
+                if current == "avances" and as_list:   # «Avances:» alone and its points as a list (2.2.9, P103): each point reads as its text
+                    s = re.sub(r"^[-*]\s+", "", s)
+                    fields[current] = (fields[current] + "\n" + s).lstrip("\n")
+                else:
+                    fields[current] += "\n" + s
         # the maintenance trace (1.26.8): its whole text stays here, to discount what it names, and does not travel to the page
         out.append({"fecha": date, "titulo": title, **fields, **({"quien": who} if who else {}),
                     **{k_: v_[:20] for k_, v_ in docs.items() if v_}, **({"_texto": p} if es_mantenimiento(title) else {})})

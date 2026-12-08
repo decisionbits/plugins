@@ -1140,7 +1140,7 @@ def main(argv):
         s["distintas"] = different
     if check:
         # before showing the entry: what would be written and what changed since the opening without being named, writing nothing
-        out = {"comprobado": True, **({"entrada": airy(with_surface(with_authorship(ses, wrote, published)))} if ses else {})}
+        out = {"comprobado": True, **({"entrada": airy(with_surface(with_authorship(ses, wrote, published)), "sessions")} if ses else {})}
         if decisions:
             out["parecidas"] = similar(active, dec_text, decisions)
         out.update({k: s[k] for k in ("ya_estaban", "distintas", "pasos_de_mas") if s.get(k)})
@@ -1217,7 +1217,7 @@ def main(argv):
             changed = False
             for d in pend:
                 # one blank line between fields (2.2.9, P103): only whitespace changes, so «placed» still finds it
-                t, h = with_entry_on_top(t, airy(d) if isinstance(d, str) else d); changed = changed or h
+                t, h = with_entry_on_top(t, airy(d, "decisions") if isinstance(d, str) else d); changed = changed or h
             done["texto"] = t
             return t, changed
         if c.change(pd / "decisiones.md", f_dec):
@@ -1236,7 +1236,7 @@ def main(argv):
                 s[k_] = (s.get(k_) or []) + new_
     # 2. sesiones.md
     if ses:
-        entry = airy(with_surface(with_authorship(ses, wrote, published)))   # each field in its paragraph, «Avances» in bullets (P103)
+        entry = airy(with_surface(with_authorship(ses, wrote, published)), "sessions")   # each field in its paragraph, «Avances» in bullets (P103)
         c.change(pd / "sesiones.md", lambda t, sm: with_entry_on_top(t, entry))
         s["entrada"] = entry   # the entry as it was written: the short close shows it without a --comprobar before (P88)
     # 4. proyecto.md: the whole Estatus (replaces «En corto» if the root was not migrated) and exact replacements in the rest
