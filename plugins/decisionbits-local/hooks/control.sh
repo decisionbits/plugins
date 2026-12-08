@@ -11,8 +11,9 @@
 #   2. There was no opening: no tool result starting with what open.py prints, nor the line
 #      «Decisionbits · <org> · v<version>» (2.0.0: only the opening's box, not «Decisionbits · avisos» or «· mantenimiento»; «Memoria de trabajo ·» until 1.32, «Memoria activa» until 1.22.0) in the response that just ended.
 #   3. It is not the board's update (a scheduled task that is not a work session).
-#   4. This control did not step in before in this conversation: it notes it in a stamp per conversation (session_id),
-#      outside the folder; if it cannot note it, it does not step in, so as not to repeat itself.
+#   4. This control did not step in before in this conversation: its own reminder, whole sentence and all, is already in
+#      the transcript (2.2.6, P101: nothing is written to disk: the directory's validator, which reads this script whole,
+#      refused its stamp at a path the script builds; the sentence never appears in this file, so reading this code does not count).
 # No python or jq: grep and sed (the start hook only uses python3, with a time limit, for the opening's download).
 set -u
 HOME="${HOME:-}"
@@ -27,11 +28,8 @@ T="${T/#\~/$HOME}"
 
 MARK='[memoria-apertura]'
 # 4. it already stepped in in this conversation
-SID="$(printf '%s' "$INPUT" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9_.-]*\)".*/\1/p' | head -n 1)"
-[ -n "$SID" ] || exit 0
-STAMPS="${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}/memoria-control-$(id -u 2>/dev/null || echo x)}"
-STAMPS="${STAMPS%/}/memoria-control"
-[ -e "$STAMPS/$SID" ] && exit 0
+SAID="$MARK This conversation has"
+grep -Fq "$SAID" "$T" && exit 0
 # 2. there was already an opening: a tool result that starts with open.py's header, «=== METHOD (first line)» since 2.0.0 and
 #    «=== METODO (primera línea)» before (showing its code does not count)
 grep -Eq '"type":"tool_result","content":("|\[\{"type":"text","text":")=== (METHOD \(first l|METODO \(primera l)' "$T" && exit 0
@@ -57,7 +55,6 @@ if [ -n "$LOCAL_ROOT" ]; then
 else
   WHAT="This conversation has connected folders and it has not been checked yet whether any is a memory folder (with guia.md and metodo.md at its first level)."
 fi
-mkdir -p "$STAMPS" 2>/dev/null && : > "$STAMPS/$SID" 2>/dev/null || exit 0
 TEXT="$MARK $WHAT Do the memory's minimal opening now, as the start notice brings it; if that notice did not bring it, load the session skill and read its annex minimal.md. If no folder is one, having checked is enough: say nothing about this. If you open it, add to your answer what the RESPONSE section of open.py asks for (the box and its questions, also the structure one, alone after the box), except «Answer what was asked», which is done, and whatever changes what you already answered; if the request was work of a project, also open its session. This reminder is not repeated in this conversation."
 j=$TEXT
 j=${j//\\/\\\\}

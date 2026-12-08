@@ -3,7 +3,7 @@
 # checks the contract and the version's entry in CHANGELOG.md, regenerates metodo.md and says what is left to do by hand.
 # It checks everything before touching anything, and if something fails halfway it leaves the files as they were.
 #
-#   ./release.sh 1.8.0 [--formato-igual]
+#   scripts/release.sh 1.8.0 [--formato-igual]   (from the repository's root; outside the plugin since 2.2.6, P101)
 #
 # The light path (tecnologia/metodologia-desarrollo#2026-12-01): the version's review goes in its pull request, on the
 # line «Review:» that the Revisión check asks for, with no report file, and merging is the yes.
@@ -12,7 +12,7 @@ VERSION="${1:?The version is missing, as major.minor.patch}"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Malformed version: $VERSION" >&2; exit 1; }
 # the scripts run on each person's computer, with its Python (3.10 in the app's console, 3.9 on a Mac): without
 # checking it with an old one, 1.23.0 went out with a close that did not start (1.23.1)
-COMPILE="$(cd "$(dirname "$0")" && pwd)/../../tests/test_compile.py"
+COMPILE="$(cd "$(dirname "$0")" && pwd)/../tests/test_compile.py"
 if [ -f "$COMPILE" ]; then   # outside the repo (a copy of the plugin in the tests) there is no tests/
   if ! command -v python3.9 >/dev/null && ! command -v python3.10 >/dev/null; then
     echo "An old Python (3.9 or 3.10) is missing to check that the scripts run on each person's computer: uv python install 3.9 3.10" >&2; exit 1
@@ -21,14 +21,14 @@ if [ -f "$COMPILE" ]; then   # outside the repo (a copy of the plugin in the tes
 fi
 # context_core (step 0 of the hosted version): the scripts that use it carry it inlined; what is inlined has to be what the
 # package says, and the package has to pass its tests (also the one that it runs with an old Python)
-CORE="$(cd "$(dirname "$0")" && pwd)/../../packages/context-core"
+CORE="$(cd "$(dirname "$0")" && pwd)/../packages/context-core"
 if [ -d "$CORE" ]; then
   python3 "$CORE/inline.py" --check >/dev/null || { echo "The lines that find context_core are not up to date in the scripts: run packages/context-core/inline.py." >&2; exit 1; }
   OUTPUT="$(cd "$CORE/../.." && python3 -m unittest discover -s packages/context-core/tests 2>&1)" || { printf '%s\n' "$OUTPUT" | tail -40 >&2; echo "The tests of context-core fail: python3 -m unittest discover -s packages/context-core/tests" >&2; exit 1; }
 fi
 CONTRACT_VER="${VERSION%.*}"
 
-PLUGIN_DIR="$(cd "$(dirname "$0")" && pwd)"
+PLUGIN_DIR="$(cd "$(dirname "$0")/../plugins/decisionbits-local" && pwd)"   # since 2.2.6 (P101) this script lives in the repository's scripts/
 REPO_DIR="$(cd "$PLUGIN_DIR/../.." && pwd)"
 PLUGIN_JSON="$PLUGIN_DIR/.claude-plugin/plugin.json"
 MARKETPLACE="$REPO_DIR/.claude-plugin/marketplace.json"
@@ -78,7 +78,7 @@ if ! grep -qE "^\*\*${VER_RE}\*\*" "$CHANGELOG" && ! { [ "${VERSION##*.}" = "0" 
   echo "CHANGELOG.md has no entry for version $VERSION." >&2; exit 1
 fi
 grep -q 'const VERSION_TABLERO = "' "$VIEW" || { echo "view.html has no VERSION_TABLERO line" >&2; exit 1; }
-[ -f "$PLUGIN_DIR/build-method.sh" ] || { echo "build-method.sh is missing" >&2; exit 1; }
+[ -f "$REPO_DIR/scripts/build-method.sh" ] || { echo "scripts/build-method.sh is missing" >&2; exit 1; }
 
 # what changed since the previous release (the last commit that touched plugin.json), counting what is not committed
 PREV="$(git -C "$REPO_DIR" log -1 --format=%H -- plugins/decisionbits-local/.claude-plugin/plugin.json 2>/dev/null || true)"
@@ -99,7 +99,7 @@ if [ -n "$PREV" ] && ! git -C "$REPO_DIR" diff --quiet "$PREV" -- plugins/decisi
    && [ "${2:-}" != "--formato-igual" ]; then
   echo "build_view.py changed and FORMATO_DATOS did not: the boards will reuse their projects without reading them again." >&2
   echo "If what comes out for a project, an area or its workshop changed, raise FORMATO_DATOS. If not, confirm it:" >&2
-  echo "  ./release.sh $VERSION --formato-igual" >&2
+  echo "  scripts/release.sh $VERSION --formato-igual" >&2
   exit 1
 fi
 
@@ -125,7 +125,7 @@ done
 for f in "$PLUGIN_JSON" "$MARKETPLACE" "$VIEW" "${WITH_VERSION[@]}"; do
   grep -q "$VERSION\"" "$f" || { echo "Could not set the version in $f" >&2; false; }
 done
-bash "$PLUGIN_DIR/build-method.sh"
+bash "$REPO_DIR/scripts/build-method.sh"
 trap - ERR
 
 echo

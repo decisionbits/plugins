@@ -6,6 +6,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUTPUTS="$HERE/../../plugins/decisionbits-local/hooks/outputs.sh"
+GUARD="$HERE/../../plugins/decisionbits-local/hooks/guard.sh"   # PreToolUse since 2.2.6 (P101)
 failures=0
 ok() { if [ "$1" = 0 ]; then echo "  bien  $2"; else echo "  FALLA $2"; failures=$((failures+1)); fi; }
 tmp="$(mktemp -d)"
@@ -14,8 +15,9 @@ mkdir -p "$M/Claude outputs" "$M/ventas/cuentas/entregables" "$C/Claude outputs"
 touch "$M/guia.md" "$M/metodo.md" "$tmp/linked/mnt/Memoria/guia.md" "$tmp/linked/mnt/Memoria/metodo.md" "$tmp/loose/mnt/Memoria/guia.md" "$tmp/loose/mnt/Memoria/metodo.md"
 mkdir -p "$tmp/mounted/mnt/Memoria/Claude outputs" "$tmp/mounted/mnt/outputs"; touch "$tmp/mounted/mnt/Memoria/guia.md" "$tmp/mounted/mnt/Memoria/metodo.md" "$tmp/mounted/mnt/Memoria/Claude outputs/a.pdf" "$tmp/mounted/mnt/outputs/a.pdf"
 mkdir -p "$tmp/linked/mnt/Memoria/Claude outputs"; ln -s "$tmp/linked/mnt/Memoria/Claude outputs" "$tmp/linked/mnt/outputs"
-run() { # run <HOME> <json>
-  printf '%s' "$2" | HOME="$1" CLAUDE_PLUGIN_DATA="$tmp/datos" bash "$OUTPUTS" >"$tmp/out" 2>"$tmp/err"; echo $? > "$tmp/rc"; }
+run() { # run <HOME> <json>: the PreToolUse input goes to guard.sh, the rest to outputs.sh
+  local script="$OUTPUTS"; case "$2" in *'"PreToolUse"'*) script="$GUARD" ;; esac
+  printf '%s' "$2" | HOME="$1" CLAUDE_PLUGIN_DATA="$tmp/datos" bash "$script" >"$tmp/out" 2>"$tmp/err"; echo $? > "$tmp/rc"; }
 pre() { run "$1" "{\"session_id\":\"s1\",\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"$2\",\"tool_input\":{\"$3\":\"$4\",\"content\":\"x\"}}"; }
 post() { run "$1" "{\"session_id\":\"$2\",\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"${3:-ls}\"},\"tool_response\":{}}"; }
 silent() { [ "$(cat "$tmp/rc")" = 0 ] && [ ! -s "$tmp/out" ] && [ ! -s "$tmp/err" ]; }

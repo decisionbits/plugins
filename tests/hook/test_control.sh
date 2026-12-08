@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests the opening check (Stop hook): it never exits with an error; with no connected folders, on a failure, in the
 # board's update or after an opening it says nothing; with connected folders and no opening it leaves a reminder, only
-# once per conversation. The conversations are invented JSONL transcripts with the real shape of Claude's (no spaces,
+# once per conversation, which it reads from the transcript, writing nothing to disk. The conversations are invented JSONL transcripts with the real shape of Claude's (no spaces,
 # the folders notice inside a user message, the tool results).
 # Usage: tests/hook/test_control.sh
 set -u
@@ -52,15 +52,19 @@ run "$tmp/home-memory" "$(conv e6 "$question" "$answer")" false "Decisionbits ·
 run "$tmp/home-memory" "$(conv e7 "$question" "$answer")" false 'Decisionbits \u00b7 TuOpinas \u00b7 v2.0.0'; silent; ok $? "and with the «·» escaped"
 run "$tmp/home-memory" "$(conv e4 "$question" "$answer")" false "Memoria de trabajo · TuOpinas · v1.22.1"; silent; ok $? "also with 1.22.1's header, «Memoria de trabajo»"
 run "$tmp/home-memory" "$(conv e5 "$question" "$answer")" false 'Memoria de trabajo \u00b7 TuOpinas \u00b7 v1.22.1'; silent; ok $? "and with the «·» escaped as json.dumps writes it"
-f="$(conv f "$question" "$answer")"; run "$tmp/home-memory" "$f"; run "$tmp/home-memory" "$f"; silent; ok $? "it reminds only once per conversation"
+# 2.2.6 (P101): it remembers its reminder from the transcript, not from a stamp on disk. The reminder as Claude Code records
+# it after a Stop hook; what counts is that its sentence is there, whatever the record around it.
+f="$(conv f "$question" "$answer")"; run "$tmp/home-memory" "$f"; reminds; ok $? "it reminds the first time"
+said="$(python3 -c 'import json,sys; print(json.dumps({"type":"attachment","attachment":{"type":"hook_additional_context","hookEvent":"Stop","content":[json.load(open(sys.argv[1]))["hookSpecificOutput"]["additionalContext"]]}}, ensure_ascii=False, separators=(",",":")))' "$tmp/out")"
+printf '%s\n' "$said" "$question" "$answer" >> "$f"; run "$tmp/home-memory" "$f"; silent; ok $? "it reminds only once per conversation: its reminder is already in the transcript"
+run "$tmp/home-memory" "$(conv f2 "$question" "$answer" "$code" "$answer")"; reminds; ok $? "its mark alone, as when its code is read, is not its reminder"
 run "$tmp/home-memory" "$(conv g "$question" "$writes_marker" "$code" "$edited" "$answer")"; reminds; ok $? "showing, writing or editing the plugin's code counts neither as an opening nor as a reminder"
 run "$tmp/home-memory" "$(conv t "$linked" "$task" "$answer")"; silent; ok $? "in the board's update it says nothing, even if the linked-computer notice comes first"
 run "$tmp/home-memory" "$(conv t2 "$linked" "$task_en" "$answer")"; silent; ok $? "nor with the task's prompt of 2.0.0, in English"
 reads_task='{"type":"user","message":{"role":"user","content":[{"tool_use_id":"t9","type":"tool_result","content":"Pon al día el tablero ({{MODO}}) de la carpeta de memoria de {{ORGANIZACION}}."}]}}'
 run "$tmp/home-memory" "$(conv t2 "$question" "$reads_task" "$answer")"; reminds; ok $? "reading the board task's prompt (when setting it up) is not mistaken for the task"
 run "$tmp/home-empty" "$(conv d2 "$picked" "$looks" "$answer")"; silent; ok $? "in the cloud, if Claude already looked at the folders and did not open, there is no memory: it says nothing"
-d3="$(conv d3 "$picked" "$answer")"; printf '{"session_id":"d3","transcript_path":"%s"}' "$d3" | HOME="$tmp/home-empty" CLAUDE_PLUGIN_DATA="/dev/null/no" bash "$CONTROL" >"$tmp/out" 2>"$tmp/err"; echo $? > "$tmp/rc"; silent; ok $? "if it cannot note that it already reminded, it does not remind (it would repeat)"
-printf '{"transcript_path":"%s"}' "$(conv sin "$question" "$answer")" | HOME="$tmp/home-memory" CLAUDE_PLUGIN_DATA="$tmp/datos" bash "$CONTROL" >"$tmp/out" 2>"$tmp/err"; echo $? > "$tmp/rc"; silent; ok $? "without session_id it says nothing"
+w="$tmp/no-escribe"; mkdir -p "$w"; run "$tmp/home-memory" "$(conv w "$question" "$answer")"; [ -z "$(find "$tmp" -newer "$w" -type f ! -name '*.jsonl' ! -name out ! -name err ! -name rc 2>/dev/null)" ] && [ ! -e "$tmp/datos" ]; ok $? "it writes nothing to disk"
 printf '{"session_id":"h0","transcript_path":"%s"}' "$(conv h0 "$question" "$answer")" | env -u HOME bash "$CONTROL" >"$tmp/out" 2>"$tmp/err"; echo $? > "$tmp/rc"; silent; ok $? "without HOME it does not fail"
 run "$tmp/home-memory" "$(conv h "$question" "$answer")" true; silent; ok $? "what follows its own reminder is not looked at again"
 run "$tmp/home-memory" "$tmp/no-existe.jsonl"; silent; ok $? "without the conversation's transcript it says nothing"

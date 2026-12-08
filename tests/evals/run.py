@@ -231,7 +231,7 @@ def prepare_plugin(source, work):
     for s in ("skills/session/open.py", "skills/session/close.py", "skills/board/apply_changes.py", "skills/board/build_view.py"):
         f = dest / s
         f.write_text(re.sub(r'^ESTE_PLUGIN = "[0-9.]+"', f'ESTE_PLUGIN = "{version}"', f.read_text(encoding="utf-8"), count=1, flags=re.M), encoding="utf-8")
-    subprocess.run(["bash", str(dest / "build-method.sh")], check=True, capture_output=True)
+    subprocess.run(["bash", str(REPO / "scripts" / "build-method.sh"), str(dest)], check=True, capture_output=True)
     return dest, version
 
 
