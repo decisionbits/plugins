@@ -931,7 +931,8 @@ def clean_temporaries(pd, pa):
 
 
 # ---------- main ----------
-CONFLICT = re.compile(r"^(sesiones|decisiones|proyecto|area)(-[0-9-]+)?( \(\d+\)|.*\[Conflict\].*)\.md$", re.I)
+CONFLICT = re.compile(r"^(?P<base>.+?)\s*(\(\d+\)|\[[^\]]*conflict[^\]]*\])\.md$", re.I)   # the one of open.py and verify.sh
+CONFLICT_BASE = re.compile(r"^(sesiones|decisiones)(-\d{4}(-\d+)?)?$|^(proyecto|area)$")
 
 
 def conflict_copies(root, *folders):
@@ -945,7 +946,7 @@ def conflict_copies(root, *folders):
             continue
         for n in sorted(names):
             m = CONFLICT.match(n)
-            if m and (pathlib.Path(d) / (m.group(1) + (m.group(2) or "") + ".md")).exists():
+            if m and CONFLICT_BASE.match(m.group("base")) and (pathlib.Path(d) / (m.group("base") + ".md")).exists():
                 found.append(os.path.relpath(str(pathlib.Path(d) / n), str(root)).replace(os.sep, "/"))
     return found
 
