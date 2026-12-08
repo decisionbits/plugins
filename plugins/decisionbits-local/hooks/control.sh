@@ -15,7 +15,7 @@
 #      outside the folder; if it cannot note it, it does not step in, so as not to repeat itself.
 # No python or jq: grep and sed (the start hook only uses python3, with a time limit, for the opening's download).
 set -u
-HOME="${HOME:-}"
+H="${HOME:-}"
 INPUT="$(cat 2>/dev/null)" || exit 0
 # what follows a reminder from this same control is not looked at again
 printf '%s' "$INPUT" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true' && exit 0
@@ -40,7 +40,7 @@ grep '"type":"user"' "$T" | grep -v '"tool_result"' | grep -Eq '"(content|text)"
 
 # 1. there are connected folders
 LOCAL_ROOT=""
-[ -n "$HOME" ] && for g in "$HOME"/mnt/*/guia.md; do
+[ -n "$H" ] && for g in "$H"/mnt/*/guia.md; do
   [ -f "$g" ] && [ -f "$(dirname "$g")/metodo.md" ] && { LOCAL_ROOT=1; break; }
 done
 PICKED=""
