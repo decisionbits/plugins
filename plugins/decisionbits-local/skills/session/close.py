@@ -9,7 +9,11 @@ applied on the version that is on disk. What another person wrote since the sess
 
 Usage:
   close.py <root> <area>/<project> <cambios.json> [--cuenta <email>] [--abierto <ISO time of open.py's «ahora» line>]
-            [--sin-fechas [--listado <recursive device_list_dir of the project's folder>]] [--forzar <path>]... [--fuera-del-area <path>]... [--cualquier-fecha] [--sin-rotar] [--comprobar]
+            [--sin-fechas [--listado <recursive device_list_dir of the project's folder>] | --directa] [--forzar <path>]... [--fuera-del-area <path>]... [--cualquier-fecha] [--sin-rotar] [--comprobar]
+
+With --directa (P102, 2.2.7) it writes over the root itself, from a session on the computer without the device tools (Remote
+Control, Claude Code): the same checks as anywhere else, file dates read from the root, «ajenos» from them, and a copy in
+conflict beside a record, proyecto.md or area.md comes out in «en_conflicto»; nothing is returned with device_commit_files.
 
 cambios.json, all optional:
   {"sesion": "## AAAA-MM-DD\\nTema: …\\nAvances: …\\nSesión de: Nombre · plugin X.Y.Z",
@@ -122,7 +126,7 @@ import sys
 import tempfile
 import time
 
-ESTE_PLUGIN = "2.2.6"   # this script's plugin version: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.2.7"   # this script's plugin version: release.sh sets it, and the root's minimum version is compared with it (1.26)
 ATTEMPTS = 5
 MAX_REPLACEMENT_LINES = 12
 
@@ -927,6 +931,26 @@ def clean_temporaries(pd, pa):
 
 
 # ---------- main ----------
+CONFLICT = re.compile(r"^(?P<base>.+?)\s*(\(\d+\)|\[[^\]]*conflict[^\]]*\])\.md$", re.I)   # the one of open.py and verify.sh
+CONFLICT_BASE = re.compile(r"^(sesiones|decisiones)(-\d{4}(-\d+)?)?$|^(proyecto|area)$")
+
+
+def conflict_copies(root, *folders):
+    """The copies in conflict (« (1)» or «[Conflict]» in the name) of a record, proyecto.md or area.md beside their original,
+    read from the root itself (P102): relative to the root's folder they are in, sorted."""
+    found = []
+    for d in folders:
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for n in sorted(names):
+            m = CONFLICT.match(n)
+            if m and CONFLICT_BASE.match(m.group("base")) and (pathlib.Path(d) / (m.group("base") + ".md")).exists():
+                found.append(os.path.relpath(str(pathlib.Path(d) / n), str(root)).replace(os.sep, "/"))
+    return found
+
+
 def main(argv):
     if len(argv) < 4:
         print(__doc__.strip(), file=sys.stderr)
@@ -934,6 +958,8 @@ def main(argv):
     root, active = pathlib.Path(argv[1]), argv[2].strip("/")
     options, args = {"--cuenta": None, "--abierto": None, "--listado": None}, argv[4:]
     no_dates, force, outside = "--sin-fechas" in args, set(), set()
+    # P102 (2.2.7): a session on the computer without the device tools closes over the root itself, with the same checks
+    direct = "--directa" in args
     any_date = "--cualquier-fecha" in args
     no_rotate = "--sin-rotar" in args
     check = "--comprobar" in args
@@ -946,10 +972,12 @@ def main(argv):
             force.add(args[i + 1].strip("/")); i += 2
         elif a == "--fuera-del-area" and i + 1 < len(args):
             outside.add(args[i + 1].strip("/")); i += 2
-        elif a in ("--sin-fechas", "--cualquier-fecha", "--sin-rotar", "--comprobar"):
+        elif a in ("--sin-fechas", "--directa", "--cualquier-fecha", "--sin-rotar", "--comprobar"):
             i += 1
         else:
             print(f"I do not understand «{a}».", file=sys.stderr); return 2
+    if direct and no_dates:
+        print("--directa writes over the root itself and --sin-fechas over a copy: one or the other.", file=sys.stderr); return 2
     if "/" not in active or not (root / "guia.md").is_file() or not resolver(root, active).is_dir():
         print("Usage: close.py <root> <area>/<project> <cambios.json>", file=sys.stderr); return 2
     try:
@@ -984,6 +1012,10 @@ def main(argv):
     _can, _minimum, _reason = puerta_de_escritura(ESTE_PLUGIN, _guide)
     if not _can:
         print(json.dumps({"error": _reason, "solo_lectura": True, "version_minima": _minimum, "plugin": ESTE_PLUGIN, **s}, ensure_ascii=False)); return 6
+    if not no_dates:
+        # P102: over the root itself a copy in conflict beside a record, proyecto.md or area.md is seen here, as the
+        # opening sees it; it is said, and merged as close.md says, before telling that it was registered
+        s["en_conflicto"] = conflict_copies(root, pd, pa.parent)
     _keys = {"sesion", "decisiones", "escribio", "publico", "proyecto", "area", "estatus_area", "otros", "mantenimiento"}
     if not isinstance(changes, dict):
         print(json.dumps({"error": "cambios.json is an object with its keys; nothing was written", **s}, ensure_ascii=False)); return 1
@@ -1681,6 +1713,8 @@ def answer(s, root, pd, area, slug, account, closing, no_dates, with_listing=Fal
     for r in s.get("sin_nombrar") or []:
         plain.append(f"{r} lo devolvió esta sesión y la entrada no lo nombra en «Escribió:»" if with_listing or no_dates
                      else f"{r} cambió desde que abrimos y no lo escribió esta sesión")
+    for r in s.get("en_conflicto") or []:
+        plain.append(f"{r} es una copia en conflicto junto a su original: se fusiona como dice close.md antes de dar el cierre por registrado")
     for d in s.get("ya_estaban") or []:
         if not d.get("esta_sesion"):   # what this same session wrote is the normal case: it is not said
             plain.append(f"la decisión «{d['titulo']}» ya estaba registrada ({d['id']}); no la escribí otra vez")

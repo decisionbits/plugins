@@ -2,7 +2,7 @@
 
 Annex of the contract (`conventions`, section 1). It says how the root is read and written when it is connected but the computer's shell does not see it. It happens to a Google Drive for desktop drive on Windows, with a letter (G:) or hanging from a folder: the app does not mount it in its shell even though the folder is connected and has access. The tools that list, fetch and write files do reach it, and with them work goes on as with a console: opening and closing a session, saving, creating areas and projects, moving material, the board. It is slower and costs more tokens, nothing else. Any skill reads it as soon as it knows there is no console, before reading or writing in the folder.
 
-**Opening and closing a session always go this way**, with a console or without it (shared-memory/plugin-memoria#2026-12-01-14, skill `session`): «The copy» and «Writing», below, are how they stage, register and return files. What follows about knowing whether there is a console is for the other skills.
+**Opening and closing a session go this way whenever the session has the device tools**, with a console or without it (shared-memory/plugin-memoria#2026-12-01-14, skill `session`; without those tools, over the root itself with `--directa`, decisionbits-product/plugin#2026-12-07-6): «The copy» and «Writing», below, are how they stage, register and return files. What follows about knowing whether there is a console is for the other skills.
 
 ## How to know
 
