@@ -54,7 +54,7 @@ computer, which the app's Auto mode stops when the request has nothing to do wit
 """
 import datetime, json, os, pathlib, re, shlex, sys, time, unicodedata
 
-ESTE_PLUGIN = "2.2.8"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.2.9"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 
 def _plugin_method_matches():
