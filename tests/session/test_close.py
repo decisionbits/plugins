@@ -221,13 +221,13 @@ openedA = (datetime.datetime.now(ZoneInfo("America/Mexico_City")) - datetime.tim
 (RA / "ventas/cuentas/taller/nota-nueva.md").write_text("---\nestado: borrador\nactualizado: 2026-10-01\naportacion: x\nbasado_en: []\n---\n# Nota\n", encoding="utf-8")
 c, sa = run(RA, {"sesion": SESSION, "escribio": ["entregables/borrador-viejo.md", "/taller/nota-precios.md", "entregables/borrador-viejo.md"], "publico": ["entregables/kit-cuentas.md"]}, "--abierto", openedA)
 sesA = (RA / "ventas/cuentas/sesiones.md").read_text(encoding="utf-8")
-ok(c == 0 and "Avances: PRUEBA-CERRAR cerrada.\nEscribió: entregables/borrador-viejo.md, taller/nota-precios.md\nPublicó: entregables/kit-cuentas.md\nSesión de: Ana Prueba" in sesA, "«Escribió:» and «Publicó:» go before «Sesión de:», without repeats and with the path normalized")
+ok(c == 0 and "Avances: PRUEBA-CERRAR cerrada.\n\nEscribió: entregables/borrador-viejo.md, taller/nota-precios.md\n\nPublicó: entregables/kit-cuentas.md\n\nSesión de: Ana Prueba" in sesA, "«Escribió:» and «Publicó:» go before «Sesión de:», each in its paragraph (P103), without repeats and with the path normalized")
 ok(sa.get("sin_nombrar") == ["taller/nota-nueva.md"], f"what changed since the opening and was not named comes back in sin_nombrar ({sa.get('sin_nombrar')})")
 RC = new_root()
 (RC / "ventas/cuentas/taller/otra-nueva.md").write_text("---\nestado: borrador\n---\n# x\n", encoding="utf-8")
 before_c = (RC / "ventas/cuentas/sesiones.md").read_text(encoding="utf-8")
 c, sc_ = run(RC, {"sesion": SESSION, "escribio": ["entregables/kit-cuentas.md"]}, "--comprobar", "--abierto", openedA)
-ok(c == 0 and sc_.get("comprobado") and "Escribió: entregables/kit-cuentas.md\nSesión de" in sc_.get("entrada", "") and sc_.get("sin_nombrar") == ["taller/otra-nueva.md"]
+ok(c == 0 and sc_.get("comprobado") and "Escribió: entregables/kit-cuentas.md\n\nSesión de" in sc_.get("entrada", "") and sc_.get("sin_nombrar") == ["taller/otra-nueva.md"]
    and (RC / "ventas/cuentas/sesiones.md").read_text(encoding="utf-8") == before_c, "with --comprobar it returns the entry and what is left to name, and writes nothing")
 c, sb = run(new_root(), {"sesion": SESSION, "publico": ["entregables/borrador-viejo.md"]})
 ok(c == 1 and "is not vigente" in sb.get("error", ""), "publishing something that is not vigente is rejected before writing")

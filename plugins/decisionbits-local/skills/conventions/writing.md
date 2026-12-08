@@ -164,11 +164,17 @@ One for all projects:
 ```markdown
 ## AAAA-MM-DD · Título que dice la decisión en una frase
 Decidió: Nombre Apellido
+
 Por qué: … (puede ser más de un párrafo)
+
 Descartado: …
+
 Reemplaza: area/proyecto#AAAA-MM-DD · su título
+
 Afecta a: entregables/x.md · otra-area/proyecto (qué le cambia, en media línea)
 ```
+
+**Each field in its own paragraph** (2.2.9, P103): one blank line between each field, so a Markdown viewer does not join them into one paragraph; a `Por qué` of several paragraphs keeps one blank line between them. `close.py` puts the blank lines even if the session gives the fields on consecutive lines. The labels go without bold. Entries written before 2.2.9 stay as they are: every reader reads both forms, and a decision in one form and the same in the other count as the same.
 
 **What is registered as a decision** (shared-memory/plugin-memoria#2026-12-01-4). A decision is registered only when it changes the scope, is hard to reverse, affects another project or person, or replaces an earlier one. The rest of what is chosen while working (how a text is worded, which of two equivalent fixes, the order of today's tasks) goes in «Avances» of the day's log entry, in one line, and is not shown for a yes. A decision that extends the scope says so in its title, and the same close rewrites «Alcance» with it.
 
@@ -191,11 +197,19 @@ An entry has just enough to understand what was decided and why without opening 
 ```markdown
 ## AAAA-MM-DD
 Tema: …
-Avances: …
+
+Avances:
+- …
+- …
+
 Escribió: entregables/arquitectura.md, taller/guia-fase-1.md
+
 Publicó: entregables/mapa-epicas.md
-Sesión de: Nombre Apellido · plugin 1.23.0
+
+Sesión de: Nombre Apellido · plugin 2.2.9
 ```
+
+Like a decision, one blank line between each field (2.2.9, P103). «Avances» of several points goes as a list under «Avances:», one «- » per point: the session gives each point on its own line and `close.py` writes the list; one of a single point stays on the line, `Avances: …`.
 
 `Tema` says what was worked on, in one line: it is the entry's public header (contract, section 7). «Escribió:» lists the documents of `entregables/` and `taller/` the session created or changed in content, and «Publicó:» those it moved to `vigente` (annex `publish.md`), with their path inside the project and separated by commas; each line, only if it brings something. `close.py` writes them from what the session tells it, and nobody types them: the board counts each document as written for whoever wrote it and as published for whoever published it, even if they are two people. Entries before 1.23 do not carry them and stay that way: what they wrote or published is attributed to nobody. Published is only what an entry says in «Publicó:»; a vigente deliverable that changed without any entry naming it is counted apart, without assuming who. The last line says who worked and with which version of the plugin; the name is the one of the NAME line of `open.py`, which takes it from «Quién es quién», and it is asked only if that line does not give it. It belongs to the body, like «Avances», and does not leave the area. What comes next does not go in the entry: «Siguiente» of the `Estatus` says it, and the same close rewrites it. Entries before 1.16 do not carry «Sesión de:»; they stay that way.
 

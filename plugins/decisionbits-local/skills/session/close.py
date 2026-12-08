@@ -169,7 +169,7 @@ from context_core.rules import with_archives  # noqa: E402
 from context_core import usage as _usage  # noqa: E402   # the surface of «Sesión de:» (2.0.0, P78)
 # the changes to the text live in context_core.write since 1.25.5: the server writes with the same functions
 from context_core.write import (with_header_today, only_header_changed, with_entry_on_top, without_block,  # noqa: E402
-                                with_block, ROTATE_LINES, ROTATE_BYTES, rotation_reason, plan_rotation)
+                                with_block, ROTATE_LINES, ROTATE_BYTES, rotation_reason, plan_rotation, airy)
 # the logs' rotation (writing.md, section 8) lives in context_core.write since 1.26, as in the server;
 # here remain the lock, creating the archive without overwriting anything, and writing the live log
 ROTATION_REASONS = {"lines": f"pasa de {ROTATE_LINES} líneas", "bytes": f"pasa de {ROTATE_BYTES // 1000} KB", "year": "cambió el año"}
@@ -1140,7 +1140,7 @@ def main(argv):
         s["distintas"] = different
     if check:
         # before showing the entry: what would be written and what changed since the opening without being named, writing nothing
-        out = {"comprobado": True, **({"entrada": with_surface(with_authorship(ses, wrote, published))} if ses else {})}
+        out = {"comprobado": True, **({"entrada": airy(with_surface(with_authorship(ses, wrote, published)))} if ses else {})}
         if decisions:
             out["parecidas"] = similar(active, dec_text, decisions)
         out.update({k: s[k] for k in ("ya_estaban", "distintas", "pasos_de_mas") if s.get(k)})
@@ -1216,7 +1216,8 @@ def main(argv):
             done.update(ya=already2, dist=dist2, pend=pend)
             changed = False
             for d in pend:
-                t, h = with_entry_on_top(t, d); changed = changed or h
+                # one blank line between fields (2.2.9, P103): only whitespace changes, so «placed» still finds it
+                t, h = with_entry_on_top(t, airy(d) if isinstance(d, str) else d); changed = changed or h
             done["texto"] = t
             return t, changed
         if c.change(pd / "decisiones.md", f_dec):
@@ -1235,7 +1236,7 @@ def main(argv):
                 s[k_] = (s.get(k_) or []) + new_
     # 2. sesiones.md
     if ses:
-        entry = with_surface(with_authorship(ses, wrote, published))
+        entry = airy(with_surface(with_authorship(ses, wrote, published)))   # each field in its paragraph, «Avances» in bullets (P103)
         c.change(pd / "sesiones.md", lambda t, sm: with_entry_on_top(t, entry))
         s["entrada"] = entry   # the entry as it was written: the short close shows it without a --comprobar before (P88)
     # 4. proyecto.md: the whole Estatus (replaces «En corto» if the root was not migrated) and exact replacements in the rest
