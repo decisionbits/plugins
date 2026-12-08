@@ -335,6 +335,7 @@ def sessions(text: str, live: Optional[int] = None, lang: Pack = ES, headers_onl
                          archived=live is not None and i >= live)
         current = None
         other_field = False
+        as_list = False
         for l in body.split("\n"):
             s = l.strip()
             low = s.lower()
@@ -358,6 +359,7 @@ def sessions(text: str, live: Optional[int] = None, lang: Pack = ES, headers_onl
             elif low.startswith(lang.session_progress):
                 other_field = True
                 current = "progress"; e.progress = s.split(":", 1)[1].strip()
+                as_list = not e.progress
             elif low.startswith(lang.session_pending):
                 other_field = True
                 current = "pending"; e.pending = s.split(":", 1)[1].strip()
@@ -371,7 +373,11 @@ def sessions(text: str, live: Optional[int] = None, lang: Pack = ES, headers_onl
                 ms = re.search(r"\b" + re.escape(lang.writers.get("server", "servidor")) + r"\s+(\d+(?:\.\d+)+)", rest)
                 e.server_version = ms.group(1) if ms else ""
             elif current and s:
-                setattr(e, current, getattr(e, current) + "\n" + s)
+                if current == "progress" and as_list:   # «Avances:» alone and its points as a list (2.2.9, P103): each point reads as its text
+                    s = re.sub(r"^[-*]\s+", "", s)
+                    e.progress = (e.progress + "\n" + s).lstrip("\n")
+                else:
+                    setattr(e, current, getattr(e, current) + "\n" + s)
         if headers_only:
             e.topic, e.progress, e.pending = e.topic.split("\n", 1)[0][:300], "", ""
         out.append(e)

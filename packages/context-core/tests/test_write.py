@@ -74,6 +74,32 @@ class SameAs1254(unittest.TestCase):
         self.assertEqual(ids, {"Primera": "2026-11-06", "Segunda": "2026-11-06-2"})   # the last given ends on top
 
 
+class Airy(unittest.TestCase):
+    """P103 (2.2.9): one blank line between fields, a multi-point «Avances» as a list, each register with its own labels."""
+
+    def test_decision(self):
+        d = "## 2026-12-08 · T\nDecidió: Ana\nPor qué: uno\n\ndos\nAvances: no es un campo aquí\nsigue\nAfecta a: x"
+        out = write.airy(d, "decisions")
+        self.assertEqual(out, "## 2026-12-08 · T\nDecidió: Ana\n\nPor qué: uno\n\ndos\nAvances: no es un campo aquí\nsigue\n\nAfecta a: x")
+        self.assertEqual(re.sub(r"\s+", " ", out), re.sub(r"\s+", " ", d))   # only whitespace changes in a decision
+        self.assertEqual(parse.decisions(out)[0].why, parse.decisions(d)[0].why)
+
+    def test_session(self):
+        s = "## 2026-12-08\nTema: t\nAvances: a.\n- b.\nPor qué: c.\nSesión de: Ana · plugin 2.2.9"
+        out = write.airy(s, "sessions")
+        self.assertEqual(out, "## 2026-12-08\nTema: t\n\nAvances:\n- a.\n- b.\n- Por qué: c.\n\nSesión de: Ana · plugin 2.2.9")
+        self.assertEqual(parse.sessions(out)[0].progress, "a.\nb.\nPor qué: c.")
+        self.assertEqual(write.airy("## 2026-12-08\nTema: t\nAvances:\n- solo\nSesión de: Ana", "sessions"),
+                         "## 2026-12-08\nTema: t\n\nAvances: solo\n\nSesión de: Ana")
+
+    def test_idempotent_and_crlf(self):
+        s = "## 2026-12-08\r\nTema: t\r\nAvances: a\r\nb\r\nSesión de: Ana"
+        once = write.airy(s.replace("\r\n", "\n"), "sessions")
+        self.assertEqual(write.airy(once, "sessions"), once)
+        self.assertNotIn("\r", write.airy(s, "sessions"))
+        self.assertEqual(write.airy("sin cabecera", "sessions"), "sin cabecera")
+
+
 class Composed(unittest.TestCase):
     """Entries written from fields read back as those fields."""
 

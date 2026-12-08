@@ -34,7 +34,7 @@ from .rules import is_session
 __all__ = ["with_header_today", "only_header_changed", "with_entry_on_top", "with_entries_on_top", "without_block",
            "with_block", "DECISION_ID", "is_decision_ref", "FieldError", "one_line", "text_field", "session_entry",
            "decision_entry", "status_block", "RENDER_BREAKERS", "ROTATE_LINES", "ROTATE_BYTES", "rotation_reason",
-           "entries_of", "archives_of", "archive_name", "fresh_register", "Rotation", "plan_rotation"]
+           "entries_of", "archives_of", "archive_name", "fresh_register", "Rotation", "plan_rotation", "airy"]
 
 
 # ── text changes (close.py 1.25.4: cabecera_hoy, solo_cabecera, con_entrada_arriba, sin_bloque, con_bloque) ────────
@@ -222,6 +222,71 @@ def text_field(value: str, field: str, register: str, pack: Pack = ES, required:
                 raise FieldError(field, f"cannot contain a line that starts with a field of the register («{label}:»)")
     _render_safe(v, field)
     return v
+
+
+# ── entries readable at a glance (2.2.9, P103) ─────────────────────────────────────────────────────────────────────
+
+def _field_labels(pack: Pack, register: str) -> tuple:
+    """The labels that open a field of a decisiones.md («decisions») or sesiones.md («sessions») entry, lowercase, with
+    their colon: only the register's own, so a «Por qué» line that starts with «Avances:» stays text of the «Por qué»."""
+    if register == "decisions":
+        return tuple(pre for pre, _ in pack.decision_fields)
+    return pack.session_topic + pack.session_progress + pack.session_pending + pack.session_by \
+        + tuple(w + ":" for w in pack.session_wrote + pack.session_published)
+
+
+def airy(entry: str, register: str, pack: Pack = ES) -> str:
+    """A decision or a session entry with one blank line between each field, so that a Markdown viewer shows each in
+    its own paragraph (P103). A field's own paragraphs keep one blank line between them. An «Avances» of several points
+    (one per line, with or without «- » or «* ») goes as «Avances:» and one «- » line per point; one of a single point
+    stays on its line. The heading goes first, right above the first field. Readers read entries line by line and skip
+    blank lines, so the old form and this one read the same; only the whitespace changes, and the «- » of the points."""
+    lines = (entry or "").replace("\r\n", "\n").strip("\n").split("\n")
+    if not lines or not lines[0].startswith("## "):
+        return entry
+    if register not in ("decisions", "sessions"):
+        raise ValueError("register must be «decisions» or «sessions»")
+    labels = _field_labels(pack, register)
+    head, fields, current = lines[0].rstrip(), [], None
+    for l in lines[1:]:
+        low = l.strip().lower()
+        if low.startswith(labels):
+            current = [l.rstrip()]
+            fields.append(current)
+        elif current is None:
+            current = [l.rstrip()]
+            fields.append(current)
+        else:
+            current.append(l.rstrip())
+    out = []
+    for f in fields:
+        while f and not f[-1].strip():
+            f.pop()
+        while f and not f[0].strip():
+            f.pop(0)
+        if not f:
+            continue
+        label, sep, rest = f[0].partition(":")
+        if register == "sessions" and sep and f[0].strip().lower().startswith(pack.session_progress):
+            points = [re.sub(r"^\s*[-*]\s+", "", x).strip() for x in [rest] + f[1:]]
+            points = [x for x in points if x]
+            if len(points) > 1:
+                out.append(label.strip() + ":\n" + "\n".join("- " + x for x in points))
+                continue
+            if len(points) == 1:   # a single point stays on the line, even if it came as «- …»
+                out.append(label.strip() + ": " + points[0])
+                continue
+        body, blank = [], False
+        for x in f:
+            if not x.strip():
+                blank = True
+                continue
+            if blank and body:
+                body.append("")
+            body.append(x)
+            blank = False
+        out.append("\n".join(body))
+    return head + ("\n" + "\n\n".join(out) if out else "")
 
 
 # ── entries composed from fields ─────────────────────────────────────────────────────────────────────────────────────
