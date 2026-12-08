@@ -12,7 +12,9 @@
    percent sign, a backslash or «Claude Outputs» in other case is still refused; a path outside any root passes; it
    runs with macOS's bash 3.2. Amended on 8 December 2026 (Juanjo Jiménez-Alfaro, «Sí, una línea en cada uno»), after
    the Validate of the branch named them: `start.sh` takes its root only from `CLAUDE_PLUGIN_ROOT` and, without it,
-   says nothing; `control.sh` no longer expands «~» in the transcript's path.
+   says nothing; `control.sh` no longer expands «~» in the transcript's path. Amended again the same day («B ajustada, probada en tu Mac»), after the Validates of
+   one hook at a time showed the blocker came from `control.sh` writing its stamp: `control.sh` writes nothing to disk
+   and reads from the transcript whether it already reminded.
 
 How: the scripts are the ones hooks.json names (the PreToolUse one read from there; the PostToolUse one stays
 outputs.sh). Their text is checked, comments included, since the validator reads the text: the PreToolUse script with
@@ -146,6 +148,8 @@ def scenarios(rep):
         p.append("start.sh still works out its root from its own path (COMMAND_PATH_COMPUTED, Validate of 8 December)")
     if re.search(r"\$\{T/#", control):
         p.append("control.sh still expands «~» in the transcript's path (MCP_FORWARDS_CREDENTIAL_ENV, Validate of 8 December)")
+    if re.search(r"\bmkdir\b|:\s*>|\bmv\b|\btouch\b", control):
+        p.append("control.sh still writes to disk at a path it builds (COMMAND_PATH_COMPUTED, Validate of 8 December)")
 
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="aceptacion-p101-"))
     try:
