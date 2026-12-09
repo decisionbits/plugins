@@ -332,7 +332,7 @@ const TX = {
   sinComprobarReglas: "Las reglas se leen en el seguimiento. Pídeselo a Claude:",
   sinComprobarBots: "Los pull requests de bots y las alertas se leen en el seguimiento. Pídeselo a Claude:", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
-  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", verMenos: "Ver menos", archivado: "Archivado",
+  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", archivado: "Archivado",
   declara: "Faltan pasos por declarar. Pídeselo a Claude:", pasos: "Cómo se trabaja", pasosSub: "Los ocho pasos del método: quién hace cada uno y con qué fuerza lo sostiene el kit de desarrollo de Decisionbits. Pasa el ratón por la escala, o tócala, para ver qué significa cada nivel.",
   sinDeclarar: "sin declarar", pl2: "En GitHub administra una sola persona, que puede saltar la protección de la rama.",
   huecos: "Huecos aceptados", huecosSub: "Lo que el proyecto no puede verificar y acepta por un tiempo.",
@@ -796,7 +796,7 @@ function esperaBot(r, seg, hoy){
   return w > BOT_DIAS ? w : null;
 }
 const alertaGrave = r => +r.alertas > 0 && /^(alta|cr[ií]tica)$/i.test(String(r.grave || ""));
-const avisoKit = (p, dv, hoy) => { const falta = kitIncompleto(p, dv, hoy); return falta.length ? `<section class="kit-inc" data-kit-incompleto="${falta.length}" role="note"><div class="sh"><h3>Kit incompleto</h3><small>${falta.length} ${falta.length === 1 ? "hueco" : "huecos"}</small></div><ul class="plain">${falta.map(x => `<li><b>${esc(x.falta)}</b>.${x.frase ? ` ${TX.pideloA} <code class="pedir">${esc(x.frase)}</code>` : ""}</li>`).join("")}</ul></section>` : ""; };
+const avisoKit = (p, dv, hoy) => { const falta = kitIncompleto(p, dv, hoy); return falta.length ? `<section class="kit-inc" data-kit-incompleto="${falta.length}" role="note"><div class="sh"><h3>Kit incompleto</h3><small>${falta.length} ${falta.length === 1 ? "pendiente" : "pendientes"}</small></div><ul class="plain">${falta.map(x => `<li><b>${esc(x.falta)}</b>.${x.frase ? ` ${TX.pideloA} <code class="pedir">${esc(x.frase)}</code>` : ""}</li>`).join("")}</ul></section>` : ""; };
 // 2.2.2 (P81, decisionbits-product/plugin#2026-12-06-2): una tarea sin nadie presente no lee GitHub, así que el botón no
 // lanza nada: da a cualquiera la frase para pedir el seguimiento en una conversación de Claude, y recuerda sincronizar
 // el tablero cuando termine. x = {proyecto}
@@ -993,7 +993,7 @@ function quienPaso(n, roles, org){
   const tag = (k, t) => `<span class="tag" data-quien="${k}"><i class="qi" aria-hidden="true"></i>${t}</span>`;
   let h = [...hace].map(([x, qs]) => tag("persona", `${esc(x)} · ${esc(qs.join(" y "))}`)).join("");
   h += (PASO_CLAUDE[n] || []).map(t => tag("claude", esc(t))).join("");
-  if(n === "7") h += tag("organizacion", `${esc(String(org || "").trim() || "La organización")} · la organización`);
+  if(n === "7"){ const o = String(org || "").trim(); h += tag("organizacion", o ? `${esc(o)} · la organización` : "La organización"); }
   return `<span class="pc-quien" data-col="quien">${h}</span>`;
 }
 // los pasos sin declarar, como los cuenta la fila de cada paso: su estado, y en 5 y 6 también su fila de «Verificación»
@@ -1605,7 +1605,6 @@ document.addEventListener("click", e => {
   if((b.getAttribute("role") === "tab" || b.dataset.kit !== undefined) && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
   if(b.dataset.go !== undefined){ if(b.closest("#idx")) menuIdx(false); VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
   if(b.dataset.todo){ VER = {...VER, todo: true}; render(); return; }
-  if(b.dataset.ver === "pasos" && b.closest("section.pasos")){ VER = {...VER, pasos: !VER.pasos}; render(); return; }   // 2.3.0 (P110): abre y cierra el mecanismo
   if(b.dataset.ver === "fases"){ VER = {...VER, fases: !VER.fases}; render(); return; }   // 2.2.5 (P98): se despliega y se vuelve a plegar
   if(b.dataset.ver){ VER = {...VER, [b.dataset.ver === "docs-lista" ? "docs_todos" : b.dataset.ver]: true}; render(); return; }
   if(b.dataset.docs){ VER = {...VER, docs: b.dataset.docs, docs_todos: false}; render(); return; }

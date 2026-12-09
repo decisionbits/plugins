@@ -130,7 +130,7 @@ const path = require('path');
     await p.screenshot({ path: path.join(out, `${label}-desarrollo-proyecto.png`), fullPage: true });
     await p.click('#main [role="tab"]:nth-child(2)'); await p.waitForTimeout(600);
     const h = await p.evaluate(() => [...document.querySelectorAll('#main h3')].map(x => x.textContent));
-    const want = ['Qué es', 'Cómo funciona y reglas', 'Cómo se trabaja', '1 · Alcance', '2 · Prototipos', '2 · Diseño técnico', '3 · Plan', '4 · Escenarios de prueba'];   // 2.0.1; «Escenarios de prueba», 2.2.5 (P97); 2.3.0 (P110): «Cómo se trabaja» takes the place of «Protecciones del repositorio», and the base is numbered by step
+    const want = ['Qué es', 'Cómo funciona y reglas', 'Cómo se trabaja', '1 · Alcance', '2 · Diseño', '3 · Plan', '4 · Escenarios de prueba'];   // 2.0.1; «Escenarios de prueba», 2.2.5 (P97); 2.3.0 (P110): «Cómo se trabaja» takes the place of «Protecciones del repositorio», and the base is numbered by step; 2.3.3 (P111, scenario 10, approved by Juanjo Jiménez-Alfaro on 2026-12-09): prototypes and technical design go under «2 · Diseño»
     // 2.2.0 (P91): a kit with gaps opens with «Kit incompleto», above everything, and only then
     const kit = await p.$('#main [data-kit-incompleto]');
     if(kit) want.unshift('Kit incompleto');
