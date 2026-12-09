@@ -1831,10 +1831,30 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, constrú
 | El tablero lo muestra en el paso 5 | Step 5 with «Evals: <script>x</script> …»; the reader over the template with step 5 filled | «Evals:» after «Approve:» in step 5's «Cómo se hace», escaped; step 5 not warned; no other step names it; the reader gives the three values as written |
 | La plantilla lo dice | The configuration template; P62's test | Step 5's sentence followed once by the sentence on «Evals:»; with it taken out, the template is byte for byte 2.3.0's (its SHA-256); P62's test exits with 0 |
 
-**How what the scenarios leave open is read.** «Después de «Revisa:» y «Approve:»» (1, 3) is the third part when the cell is split by «;»: «Evals:» first is refused. «Un tercer valor que no empieza por «Evals:»» is compared without case or accents, as the other two. «Escapado como el resto» (4) is no «<script>x» in the page and the text whole in the cell.
+**How what the scenarios leave open is read.** «Después de «Revisa:» y «Approve:»» (1, 3) is the third part when the cell is split by «;»: «Evals:» first is refused. The text of «Evals:» may carry «;» itself (the review of 2.3.1): everything after it is its text, unless another «Evals:», «Revisa:» or «Approve:» starts there. «Un tercer valor que no empieza por «Evals:»» is compared without case or accents, as the other two. «Escapado como el resto» (4) is no «<script>x» in the page and the text whole in the cell.
 
 **Added, beyond the scenarios**: nothing that is counted.
 
 **Left for the verification on screen**: nothing; how step 5 reads with three values is P110's row as it is.
 
 When the scenarios went in, two of five failed, as they should: `audit.py` refuses a third value in step 5 (1), and the template does not name «Evals:» (5). Scenarios 2 to 4 already pass and keep it so: the audit refuses any other third value today, and the board shows step 5's cell as written.
+
+## P113 · La ficha de los evals
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («perfecto», to the proposal with its five scenarios), for version 2.3.1, five scenarios, one essential: when step 5 declares «Evals:», «Base del desarrollo» carries «5 · Evals» after «4 · Escenarios de prueba», with how many evals each repository has, counted by the follow-up in the summary of the folder the value names, and in words when they run and whether they block. Five files, one per scenario; `P113_card_in_its_place.py` keeps what they share. The follow-up runs against P97's fake GitHub with a `configuracion.md` whose step 5 carries «Evals: `tests/evals` corren con la etiqueta evals antes del sí; no bloquean»; the page runs as P110 runs it.
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| La ficha, en su sitio (esencial) | Step 5 with «Evals:» and a follow-up with the block | One <h3> «5 · Evals», right after «4 · Escenarios de prueba», with the follow-up's date |
+| Cuántos y dónde | Three repositories: a SUMMARY.md with three numbered rows, one without numbered rows, none; and one with only RESUMEN.md | «3 evals · tests/evals/SUMMARY.md», «resumen sin la forma del kit, sin contar · …», «sin resumen de evals», «3 evals · tests/evals/RESUMEN.md»; the card says «3 evals» with its link to GitHub, «sin la forma del kit», and never «0 evals» |
+| Cuándo corren y si bloquean | The reader and the generator over that configuration; the card with «<b>x</b>» in the text | {texto, carpeta} as written; the text escaped and whole on the card, without the path |
+| Sin «Evals:», sin ficha | Step 5 with two values, and no configuration | No card and no «data-evals»; no block «**Evals:**»; GitHub is not asked for the evals summary |
+| El seguimiento lo guarda | The saved entry; an entry written before; the card without the block | «**Evals:**» once, right after «**Escenarios aprobados:**», one line per repository in order; the reader gives them, and None for the old entry; the card gives «haz el seguimiento de Portal» and no count |
+
+**How what the scenarios leave open is read.** «La carpeta que el valor «Evals:» nombra entre comillas invertidas» (2) is the first `…` in the value, a path inside the repository, the same for every repository; a value without one gives «sin resumen de evals». «Una fila de tabla cuya primera celda es un número» counts every table of the summary, outside code blocks. «Sin la ruta» (3) is the value's text without that `…`. A repository whose summary is missing says «sin resumen de evals», not «0».
+
+**Added, beyond the scenarios**: RESUMEN.md when SUMMARY.md is missing (2), as the acceptance summary is read.
+
+**Left for the verification on screen**: how the card looks beside «4 · Escenarios de prueba».
+
+When the scenarios went in, all five failed, as they should: neither the follow-up, the readers, the generator nor the page know the evals yet.
