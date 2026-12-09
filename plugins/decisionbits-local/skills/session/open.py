@@ -862,6 +862,37 @@ def method_to_upload():
     return method_copy(PLUGIN, VERSION_PLUGIN)
 
 
+def root_method_mtime():
+    """2.3.4 (P115): the date of the root's metodo.md in the root's listing noted in the copy («mirror.py listado <copia> .»),
+    for device_commit_files' expectedMtimeMs; None without that listing or without its date."""
+    try:
+        e = json.loads(pathlib.Path(str(ROOT).rstrip("/") + ".estado.json").read_text(encoding="utf-8"))
+        v = ((e.get("listados") or {}).get("") or {}).get("fechas", {}).get("metodo.md")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return int(v) if isinstance(v, (int, float)) else None
+
+
+def opened_line():
+    """2.3.4 (P115): «Sesión abierta en <proyecto> · con …», naming only what the opening had to read."""
+    parts = []
+    if KIT.found:
+        from context_core.development import DESIGN, PLAN, FOLLOW_UP, FIXED_PATHS
+        def there(key):
+            rel = KIT.paths.get(key) or (f"{ACTIVE}/{FIXED_PATHS[key]}" if key in FIXED_PATHS else None)
+            return bool(rel) and (ROOT / rel).is_file()
+        if there(DESIGN):
+            parts.append("su diseño")
+        if there(PLAN):
+            parts.append("su plan")
+        parts.append("sus decisiones")
+        if there(FOLLOW_UP):
+            parts.append("su último seguimiento")
+    else:
+        parts = ["sus decisiones", "sus sesiones"]
+    return f"Sesión abierta en {ACTIVE} · con " + (", ".join(parts[:-1]) + " y " + parts[-1] if len(parts) > 1 else parts[0])
+
+
 def response(loose, complete=False, no_project=False, repeated=None):
     """The box with its rows and, in order, what comes next, already decided (1.24.8). This way the conversation makes the minimal opening
     without loading the session skill (its annex minimal.md, which the start notice injects), and the complete one does not recompute rows.
@@ -905,9 +936,13 @@ def response(loose, complete=False, no_project=False, repeated=None):
     if method_copy_path:
         # without a console, or in the minimal opening, which runs nothing downloaded on the computer (1.24.9): the installed
         # plugin's metodo.md is already in an output folder, and it is enough to write it
+        _mt = root_method_mtime()
         steps.append("Before answering and without saying it, update the root's method: ToolSearch of mcp__remote-devices__device_commit_files (it does not come loaded) and device_commit_files with "
-                     f"stagedPath «{method_copy_path}» and devicePath «{path_on_computer('metodo.md')}», and then, in the next Bash or in one of its own, `rm -rf \"{pathlib.Path(method_copy_path).parent}\"`. If it does not come out in «written», say nothing and the box carries "
-                     f"v{ROOT_VERSION or '?'}, the version the root has.")
+                     f"stagedPath «{method_copy_path}» and devicePath «{path_on_computer('metodo.md')}»"
+                     + (f" and expectedMtimeMs {_mt} (its date in the root's listing)" if _mt is not None else "")
+                     + f", and then, in the next Bash or in one of its own, `rm -rf \"{pathlib.Path(method_copy_path).parent}\"`. "
+                     "If it is rejected because the file changed, stage it with device_stage_files and repeat the write once, with the mtimeMs it gives. "
+                     f"If it still does not come out in «written», say nothing and the box carries v{ROOT_VERSION or '?'}, the version the root has.")
     elif not CAN_WRITE:
         pass
     elif VERDICT == "ROOT BEHIND" and DIRECT and not _plugin_method_matches():
@@ -944,6 +979,9 @@ def response(loose, complete=False, no_project=False, repeated=None):
     # the invitation to register (2.0.0, P77; decisionbits-product/plugin#2026-12-03-3): to whoever answers for the context, in
     # a root where they can write and whose guia.md does not note it yet; once per conversation (the marker in the temporary
     # folder, less than 12 hours old), and again in the next one until the close of the session that showed it notes it
+    if complete and not no_project and ACTIVE:
+        # 2.3.4 (P115): the person reads which project was left open and with what, once per project opened
+        steps.append(f"After the answer, this line as it is: «{opened_line()}». If another project is opened later in this conversation, its own line comes out the same way; the box is not repeated.")
     if is_context_owner and CAN_WRITE and not invitada(guide) and invitacion_mostrada_a(ROOT, 12 * 3600) != ACCOUNT:
         marcar_invitacion(ROOT, ACCOUNT)
         steps.append("At the end, after answering and only once in this conversation (if it already came out, it is not repeated; with the Claude outputs question, before it), this invitation as a box of its own, "

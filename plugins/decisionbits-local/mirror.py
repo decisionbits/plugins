@@ -341,7 +341,7 @@ def paths_to_bring(copy_dir, active, listing=None, origin=None):
         search_on = search_on and not (restricted and p[0] != active_area) and not (len(p) > 2 and p[1] in declared.get(p[0], set()))
         return physical(copy_dir, r, missing, search_on=search_on, area_archived=archived)
 
-    def done(round_):
+    def done(round_, can_be_last=False):
         if not round_:
             print("COMPLETE")
         elif origin:
@@ -350,6 +350,11 @@ def paths_to_bring(copy_dir, active, listing=None, origin=None):
             print("\n".join(json.dumps(full[i:i + 50], ensure_ascii=False) for i in range(0, len(full), 50)))
         else:
             print("\n".join(round_))
+        if round_ and can_be_last:
+            # 2.3.4 (P115): once this round arrives, nothing in it can make `rutas` ask for more: the session goes to open.py.
+            # On stderr, so that stdout keeps only the paths (P94)
+            sys.stdout.flush()
+            print("ÚLTIMA", file=sys.stderr)
         return 0
     round_ = [r for r in ("guia.md", "metodo.md") if absent(r)]
     if round_:
@@ -365,7 +370,8 @@ def paths_to_bring(copy_dir, active, listing=None, origin=None):
         declared[a] = declared_restricted(read(copy_dir / F(f"{a}/area.md")) or "")
     round_ = [r for r in ["base/contexto.md"] if absent(r)] + [F(f"{a}/area.md") for a in areas if absent(F(f"{a}/area.md"))]
     if any(r.endswith("/area.md") for r in round_):
-        return done(round_)
+        # without a project, nothing is asked after the area.md files
+        return done(round_, can_be_last=not active)
     round_ += sorted(r for r in fresh if stale(r) and not r.endswith(("proyecto.md", "decisiones.md", "sesiones.md")))
     # without a project, open.py reads only up to the area.md files; with a project, of the others it reads only their live
     # decisiones.md (the sweep of «Afecta a»), in their place: a closed project or another project's archives are not read
@@ -398,7 +404,11 @@ def paths_to_bring(copy_dir, active, listing=None, origin=None):
                 if int(n[1]) >= year - 1:
                     round_.append(r.rsplit("/", 1)[0] + "/" + n[0])
         round_ = [r for r in dict.fromkeys(round_) if absent(r)]
-    return done(round_)
+        return done(round_, can_be_last=True)
+    # without the project's listing, its live records name the archived ones that a next round brings: this round is
+    # the last only if it does not bring them
+    records = {F(f"{active}/sesiones.md"), F(f"{active}/decisiones.md")} if active and not listing else set()
+    return done(round_, can_be_last=not (set(round_) & records))
 
 
 def permissions_to_bring(copy_dir):
@@ -446,6 +456,8 @@ def note_listing(copy_dir, folder, file):
         "archivos": sorted(name(x) for x in ents if x.get("type") != "dir"),
         "dirs": sorted(name(x) for x in ents if x.get("type") == "dir"),
         "capados": sorted(name(x) for x in ents if x.get("type") == "dir" and (x.get("depthCapped") or x.get("protected"))),
+        # 2.3.4 (P115): each file's date on the computer, so that open.py can give device_commit_files its expectedMtimeMs
+        "fechas": {name(x): x["mtimeMs"] for x in ents if x.get("type") != "dir" and isinstance(x.get("mtimeMs"), (int, float))},
         "recursivo": any("/" in str(x["name"]).replace("\\", "/") or x.get("depth") for x in ents),
         "completo": not (isinstance(d, dict) and d.get("truncated")),
         "cuando": time.time(),
@@ -776,8 +788,23 @@ def main(argv):
         return snapshot(copy_dir)
     if command == "hecho":
         return done(copy_dir, rest)
-    if command == "listado" and len(rest) == 2:
-        return note_listing(copy_dir, rest[0], rest[1])
+    if command == "listado" and rest and len(rest) % 2 == 0:
+        # 2.3.4 (P115): several «<folder> <file>» pairs in one call; each file is read before anything is noted
+        pairs = list(zip(rest[0::2], rest[1::2]))
+        for _, f in pairs:
+            try:
+                json.loads(pathlib.Path(f).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as ex:
+                print(f"The listing {f} cannot be read: {ex}", file=sys.stderr)
+                return 2
+        for folder, f in pairs:
+            rc = note_listing(copy_dir, folder, f)
+            if rc:
+                return rc
+        return 0
+    if command == "listado":
+        print("listado takes «<folder> <file>» pairs: " + (f"{len(rest)} arguments after the copy is an odd number." if rest else "none was given."), file=sys.stderr)
+        return 2
     if command == "mover" and len(rest) == 2:
         return move_in_copy(copy_dir, rest[0], rest[1])
     if command == "carpetas" and len(rest) == 1:
