@@ -31,6 +31,11 @@ writes one entry with five things:
    or for a technical piece; and the block «Huecos aceptados» of the project's configuration, each gap with how many
    merged pull requests cited it, what expired, and last the merged «no se pudo verificar» no gap covers.
 
+6. (2.3.1, P113) when step 5 of the project's configuration declares «Evals:», a block «**Evals:**» after «Escenarios
+   aprobados»: each repository's evals, counted in the summary (`SUMMARY.md`, else `RESUMEN.md`) of the folder the value
+   names between backticks, a row of a table whose first cell is a number; «resumen sin la forma del kit, sin contar»
+   when there is a summary without one, «sin resumen de evals» when there is none, never «0».
+
 Only the newest entry is kept: `--save` replaces the follow-up file (the project's `entregables/seguimiento.md`, or the
 path of its old «Seguimiento:» line) with the new entry, and only when everything was read. Nothing is read from GitHub
 unless someone asks, and nothing is written to GitHub. Python 3.9, no dependencies.
@@ -42,6 +47,7 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
   --json        instead of the text: {"fecha", "desde", "piezas": {id: state}, "publicado": [...], "fuera_del_plan":
                 [...], "sin_leer": [...], "completa", "guardada", "ruta", "pull_requests",
                 "versiones": {id: version}, "kit": {repo: the state of its rules}, "escenarios": {repo: its counts or None},
+                "evals": {repo: its count or None} or None without «Evals:» in step 5,
                 "verificaciones": {id: its cell}, "huecos": [the block's lines]}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
@@ -75,7 +81,7 @@ del _cc_os, _cc_sys
 # --- end of context_core ---
 from context_core.development import (development_section, PLATFORM, REPOSITORY_CONFIG, PLAN, FOLLOW_UP,  # noqa: E402,F401
                                       TO_BUILD)
-from context_core.dev_view import read_plan, read_follow_up, scenarios_to_verify, phase_notes  # noqa: E402
+from context_core.dev_view import read_plan, read_follow_up, scenarios_to_verify, phase_notes, step_five_evals  # noqa: E402
 from context_core import github  # noqa: E402
 from context_core.compat import registro_personas, fila_cuentas, escriben_en  # noqa: E402
 
@@ -534,6 +540,61 @@ def scenarios_line(repo, s):
             f"{s['esenciales']} esencial{'' if s['esenciales'] == 1 else 'es'} · {s['ruta']}")
 
 
+# ---------- the evals (2.3.1, P113) ----------
+EVALS_HEAD = "**Evals:**"
+
+
+def step_five(root, sec):
+    """What step 5 of the project's configuration declares of the evals ({texto, carpeta}), or None."""
+    rel = section_path(sec, REPOSITORY_CONFIG) or section_path(sec, PLATFORM)
+    if not rel:
+        return None
+    check_in_copy(root, rel)
+    text = read(in_root(root, rel))
+    return step_five_evals(text) if text is not None else None
+
+
+def count_evals(text):
+    """The evals of a summary: the rows of its tables whose first cell is a number, outside code blocks."""
+    n, fence = 0, None
+    for line in (text or "").splitlines():
+        f = re.match(r"^\s*(```|~~~)", line)
+        if f or fence:
+            fence = None if fence and f and f.group(1) == fence else (fence or f.group(1))
+            continue
+        s = line.strip()
+        if s.startswith("|") and re.fullmatch(r"\d+", (_row_cells(s) or [""])[0].strip("*` ")):
+            n += 1
+    return n
+
+
+def evals_of(repo, branch, folder):
+    """The evals of one repository: None without a summary in the folder; {ruta, sin_forma: True} with a summary and no
+    numbered row; else {ruta, evals}. SUMMARY.md first, RESUMEN.md when it is missing or counts nothing. Raises GitHub
+    with «sin comprobar: …» when GitHub refuses a summary other than with a 404."""
+    if not folder:
+        return None
+    found = None
+    for name in SUMMARIES:
+        path = f"{folder}/{name}"
+        text = content(repo, path, branch)
+        if text is None:
+            continue
+        n = count_evals(text)
+        if n:
+            return {"ruta": path, "evals": n}
+        found = found or path
+    return {"ruta": found, "sin_forma": True} if found else None
+
+
+def evals_line(repo, e):
+    if not e:
+        return f"- `{repo}` — sin resumen de evals"
+    if e.get("sin_forma"):
+        return f"- `{repo}` — resumen sin la forma del kit, sin contar · {e['ruta']}"
+    return f"- `{repo}` — {e['evals']} eval{'' if e['evals'] == 1 else 's'} · {e['ruta']}"
+
+
 def kit_line(repo, state):
     return f"- `{repo}` — reglas: {state}"
 
@@ -746,7 +807,7 @@ def gap_answer(root, project, gid):
 
 
 def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None,
-          scen=None, verif=None, gaps=None):
+          scen=None, verif=None, gaps=None, evals=None):
     # a «|» in a title would shift the table's cells for every reader: it goes as «/»
     titles = {p["id"]: (p.get("titulo") or "").replace("|", "/") for p in plan["piezas"]}
     prs = prs or {}
@@ -765,6 +826,8 @@ def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_k
         L += ["", RULES_HEAD] + [kit_line(r, k) for r, k in kits]
     if scen:   # 2.2.5 (P97): the approved scenarios of each repository; never «0»
         L += ["", SCENARIOS_HEAD] + [scenarios_line(r, s) for r, s in scen]
+    if evals is not None:   # 2.3.1 (P113): only when step 5 declares «Evals:»
+        L += ["", EVALS_HEAD] + [evals_line(r, e) for r, e in evals]
     if gaps:   # 2.3.0 (P109): the accepted gaps and the merged pull requests that cited them
         L += [""] + gaps
     L += ["", "**Publicado por quien no acepta:**"]
@@ -787,6 +850,8 @@ def run(root, project, asked_by="", limit=10):
     since = read_follow_up(old)[0] if old else ""
     accepts = {p.user.lower() for p in sec.roles.get("Acepta") or [] if p.user}
     repos, unread, kits, scen = [], [], [], []
+    declared = step_five(root, sec)   # 2.3.1 (P113): the evals step 5 declares, if any
+    evals = [] if declared else None
     for repo in sec.repositories:
         try:
             d = read_repository(repo, since, limit)
@@ -800,6 +865,8 @@ def run(root, project, asked_by="", limit=10):
             state, control = kit_of(repo, d["branch"])
             kits.append((repo, state))
             scen.append((repo, scenarios_of(repo, d["branch"], control, plan_ids)))
+            if declared:
+                evals.append((repo, evals_of(repo, d["branch"], declared["carpeta"])))
         except GitHub as e:
             unread.append(f"{repo}: {e}")
     if not sec.repositories:
@@ -813,10 +880,10 @@ def run(root, project, asked_by="", limit=10):
     verif = verifications(plan_ids, repos, scen)
     gaps = gaps_block(read_gaps(root, sec), repos, date)
     text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits, scen,
-                 verif, gaps)
+                 verif, gaps, evals)
     return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "versiones": vers,
             "verificaciones": verif, "huecos": gaps[1:],
-            "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "publicado": published, "fuera_del_plan": outside,
+            "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "evals": None if evals is None else {r: e for r, e in evals}, "publicado": published, "fuera_del_plan": outside,
             "sin_leer": unread, "completa": not unread, "guardada": False, "ruta": path, "texto": text}
 
 

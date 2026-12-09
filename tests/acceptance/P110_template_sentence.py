@@ -31,7 +31,9 @@ NEW = "El tablero muestra las dos primeras filas en los pasos 5 y 6 de «Cómo s
 BEFORE = "f2ab4d57ffc25e4eeec0dd2c6485adda6158b31b21a9b2610e4fa620095131d9"   # the template at fded5b5 (P106, 2.3.0)
 P62 = pathlib.Path(__file__).resolve().parent / "P62_root_keeps_its_names.py"
 P112_SENTENCE = (" Un producto construido sobre un modelo puede añadir después un tercer valor, «Evals: <cuándo corren y si "
-                 "bloquean>» (decisionbits-product/method#2026-12-09).")
+                 "bloquean>» (decisionbits-product/method#2026-12-09). Si nombra entre comillas invertidas la carpeta de su "
+                 "resumen («Evals: `tests/evals` corren antes del sí; no bloquean»), el seguimiento los cuenta y el tablero "
+                 "los muestra en «5 · Evals».")
 
 
 def scenarios(inf):

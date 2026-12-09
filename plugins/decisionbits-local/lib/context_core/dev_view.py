@@ -6,6 +6,7 @@ carry it.
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Callable
 
 from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, DESIGN, PLAN, FOLLOW_UP, TO_BUILD, BUILDS, ACCEPTS,
@@ -13,7 +14,7 @@ from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, D
 
 __all__ = ["read_design", "read_proposal", "drawing_pages", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
            "drawings_view", "follow_up_pulls", "follow_up_versions", "follow_up_rules", "follow_up_scenarios", "configuration_states", "CONFIGURATION_ROWS", "configuration_verification", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
-           "phase_notes"]
+           "phase_notes", "step_five_evals", "follow_up_evals"]
 
 
 # ── the design, the plan and the follow-up, for the board's «Desarrollo» tab (1.28.0) ─────────────────────────────
@@ -844,6 +845,78 @@ def follow_up_scenarios(text: str):
     return {"repos": repos, "piezas": pieces}
 
 
+_EVALS_HEAD = re.compile(r"^\s*\*\*Evals:\*\*\s*$")
+_EVALS_COUNT = re.compile(r"^(\d+)\s+evals?\s+·\s+(\S+?)\.?$")
+
+
+def follow_up_evals(text: str):
+    """The evals of the newest entry (2.3.1, P113): None when it has no block «**Evals:**» (a follow-up written before,
+    or a project whose step 5 declares no evals), else {"repos": [...]}, each repository as {repo, ruta, evals},
+    {repo, ruta, sin_forma: True} (a summary without the kit's form) or {repo, sin: True}, in the block's order."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return None
+    lines = _nfc(body).split("\n")
+    start = next((n for n, l in enumerate(lines) if _EVALS_HEAD.match(l)), None)
+    if start is None:
+        return None
+    repos = []
+    for l in lines[start + 1:]:
+        if not l.strip():
+            if repos:
+                break
+            continue
+        if l.startswith("**") or l.startswith("#") or l.lstrip().startswith("|"):
+            break
+        m = _SCEN_REPO.match(l)
+        if not m:
+            continue
+        rest = m.group(2).strip()
+        c, f = _EVALS_COUNT.match(rest), _SCEN_NO_FORM.match(rest)
+        if c:
+            repos.append({"repo": m.group(1), "ruta": c.group(2), "evals": int(c.group(1))})
+        elif f:
+            repos.append({"repo": m.group(1), "ruta": f.group(1), "sin_forma": True})
+        else:
+            repos.append({"repo": m.group(1), "sin": True})
+    return {"repos": repos}
+
+
+def _fold(t: str) -> str:
+    t = unicodedata.normalize("NFD", t or "")
+    return "".join(c for c in t if unicodedata.category(c) != "Mn").lower()
+
+
+def step_five_evals(text: str):
+    """What step 5 of «Cómo se trabaja» declares of the evals (2.3.1, P112 and P113): None when its «Cómo se hace» has
+    no third value «Evals: <texto>» after «Revisa:» and «Approve:», else {"texto", "carpeta"}: the value's text without
+    the folder it names between backticks, and that folder ("" when it names none, or one that is not a simple path
+    inside the repository). The text may carry «;» itself, as `audit.py` reads it."""
+    how = ""   # the cell as written, backticks included: configuration_steps gives it without them
+    sec = _sections(_nfc(text or "")).get(key("Cómo se trabaja"))
+    for _, rows in _tables(sec[1].split("\n")) if sec else []:
+        r = next((r for r in rows if r and _clean(r[0]) == "5"), None)
+        if r:
+            how = _unbracketed(r[4] if len(r) > 4 else "")
+            break
+    parts = [x.strip() for x in how.split(";") if x.strip()]
+    if len(parts) < 3 or not _fold(parts[2]).startswith("evals:"):
+        return None
+    if any(_fold(x).startswith(("evals:", "revisa:", "approve:")) for x in parts[3:]):
+        return None
+    value = "; ".join(parts[2:]).split(":", 1)[1].strip()
+    m = re.search(r"`([^`]*)`", value)
+    folder = ""
+    if m:
+        raw = [x for x in m.group(1).strip().split("/") if x and x != "."]
+        folder = "/".join(raw) if raw and ".." not in raw and not m.group(1).strip().startswith("/") else ""
+        value = (value[:m.start()] + " " + value[m.end():])
+    texto = re.sub(r"\s+", " ", value).strip(" ·,:-—")
+    if not texto and not folder:
+        return None
+    return {"texto": texto, "carpeta": folder}
+
+
 CONFIGURATION_ROWS = ("R1", "R2", "R3", "R5")
 
 
@@ -1076,6 +1149,7 @@ def development_view(section: DevSection, read: Callable[[str], object], drawing
             view["huecos_citas"] = follow_up_gaps(text)
             esc = follow_up_scenarios(text)   # 2.2.5 (P97); a piece's count is not «escenarios», which holds the plan's
             view["escenarios"] = esc
+            view["evals"] = follow_up_evals(text)   # 2.3.1 (P113): None without the block
             for p in (view["plan"] or {}).get("piezas", []) if esc else []:
                 if p["id"] in esc["piezas"]:
                     p["escenarios_aprobados"] = esc["piezas"][p["id"]]

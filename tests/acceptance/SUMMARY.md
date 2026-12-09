@@ -1853,7 +1853,7 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («perfecto», t
 
 **How what the scenarios leave open is read.** «La carpeta que el valor «Evals:» nombra entre comillas invertidas» (2) is the first `…` in the value, a path inside the repository, the same for every repository; a value without one gives «sin resumen de evals». «Una fila de tabla cuya primera celda es un número» counts every table of the summary, outside code blocks. «Sin la ruta» (3) is the value's text without that `…`. A repository whose summary is missing says «sin resumen de evals», not «0».
 
-**Added, beyond the scenarios**: RESUMEN.md when SUMMARY.md is missing (2), as the acceptance summary is read.
+**Added, beyond the scenarios**: RESUMEN.md when SUMMARY.md is missing (2), as the acceptance summary is read; and the configuration template's sentence on «Evals:» (P112, 5) says how to name the folder, so P112's, P110's and P62's tests carry the longer sentence.
 
 **Left for the verification on screen**: how the card looks beside «4 · Escenarios de prueba».
 
