@@ -7,7 +7,8 @@
 
 Through paginaProyecto(D, "ventas--portal", {}) of the «paginas» block of view.html, run with node as P59 does (decided
 in the scenarios' brief), with the complete kit of P91_kit_notice.py less its prototypes and its configuration and with
-a follow-up of 13 days: exactly one element whose text says «Kit incompleto · revísalo en Desarrollo», with no digit, carries data-go="p-ventas--portal-t-
+a follow-up of 13 days: exactly one element whose text says «Kit incompleto · revísalo en Desarrollo», with no digit (since 2.3.3, P111, scenario 7, approved by Juanjo Jiménez-Alfaro on 2026-12-09: no digit
+but «3 pendientes»), carries data-go="p-ventas--portal-t-
 desarrollo", which is what the existing «Desarrollo» tab button of paginaProyecto carries.
 Usage, from the repository root: python3 -I tests/acceptance/P91_project_page.py (0 passes, 1 fails, 2 could not be set
 up).
@@ -34,8 +35,9 @@ def scenarios(inf):
             others = [t for t in [P59.text_of(h)] if LINE in t]
             problems.append(f"the «Proyecto» tab with three gaps has {len(with_line)} elements data-go that say «{LINE}»"
                             + (" (it says it, but in no element that navigates)" if others else ""))
-        elif re.search(r"\d", with_line[0][1]):
-            problems.append(f"the line says «{with_line[0][1][:80]}»: it carries a number")
+        # 2.3.3 (P111, scenario 7): the line says how many there are, «3 pendientes»; before 2.3.3 it carried no number
+        elif re.sub(r"(?<!\d)3 pendientes(?!\w)", "", with_line[0][1]) == with_line[0][1] or re.search(r"\d", re.sub(r"(?<!\d)3 pendientes(?!\w)", "", with_line[0][1])):
+            problems.append(f"the line says «{with_line[0][1][:80]}»: not «3 pendientes», or another number")
         elif with_line[0][0].get("data-go") != GO:
             problems.append(f"the line «{LINE}» carries data-go=\"{with_line[0][0].get('data-go')}\", not \"{GO}\"")
     inf.escenario("The project page", problems)

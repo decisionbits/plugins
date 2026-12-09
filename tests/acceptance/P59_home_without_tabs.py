@@ -283,6 +283,9 @@ def headings(h):
 # sections of «Base del desarrollo» carry the number of their step («1 · Alcance»). Where a test names a section of the
 # base, it is found with exactly that number in front, or without it; no other prefix is admitted.
 BASE_STEPS = {"Alcance": "1", "Prototipos": "2", "Diseño técnico": "2", "Plan": "3", "Escenarios de prueba": "4"}
+# 2.3.3 (P111, scenario 10, approved by Juanjo Jiménez-Alfaro on 2026-12-09): «2 · Prototipos» and «2 · Diseño técnico»
+# are one section, «2 · Diseño»
+BASE_STEPS["Diseño"] = "2"
 
 
 def unnumbered(t):

@@ -39,11 +39,27 @@ TITLE = "Cómo se trabaja"
 HOW = "Cómo funciona y reglas"
 BASE_LABEL = "Base del desarrollo"
 OLD_TITLE = "Protecciones del repositorio"
-BASE = ["1 · Alcance", "2 · Prototipos", "2 · Diseño técnico", "3 · Plan", "4 · Escenarios de prueba"]
+BASE = ["1 · Alcance", "2 · Diseño", "3 · Plan", "4 · Escenarios de prueba"]   # 2.3.3 (P111, scenario 10): «2 · Prototipos» and
+# «2 · Diseño técnico» joined in «2 · Diseño»; before: ["1 · Alcance", "2 · Prototipos", "2 · Diseño técnico", "3 · Plan", "4 · Escenarios de prueba"]
 TODAY = P59.TODAY                       # D.hoy: 2026-12-03
 DECLARED = "declarado · 2026-11-20"
 NOT_DECLARED = "sin declarar"
-COLUMNS = ("numero", "nombre", "responde", "fuerza", "como", "estado")
+COLUMNS = ("numero", "nombre", "quien", "fuerza", "como", "estado")   # 2.3.3 (P111): «responde» is «quien», with tags
+# 2.3.3 (P111, scenarios 1 and 2, approved by Juanjo Jiménez-Alfaro on 2026-12-09): the strength is a scale; the level each
+# step marks, with two people (Ana Pérez builds, Luis Gómez accepts) as this file's data has
+LEVEL = {"1": "guiado", "2": "guiado", "3": "guiado", "4": "obligatorio", "5": "obligatorio", "6": "obligatorio",
+         "7": "decides", "8": "decides"}
+
+
+# 2.3.3 (P111, scenario 11): the one cell of the template P111 changes, and what it said before
+P111_STEP_1 = "[la raíz de la organización, que abre cada sesión, y dónde están el alcance y las personas: el `proyecto.md`]"
+P111_STEP_1_BEFORE = "[dónde están el alcance y las personas: el `proyecto.md`]"
+
+
+def level(st):
+    """The level a step's scale marks (data-fuerza), or None."""
+    m = re.search(r"\sdata-fuerza\s*=\s*[\"']([^\"']+)[\"']", st or "")
+    return m.group(1) if m else None
 BUILDS, ACCEPTS = "Ana Pérez", "Luis Gómez"
 WHERE = "La candidata instalada en una raíz de prueba"
 ON_MERGE = "Se publica sola: al unir la versión, el plugin llega a todos los que lo usan"
@@ -285,7 +301,7 @@ def in_its_place(what, h, problems):
         problems.append(f"{what}: the tab does not say «{BASE_LABEL}»")
     elif base < at:
         problems.append(f"{what}: «{TITLE}» comes after «{BASE_LABEL}»")
-    later = [t for t, s, _ in hs if s < at and t in BASE + ["Alcance", "Prototipos", "Diseño técnico", "Plan",
+    later = [t for t, s, _ in hs if s < at and t in BASE + ["Alcance", "Diseño", "Prototipos", "Diseño técnico", "Plan",
                                                               "Escenarios de prueba"]]
     if later:
         problems.append(f"{what}: «{TITLE}» comes after {later} of «{BASE_LABEL}»")

@@ -10,7 +10,8 @@ exactly that gap, with its sentence; without the architecture, only that one (it
 design» come with it); a follow-up exactly 7 days old is not a gap, one of 8 is, and none is. With several on, they come
 in the brief's order: design, prototypes, architecture, data-model drawing, architecture drawing, plan, configuration,
 follow-up, architecture older than design. «Nothing else» is read as: a complete kit whose design lacks «Alcance» and
-«Lo que está abierto» and that carries a warning gives no gap. «Each gap with its line» is read as: two different gaps
+«Lo que está abierto» and that carries a warning gives no gap (changed in 2.3.3, P111, scenario 7, approved by Juanjo
+Jiménez-Alfaro on 2026-12-09: it gives those two, the piece outside the plan and the design's sections, and nothing else). «Each gap with its line» is read as: two different gaps
 never give the same «falta» text, even when they share the sentence (the drawings and the architecture).
 Added beyond the scenario: the generator (build_view.py over P61's sample root) writes fuentes.plan, truthy with
 entregables/plan.md and falsy without it, and fuentes.configuracion, truthy with entregables/configuracion.md and falsy
@@ -54,7 +55,10 @@ def scenarios(inf):
     nothing_else = K.complete()
     nothing_else["diseno"]["faltan"] = ["Alcance", "Lo que está abierto"]
     nothing_else["avisos"] = [{"parte": "plan", "texto": "P09 es de la fase «F9», que no está en «Fases»"}]
-    cases.append(("nothing else: a design without «Alcance» and a warning", nothing_else, []))
+    # 2.3.3 (P111, scenario 7, approved by Juanjo Jiménez-Alfaro on 2026-12-09): every warning of the tab counts, so a
+    # design without its sections and a piece outside the plan are two gaps now; before 2.3.3 this case gave []
+    cases.append(("nothing else: a design without «Alcance» and a warning", nothing_else,
+                  [f"pon P09 en el plan de {K.NAME}", f"completa el diseño de {K.NAME}"]))
     faltas = {}
     for what, dv, want in cases:
         before = len(problems)

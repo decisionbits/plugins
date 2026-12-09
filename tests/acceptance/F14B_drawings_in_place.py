@@ -22,6 +22,8 @@ and the architecture they come from, and that section is always there.
 Changed in 2.3.0 with Juanjo Jiménez-Alfaro's yes of 2026-12-08 (P110, scenario 8): the sections of «Base del
 desarrollo» carry their step's number («3 · Plan»); a heading of the base is read with that number or without it
 (P59.unnumbered), and the rest is checked as before.
+Changed in 2.3.3 (P111, scenario 10, approved by Juanjo Jiménez-Alfaro on 2026-12-09): «2 · Prototipos» and «2 · Diseño
+técnico» are one section, «2 · Diseño»; what this file read in either is read there, the same checks.
 """
 import pathlib, sys
 
@@ -29,7 +31,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from F14B_development_order import *  # noqa: E402,F401,F403  (P61's harness, dv_full, real_data, inner)
 
-H_DRAWINGS = "Diseño técnico"   # 2.0.1; F14B: «Dibujos del diseño técnico»
+H_DRAWINGS = "Diseño"   # 2.3.3 (P111): «2 · Diseño»; 2.0.1: «Diseño técnico»; F14B: «Dibujos del diseño técnico»
 
 
 def front_matter_off(t):
@@ -133,7 +135,7 @@ def scenarios(inf):
             problems.append(f"without the two pages, dibujos is {json.dumps(d0.get('dibujos'), ensure_ascii=False)[:120]}")
         h = page(d0, problems)
         if h is not None:
-            if with_tag(P59.section(h, H_DRAWINGS), "data-dibujo"):
+            if with_tag("".join(inner(P59.section(h, H_DRAWINGS), "data-bloque", "tecnico")), "data-dibujo"):   # its technical design, not a prototype
                 problems.append(f"without the two pages, «{H_DRAWINGS}» still has drawing buttons")
             if not P59.elements(P59.section(h, H_DRAWINGS), "data-dtec-falta"):
                 problems.append(f"without the two pages, «{H_DRAWINGS}» does not say what is missing")

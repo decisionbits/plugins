@@ -43,6 +43,8 @@ def scenarios(inf):
         if start < 0 or not start < t.find(STEP5 + NEW) < (end if end > 0 else len(t)):
             problems.append("the new sentence is not in the template's section «## Cómo se trabaja»")
     back = t.replace(NEW, "")
+    # 2.3.3 (P111, scenario 11, approved by Juanjo Jiménez-Alfaro on 2026-12-09): step 1's example names the root too
+    back = back.replace(W.P111_STEP_1, W.P111_STEP_1_BEFORE)
     if hashlib.sha256(back.encode("utf-8")).hexdigest() != BEFORE:
         problems.append(f"with the new sentence taken out, the template is not the one of 2.3.0 (sha256 {BEFORE[:12]}…): "
                         "something else of it changed")

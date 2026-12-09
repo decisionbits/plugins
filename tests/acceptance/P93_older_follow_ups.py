@@ -66,8 +66,11 @@ def scenarios(inf):
             if el is not None and "Comprobado" not in P59.text_of(el):
                 problems.append(f"{what}, R1 lost its state: «{P59.text_of(el)[:160]}»")
         k = P91.kit(dv, problems)
-        if k is not None and k != []:
-            problems.append(f"{what}, kitIncompleto over a complete kit gives {k}, not []")
+        # 2.3.3 (P111, scenario 7, approved by Juanjo Jiménez-Alfaro on 2026-12-09): every warning of the tab counts, so
+        # what P93's configuration does not meet is there too; the rules the follow-up did not read still give nothing
+        # (before 2.3.3: kitIncompleto gave [])
+        if k is not None and [x for x in k if "reglas" in str(x) or "seguimiento" in str(x)]:
+            problems.append(f"{what}, kitIncompleto over a complete kit gives {k}, with a gap for the rules or the follow-up")
     gaps = P91.with_gaps("arquitectura", follow_up_days=20)
     base = P91.kit(gaps, problems)
     gaps["kit_repositorios"] = None

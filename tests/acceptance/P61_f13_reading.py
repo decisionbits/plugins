@@ -20,13 +20,15 @@ Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the design's l
 and «El diseño no tiene …» in «Cómo funciona y reglas»; the checks look there.
 Usage, from the repository root: python3 -I tests/acceptance/P61_f13_reading.py (0 passes, 1 fails, 2 could not be set
 up).
+Changed in 2.3.3 (P111, scenario 10, approved by Juanjo Jiménez-Alfaro on 2026-12-09): «2 · Prototipos» and «2 · Diseño
+técnico» are one section, «2 · Diseño»; what this file read in either is read there, the same checks.
 """
 import pathlib, sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from P61_page_top_to_bottom import *  # noqa: E402,F401,F403  (what P61 shares)
-TECH = "Diseño técnico"   # 2.0.1
+TECH = "Diseño"   # 2.3.3 (P111): «2 · Diseño», which holds the design; 2.0.1: «Diseño técnico»
 
 # the sample's design with the headings in English, and «Scope» and «Open» added
 IN_ENGLISH = [
