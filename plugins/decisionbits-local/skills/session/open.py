@@ -54,7 +54,7 @@ computer, which the app's Auto mode stops when the request has nothing to do wit
 """
 import datetime, json, os, pathlib, re, shlex, sys, time, unicodedata
 
-ESTE_PLUGIN = "2.3.2"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.3.3"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 
 def _plugin_method_matches():
@@ -1444,6 +1444,23 @@ if KIT.found:
     if KIT.warnings:
         # what the section says and is not understood (a repository that is not organization/repository, a person misspelled)
         warnings.append("Desarrollo: en la sección, " + "; ".join(KIT.warnings[:3]) + (f"; y {len(KIT.warnings) - 3} más" if len(KIT.warnings) > 3 else "") + ".")
+    # 2.3.3 (P111): the steps of «Cómo se trabaja» not declared yet, from configuracion.md when the copy has it; one that is
+    # not in the copy is not said (what is not read is not given as missing)
+    from context_core.development import REPOSITORY_CONFIG, PLATFORM
+    from context_core.dev_view import configuration_steps, configuration_verification
+    _cfg_rel = KIT.paths.get(REPOSITORY_CONFIG) or KIT.paths.get(PLATFORM) or f"{ACTIVE}/entregables/configuracion.md"
+    _cfg_text = read(ROOT / _cfg_rel)
+    if _cfg_text is not None:
+        _steps, _ver = configuration_steps(_cfg_text).get("pasos") or {}, configuration_verification(_cfg_text) or {}
+        _decl = lambda e: bool(re.match(r"^declarado\s*·\s*\d{4}-\d{2}-\d{2}", e or "", re.I) or re.match(r"^no aplica\b", e or "", re.I))
+        _missing_steps = [n for n in "12345678"
+                          if not _decl((_steps.get(n) or {}).get("estado", "").strip())
+                          or (n == "5" and not str(_ver.get("donde_corre") or "").strip())
+                          or (n == "6" and not str(_ver.get("al_unir") or "").strip())]
+        if _missing_steps:
+            _k = len(_missing_steps)
+            warnings.append(f"Desarrollo: {'falta 1 paso' if _k == 1 else f'faltan {_k} pasos'} de «Cómo se trabaja» por declarar "
+                            f"en la configuración; se le pide a Claude con «declara cómo se trabaja en {ACTIVE}».")
 
 
 heading("INVENTORY (what this opening did not print)")

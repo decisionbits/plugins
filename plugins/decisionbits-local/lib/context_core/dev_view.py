@@ -10,7 +10,7 @@ import unicodedata
 from typing import Callable
 
 from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, DESIGN, PLAN, FOLLOW_UP, TO_BUILD, BUILDS, ACCEPTS,
-                          ARCHITECTURE, URL)
+                          ARCHITECTURE, URL, ADMINISTERS)
 
 __all__ = ["read_design", "read_proposal", "drawing_pages", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
            "drawings_view", "follow_up_pulls", "follow_up_versions", "follow_up_rules", "follow_up_scenarios", "configuration_states", "CONFIGURATION_ROWS", "configuration_verification", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
@@ -1136,7 +1136,8 @@ def development_view(section: DevSection, read: Callable[[str], object], drawing
     view = {"fuentes": {"diseno": None, "plan": None, "seguimiento": None}, "diseno": None, "plan": None, "avisos": [],
             "kit_repositorios": None, "repositorios": list(section.repositories),
             "roles": {"construye": [x.name for x in section.roles.get(BUILDS) or []],   # 2.3.0 (P110)
-                      "acepta": [x.name for x in section.roles.get(ACCEPTS) or []]},
+                      "acepta": [x.name for x in section.roles.get(ACCEPTS) or []],
+                      "administra": [x.name for x in section.roles.get(ADMINISTERS) or []]},   # 2.3.3 (P111)
             "huecos_citas": None}
     if not drawings:
         view["prototipos"] = []

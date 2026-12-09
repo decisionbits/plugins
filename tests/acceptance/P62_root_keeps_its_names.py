@@ -55,6 +55,10 @@ SCRIPT_RENAMES = {
 # else of the template may change. Juanjo Jiménez-Alfaro approved this exception to scenario 3 on 2026-12-06.
 APPROVED_CHANGES = {
     "skills/development/plantillas/configuracion.md": [
+        # 2.3.3 (P111, scenario 11, approved by Juanjo Jiménez-Alfaro on 2026-12-09): step 1's example of «Cómo se hace»
+        # names the organization's root that each session opens. First in the list: P106's change below brings the row
+        ("| [dónde están el alcance y las personas: el `proyecto.md`] |",
+         "| [la raíz de la organización, que abre cada sesión, y dónde están el alcance y las personas: el `proyecto.md`] |"),
         # 2.3.1 (P112, scenario 5, approved by Juanjo Jiménez-Alfaro on 2026-12-09): step 5 names an optional third value
         # «Evals:»; P113 adds how to name the folder of its summary. Appended to the sentence, so the old text stays in the new one. First in the list: P106's change below
         # brings the sentence it extends
