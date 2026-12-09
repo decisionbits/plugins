@@ -1818,3 +1818,23 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 8 December 2026 («Sí, todo»),
 **Left for the verification on screen**: the warning's colour, how the steps' table looks and reads, and how «Ver todo» opens and closes on click.
 
 When the scenarios went in, all eleven failed, as they should: the tab has no «Cómo se trabaja» and still has «Protecciones del repositorio» and its two lines, the base keeps its old names and order, the card says nothing of the verification, `context_core.dev_view` has none of the five readers, and the template keeps its old sentence.
+
+## P112 · Los evals, en el paso 5
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, constrúyela»), for version 2.3.1, five scenarios, one essential: step 5 of «Cómo se trabaja» admits, after «Revisa:» and «Approve:», an optional third value «Evals: <cuándo corren y si bloquean>» (decisionbits-product/plugin#2026-12-09-3); the audit judges Claude Ship the same with it, the board shows it in step 5 and the configuration template names it. Five files, one per scenario. Scenarios 1 to 3 run `audit.py` over P107's hand-made data and read its text as P107 does; 2 and 4 also run the board's page as P110 does; 5 reads the template and runs P62's test as it is.
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| La auditoría admite «Evals:» (esencial) | «solo comenta» with policies that only comment; «solo comenta» with a policy that approves; «no se usa» with no policy; each with two values and with «; Evals: …» | With «Evals:», «cumple», «no cumple» and «cumple», the same as with two values; no line says «valores fijos» or «no lo juzga» |
+| Sin «Evals:», igual que hoy | The same three cases with two values; the board with P110's step 5 | The expected judgment, no line about Approve names «Evals»; the board's step 5 says the two values followed by today's row, and no «Evals» |
+| Otro tercer valor no vale | «…; Nota: algo», two «Evals:», «Evals» without its colon, «Evals:» before «Revisa:» | The output says the text and «juzga», with no judgment |
+| El tablero lo muestra en el paso 5 | Step 5 with «Evals: <script>x</script> …»; the reader over the template with step 5 filled | «Evals:» after «Approve:» in step 5's «Cómo se hace», escaped; step 5 not warned; no other step names it; the reader gives the three values as written |
+| La plantilla lo dice | The configuration template; P62's test | Step 5's sentence followed once by the sentence on «Evals:»; with it taken out, the template is byte for byte 2.3.0's (its SHA-256); P62's test exits with 0 |
+
+**How what the scenarios leave open is read.** «Después de «Revisa:» y «Approve:»» (1, 3) is the third part when the cell is split by «;»: «Evals:» first is refused. «Un tercer valor que no empieza por «Evals:»» is compared without case or accents, as the other two. «Escapado como el resto» (4) is no «<script>x» in the page and the text whole in the cell.
+
+**Added, beyond the scenarios**: nothing that is counted.
+
+**Left for the verification on screen**: nothing; how step 5 reads with three values is P110's row as it is.
+
+When the scenarios went in, two of five failed, as they should: `audit.py` refuses a third value in step 5 (1), and the template does not name «Evals:» (5). Scenarios 2 to 4 already pass and keep it so: the audit refuses any other third value today, and the board shows step 5's cell as written.
