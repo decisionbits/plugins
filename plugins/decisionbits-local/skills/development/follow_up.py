@@ -35,6 +35,12 @@ writes one entry with five things:
    aprobados»: each repository's evals, counted in the summary (`SUMMARY.md`, else `RESUMEN.md`) of the folder the value
    names between backticks, a row of a table whose first cell is a number; «resumen sin la forma del kit, sin contar»
    when there is a summary without one, «sin resumen de evals» when there is none, never «0».
+7. (2.3.2, P114) a block «**Bots y alertas:**» after «Evals» (or «Escenarios aprobados»), one line per repository: its
+   bots' pull requests open to the default branch, from the list already read («2 pull requests de bots abiertos, el
+   más antiguo #21 de hace 9 días», «ninguno abierto»), then « · alertas: …», its open Dependabot alerts («1 abierta, la
+   más grave alta», «ninguna abierta», or «sin comprobar (<motivo>)», which does not stop the save); under it, each bot's
+   pull request merged since the previous entry, or named in the line «Incluye: #N» of a pull request merged since then
+   («#21 entró con #30 (2.3.2)», «#22 unido directo, sin pasar por una versión»).
 
 Only the newest entry is kept: `--save` replaces the follow-up file (the project's `entregables/seguimiento.md`, or the
 path of its old «Seguimiento:» line) with the new entry, and only when everything was read. Nothing is read from GitHub
@@ -48,6 +54,7 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
                 [...], "sin_leer": [...], "completa", "guardada", "ruta", "pull_requests",
                 "versiones": {id: version}, "kit": {repo: the state of its rules}, "escenarios": {repo: its counts or None},
                 "evals": {repo: its count or None} or None without «Evals:» in step 5,
+                "bots": {repo: [its line, then its sub-lines]} (2.3.2, P114),
                 "verificaciones": {id: its cell}, "huecos": [the block's lines]}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
@@ -271,7 +278,7 @@ def read_repository(repo, since, limit):
             if p.get("merged_at") and p["merged_at"][:10] >= cut:
                 merged_by[p["number"]] = login((gh(f"repos/{repo}/pulls/{p['number']}") or {}).get("merged_by"))
     return {"repo": repo, "branch": branch, "pulls": pulls, "releases": releases, "merged_by": merged_by,
-            "complete": complete and rel_complete}
+            "complete": complete and rel_complete, "cut": cut}
 
 
 # ---------- the plan's rule ----------
@@ -595,6 +602,75 @@ def evals_line(repo, e):
     return f"- `{repo}` — {e['evals']} eval{'' if e['evals'] == 1 else 's'} · {e['ruta']}"
 
 
+# ---------- the bots' pull requests and the security alerts (2.3.2, P114) ----------
+BOTS_HEAD = "**Bots y alertas:**"
+SEVERITY = {"critical": "crítica", "high": "alta", "medium": "media", "moderate": "media", "low": "baja"}
+INCLUDES = re.compile(r"^[ \t>*_-]*\**\s*Incluye\s*:\s*\**\s*(.*?)\s*$", re.M | re.I)
+
+
+def alerts_of(repo):
+    """The open Dependabot alerts of a repository: {"n", "grave"} or {"motivo"} when GitHub does not let them be read
+    (no permission, or turned off); never stops the follow-up."""
+    try:
+        rows = gh(f"repos/{repo}/dependabot/alerts", state="open", per_page=100)
+    except GitHub as e:
+        why = re.sub(r"\s+", " ", str(e)).replace("|", "/").strip()[:160]
+        return {"motivo": "GitHub no las muestra: apagadas o sin permiso para leerlas" if why.lower() == "not found"
+                else why or "GitHub no las dio"}
+    if not isinstance(rows, list):
+        return {"motivo": "GitHub no dio una lista"}
+    rows = [a for a in rows if isinstance(a, dict) and a.get("state", "open") == "open"]
+    order = list(SEVERITY)
+    sev = [str(((a.get("security_advisory") or {}).get("severity")
+                or (a.get("security_vulnerability") or {}).get("severity") or "")).lower() for a in rows]
+    known = [s for s in sev if s in SEVERITY]
+    worst = min(known, key=order.index) if known else ""
+    return {"n": len(rows), "grave": SEVERITY.get(worst, ""), "mas": len(rows) >= 100}
+
+
+def _days(created, date):
+    try:
+        return (datetime.date.fromisoformat(date) - datetime.date.fromisoformat(str(created)[:10])).days
+    except ValueError:
+        return None
+
+
+def bots_line(d, date, alerts):
+    """One repository's line of the block, with its sub-lines."""
+    open_ = sorted((p for p in d["pulls"] if p.get("state") == "open" and is_bot(p)),
+                   key=lambda p: (p.get("created_at") or "9", p["number"]))
+    if not open_:
+        txt = "ninguno abierto"
+    else:
+        n, old = len(open_), open_[0]
+        days = _days(old.get("created_at"), date) if old.get("created_at") else None
+        ago = "" if days is None else (" de hoy" if days <= 0 else f" de hace {days} día{'' if days == 1 else 's'}")
+        txt = (f"1 pull request de bot abierto, #{old['number']}{ago}" if n == 1
+               else f"{n} pull requests de bots abiertos, el más antiguo #{old['number']}{ago}")
+    if "motivo" in alerts:
+        txt += f" · alertas: sin comprobar ({alerts['motivo']})"
+    elif not alerts["n"]:
+        txt += " · alertas: ninguna abierta"
+    else:
+        n = f"{alerts['n']}{' o más' if alerts.get('mas') else ''}"
+        txt += f" · alertas: {n} abierta{'' if alerts['n'] == 1 else 's'}" + (f", la más grave {alerts['grave']}" if alerts["grave"] else "")
+    since = d.get("cut") or ""
+    recent = [p for p in d["pulls"] if p.get("merged_at") and p["merged_at"][:10] >= since]
+    bots = {p["number"]: p for p in d["pulls"] if is_bot(p)}
+    subs = {}
+    for p in recent:
+        if is_bot(p):
+            subs.setdefault(p["number"], f"#{p['number']} unido directo, sin pasar por una versión")
+            continue
+        for line in INCLUDES.findall((p.get("body") or "").replace("\r\n", "\n")):
+            for n in map(int, re.findall(r"#(\d+)", line)):
+                b = bots.get(n)
+                if b and b.get("state") != "open" and not b.get("merged_at"):
+                    v = version_of(p.get("title"))
+                    subs[n] = f"#{n} entró con #{p['number']}" + (f" ({v})" if v else "")
+    return [f"- `{d['repo']}` — {txt}"] + [f"  - {subs[n]}" for n in sorted(subs)]
+
+
 def kit_line(repo, state):
     return f"- `{repo}` — reglas: {state}"
 
@@ -807,7 +883,7 @@ def gap_answer(root, project, gid):
 
 
 def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None,
-          scen=None, verif=None, gaps=None, evals=None):
+          scen=None, verif=None, gaps=None, evals=None, bots=None):
     # a «|» in a title would shift the table's cells for every reader: it goes as «/»
     titles = {p["id"]: (p.get("titulo") or "").replace("|", "/") for p in plan["piezas"]}
     prs = prs or {}
@@ -828,6 +904,8 @@ def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_k
         L += ["", SCENARIOS_HEAD] + [scenarios_line(r, s) for r, s in scen]
     if evals is not None:   # 2.3.1 (P113): only when step 5 declares «Evals:»
         L += ["", EVALS_HEAD] + [evals_line(r, e) for r, e in evals]
+    if bots:   # 2.3.2 (P114): the bots' pull requests and the security alerts of each repository read
+        L += ["", BOTS_HEAD] + [x for lines in bots for x in lines]
     if gaps:   # 2.3.0 (P109): the accepted gaps and the merged pull requests that cited them
         L += [""] + gaps
     L += ["", "**Publicado por quien no acepta:**"]
@@ -849,7 +927,7 @@ def run(root, project, asked_by="", limit=10):
     old = read(in_root(root, path)) if path else None
     since = read_follow_up(old)[0] if old else ""
     accepts = {p.user.lower() for p in sec.roles.get("Acepta") or [] if p.user}
-    repos, unread, kits, scen = [], [], [], []
+    repos, unread, kits, scen, alerts = [], [], [], [], {}
     declared = step_five(root, sec)   # 2.3.1 (P113): the evals step 5 declares, if any
     evals = [] if declared else None
     for repo in sec.repositories:
@@ -861,6 +939,7 @@ def run(root, project, asked_by="", limit=10):
         if not d["complete"]:
             unread.append(f"{repo}: la lista de pull requests o de releases pasa de {limit} páginas")
         repos.append(d)
+        alerts[repo] = alerts_of(repo)   # 2.3.2 (P114): what it cannot read is said in the line, never stops the save
         try:
             state, control = kit_of(repo, d["branch"])
             kits.append((repo, state))
@@ -879,11 +958,13 @@ def run(root, project, asked_by="", limit=10):
     vers = versions(plan_ids, repos, st)
     verif = verifications(plan_ids, repos, scen)
     gaps = gaps_block(read_gaps(root, sec), repos, date)
+    bots = [bots_line(d, date, alerts[d["repo"]]) for d in repos]
     text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits, scen,
-                 verif, gaps, evals)
+                 verif, gaps, evals, bots)
     return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "versiones": vers,
             "verificaciones": verif, "huecos": gaps[1:],
-            "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "evals": None if evals is None else {r: e for r, e in evals}, "publicado": published, "fuera_del_plan": outside,
+            "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "evals": None if evals is None else {r: e for r, e in evals},
+            "bots": {b[0].split("`")[1]: [x.split(" — ", 1)[-1].lstrip(" -") for x in b] for b in bots}, "publicado": published, "fuera_del_plan": outside,
             "sin_leer": unread, "completa": not unread, "guardada": False, "ruta": path, "texto": text}
 
 

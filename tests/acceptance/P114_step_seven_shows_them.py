@@ -33,6 +33,7 @@ import P110_how_we_work_in_its_place as W  # noqa: E402
 import P110_mechanism_behind_see_all as M  # noqa: E402
 import P114_follow_up_lists_them as B  # noqa: E402
 import P114_security_alerts as A  # noqa: E402
+import P97_row_in_the_base as R  # noqa: E402
 import re  # noqa: E402
 
 KEYS = ("repo", "abiertos", "mas_antiguo", "dias", "alertas", "grave")
@@ -62,7 +63,7 @@ def bots_of(problems):
     if got["repos"][0].get("alertas_motivo") is not None or not str(got["repos"][1].get("alertas_motivo") or "").strip():
         problems.append(f"«alertas_motivo» is {got['repos'][0].get('alertas_motivo')!r} for portal and "
                         f"{got['repos'][1].get('alertas_motivo')!r} for api, not None and the reason")
-    old = V.call(f, [B.R.entry(B.R.ROWS, [B.R.PORTAL])], problems, "follow_up_bots(an entry without the block)")
+    old = V.call(f, [R.entry(R.ROWS, [R.PORTAL])], problems, "follow_up_bots(an entry without the block)")
     if old is not None:
         problems.append(f"follow_up_bots over an entry without the block gives {old}, not None")
     return got
