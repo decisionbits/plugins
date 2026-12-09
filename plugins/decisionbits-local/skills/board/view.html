@@ -310,7 +310,8 @@ const TX = {
   sinConfiguracion: "El proyecto aún no tiene la configuración de los repositorios, donde se anota lo que se comprueba. Pídesela a Claude:",
   sinComprobarResto: "Lo demás que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
   sinComprobarR5: "Quién puede publicar no lo ve la auditoría: lo comprueba a mano quien administra GitHub y lo anota en la configuración del proyecto.",
-  sinComprobarReglas: "Las reglas se leen en el seguimiento. Pídeselo a Claude:", abrirPagina: "Abrir en página nueva",
+  sinComprobarReglas: "Las reglas se leen en el seguimiento. Pídeselo a Claude:",
+  sinComprobarBots: "Los pull requests de bots y las alertas se leen en el seguimiento. Pídeselo a Claude:", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
   pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", verMenos: "Ver menos", archivado: "Archivado",
   pasos: "Cómo se trabaja", pasosSub: "Los ocho pasos del método: quién responde de cada uno y con qué fuerza lo sostiene el kit.",
@@ -715,8 +716,24 @@ function kitIncompleto(p, dv, hoy){
   if(!seg) pon("Sin seguimiento todavía", `haz el seguimiento de ${n}`);
   else if(dias > KIT_DIAS) pon(`El último seguimiento tiene ${dias} días`, `haz el seguimiento de ${n}`);
   if(fa && fa.actualizado && fd.actualizado && String(fa.actualizado) < String(fd.actualizado)) pon("La arquitectura es más vieja que el diseño", arq);
+  // 2.3.2 (P114): lo que dejan los bots y las alertas solo avisa cuando espera demasiado o es grave
+  botsDe(dv).forEach(r => {
+    const w = esperaBot(r, seg, hoy), repo = String(r.repo == null ? "" : r.repo);
+    if(w !== null) pon(`Un pull request de bot espera desde hace ${w} días en ${repo}: entra en la próxima versión`, `trae a la próxima versión los pull requests de bots de ${n}`);
+    if(alertaGrave(r)) pon(`${+r.alertas === 1 ? "Una alerta de seguridad abierta" : `${+r.alertas} alertas de seguridad abiertas`} en ${repo}, la más grave ${r.grave}`, `revisa las alertas de seguridad de ${n}`);
+  });
   return out;
 }
+// 2.3.2 (P114): los pull requests de bots y las alertas de Dependabot de cada repositorio, como los leyó el seguimiento
+const BOT_DIAS = 14;
+const botsDe = dv => dv && dv.bots && typeof dv.bots === "object" && Array.isArray(dv.bots.repos) ? dv.bots.repos.filter(r => r && typeof r === "object") : [];
+// los días que lleva abierto el más antiguo hoy, si pasan de BOT_DIAS; null si no
+function esperaBot(r, seg, hoy){
+  if(!(+r.abiertos > 0) || !/^\d+$/.test(String(r.dias))) return null;
+  const w = +r.dias + (seg && hoy ? Math.max(0, diasEntre(seg, hoy)) : 0);
+  return w > BOT_DIAS ? w : null;
+}
+const alertaGrave = r => +r.alertas > 0 && /^(alta|cr[ií]tica)$/i.test(String(r.grave || ""));
 const avisoKit = (p, dv, hoy) => { const falta = kitIncompleto(p, dv, hoy); return falta.length ? `<section class="kit-inc" data-kit-incompleto="${falta.length}" role="note"><div class="sh"><h3>Kit incompleto</h3><small>${falta.length} ${falta.length === 1 ? "hueco" : "huecos"}</small></div><ul class="plain">${falta.map(x => `<li><b>${esc(x.falta)}</b>. ${TX.pideloA} <code class="pedir">${esc(x.frase)}</code></li>`).join("")}</ul></section>` : ""; };
 // 2.2.2 (P81, decisionbits-product/plugin#2026-12-06-2): una tarea sin nadie presente no lee GitHub, así que el botón no
 // lanza nada: da a cualquiera la frase para pedir el seguimiento en una conversación de Claude, y recuerda sincronizar
@@ -882,7 +899,28 @@ const PASOS_KIT = {
   "6": ["Aprobación y liberación", "Acepta; despliega Administra", "Bloquea con dos o más personas; con una, descansa en su acto"],
   "7": ["Operación, monitoreo y mantenimiento", "La organización", "La declara la organización"],
   "8": ["Validación", "Acepta", "La declara la organización; el kit pide la nota en el pull request"]};
-const MECANISMOS = {"4": ["R1", "R2", "pruebas", "R3"], "5": ["reglas"], "6": ["R5"]};
+const MECANISMOS = {"4": ["R1", "R2", "pruebas", "R3"], "5": ["reglas"], "6": ["R5"], "7": ["bots", "alertas"]};
+// el paso 7 (2.3.2, P114): lo que el seguimiento leyó de los bots y de las alertas; «Sin comprobar» aquí no avisa
+const MANTENIMIENTO = [
+  ["bots", "", "Pull requests de bots que esperan", "La próxima versión los trae"],
+  ["alertas", "", "Alertas de seguridad abiertas", "Quien construye"]];
+function estadoBots(clave, repo, dv, seg, hoy){
+  const r = botsDe(dv).find(x => String(x.repo || "") === repo);
+  if(!r || !seg) return {html: "Sin comprobar", sin: "bots", callado: true};
+  const url = REPO_SIMPLE.test(repo) ? `https://github.com/${repo}${clave === "bots" ? "/pulls?q=is%3Apr+is%3Aopen" : "/security/dependabot"}` : "";
+  const ver = url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">Ver en GitHub ↗</a>` : "";
+  const num = v => /^\d+$/.test(String(v)) ? +v : null;
+  if(clave === "bots"){
+    const n = num(r.abiertos), d = num(r.dias), viejo = num(r.mas_antiguo);
+    if(n === null) return {html: "Sin comprobar", callado: true};
+    const txt = n === 0 ? "ninguno abierto" : `${n} ${n === 1 ? "abierto" : "abiertos"}${viejo !== null ? `, el más antiguo #${viejo}` : ""}${d === null ? "" : d === 0 ? " de hoy" : ` de hace ${d} ${d === 1 ? "día" : "días"}`}`;
+    return {html: `${esc(txt)} · ${fechaT(seg)}${ver}`, aviso: esperaBot(r, seg, hoy) !== null ? "espera" : ""};
+  }
+  const a = num(r.alertas);
+  if(a === null) return {html: `Sin comprobar${r.alertas_motivo ? ` (${esc(r.alertas_motivo)})` : ""} · ${fechaT(seg)}${ver}`, callado: true};
+  const txt = a === 0 ? "ninguna abierta" : `${a}${r.alertas_mas ? " o más" : ""} ${a === 1 ? "abierta" : "abiertas"}${r.grave ? `, la más grave ${r.grave}` : ""}`;
+  return {html: `${esc(txt)} · ${fechaT(seg)}${ver}`, aviso: alertaGrave(r) ? "grave" : ""};
+}
 const unirNombres = xs => { xs = (xs || []).map(x => String(x == null ? "" : x).trim()).filter(Boolean); return xs.length <= 1 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`; };
 function fraseRoles(r){
   if(!r || typeof r !== "object") return "";
@@ -923,11 +961,13 @@ function seccionPasos(p, dv, ver, hoy){
       mec = repos.map(repo => {
         const k = reglas ? reglas.find(y => String(y.repo || "") === repo) : null, c = conf[repo] || {};
         const ls = MECANISMOS[n].map(clave => {
-          const fila = PROTECCIONES.find(y => y[0] === clave), e = clave === "reglas" ? estadoReglas(k, seg) : estadoProteccion(c[fila[1]]);
+          const fila = PROTECCIONES.find(y => y[0] === clave) || MANTENIMIENTO.find(y => y[0] === clave);
+          const e = clave === "reglas" ? estadoReglas(k, seg) : n === "7" ? estadoBots(clave, repo, dv, seg, hoy) : estadoProteccion(c[fila[1]]);
           if(e.sin === "auditoria" && fila[1] === "R5") e.sin = "a-mano";
           if(e.sin) sin.add(e.sin);
-          if(e.aviso || e.sin) avisoMec = true;
-          return `<li data-mecanismo="${clave}"${e.aviso || e.sin ? ` data-aviso="${esc(e.aviso || "sin comprobar")}"` : ""}><span class="pf">${fila[2]}</span><span class="pq">${fila[3]}</span><span class="pe">${e.html}</span></li>`; }).join("");
+          const avisa = e.aviso || (e.sin && !e.callado);
+          if(avisa) avisoMec = true;
+          return `<li data-mecanismo="${clave}"${avisa ? ` data-aviso="${esc(e.aviso || "sin comprobar")}"` : ""}><span class="pf">${fila[2]}</span><span class="pq">${fila[3]}</span><span class="pe">${e.html}</span></li>`; }).join("");
         return `<div class="repo" data-repo="${esc(repo)}"><p class="rn"><code>${esc(repo)}</code></p><ul class="plain">${ls}</ul></div>`; }).join("");
     }
     const aviso = !declarado ? TX.sinDeclarar : avisoMec ? "mecanismo" : "";
@@ -962,6 +1002,7 @@ function seccionPasos(p, dv, ver, hoy){
     if(sin.has("a-mano")) h += `<p class="w pide" data-a-mano>${TX.sinComprobarR5}</p>`;
     if(sin.has("auditoria")) h += `<p class="w pide">${sin.has("a-mano") ? TX.sinComprobarResto : TX.sinComprobarConf} <code class="pedir">${esc(`audita la configuración de ${proyectoDe(p)}`)}</code></p>`;
   }
+  if(sin.has("bots") && !sin.has("seguimiento")) h += `<p class="w pide">${TX.sinComprobarBots} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
   if(sin.has("seguimiento")) h += `<p class="w pide">${TX.sinComprobarReglas} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
   return h + `</section>`;
 }
@@ -1293,7 +1334,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.3.1"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.3.2"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}

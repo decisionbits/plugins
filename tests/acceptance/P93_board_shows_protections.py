@@ -30,6 +30,10 @@ with «Ver todo» open, the elements data-repo of each repository, in the order 
 in that order, each with its sentence, who does it and its state. The subtitle is no longer looked for: P110's
 scenarios do not keep it.
 
+Changed in 2.3.2 (P114, its scenario 4, with the yes of Juanjo Jiménez-Alfaro asked in pull request #198): step 7 also
+carries, per repository, the lines «bots» and «alertas» (P114's own tests check them). Before: each repository holds
+exactly the six lines. After: each repository holds exactly the six lines besides those two of step 7.
+
 This file also keeps what P93's board-side tests share (what the board receives, how the section, a repository and a line
 are read): the other P93_* import it. How the section looks and the warning's colour are left to the verification on
 screen.
@@ -122,6 +126,9 @@ def repo_blocks(sec, repo):
         rest = rest[at + len(el):]
 
 
+STEP_7 = ("bots", "alertas")   # 2.3.2 (P114)
+
+
 def keys_of(sec, repo):
     """The lines of a repository, in the order they come out."""
     return [k for b in repo_blocks(sec, repo) for k in re.findall(r"\bdata-mecanismo\s*=\s*[\"']([^\"']+)[\"']", b)]
@@ -154,7 +161,7 @@ def scenarios(inf):
         for repo in REPOS:
             if not repo_blocks(sec, repo):
                 continue
-            got = keys_of(sec, repo)
+            got = [k for k in keys_of(sec, repo) if k not in STEP_7]   # P114: step 7's two lines are checked by its tests
             if got != KEYS:
                 problems.append(f"the repository {repo} has the lines {got}, not {KEYS}")
             for key, sentence, who in LINES:

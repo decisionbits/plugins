@@ -14,7 +14,7 @@ from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, D
 
 __all__ = ["read_design", "read_proposal", "drawing_pages", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
            "drawings_view", "follow_up_pulls", "follow_up_versions", "follow_up_rules", "follow_up_scenarios", "configuration_states", "CONFIGURATION_ROWS", "configuration_verification", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
-           "phase_notes", "step_five_evals", "follow_up_evals"]
+           "phase_notes", "step_five_evals", "follow_up_evals", "follow_up_bots"]
 
 
 # ── the design, the plan and the follow-up, for the board's «Desarrollo» tab (1.28.0) ─────────────────────────────
@@ -882,6 +882,60 @@ def follow_up_evals(text: str):
     return {"repos": repos}
 
 
+_BOTS_HEAD = re.compile(r"^\s*\*\*Bots y alertas:\*\*\s*$")
+_BOTS_OPEN = re.compile(r"^(\d+)\s+pull requests?\s+de\s+bots?\s+abiertos?,\s+(?:el más antiguo\s+)?#(\d+)"
+                        r"(?:\s+de\s+(?:(hoy)|hace\s+(\d+)\s+días?))?$")
+_BOTS_ALERTS = re.compile(r"^(\d+)(\s+o\s+más)?\s+abiertas?(?:,\s+la más grave\s+(\S+))?$")
+
+
+def follow_up_bots(text: str):
+    """The bots' pull requests and the security alerts of the newest entry (2.3.2, P114): None when it has no block
+    «**Bots y alertas:**» (a follow-up written before), else {"repos": [...]}, each repository as {repo, abiertos,
+    mas_antiguo, dias, alertas, grave, alertas_motivo, entraron}, in the block's order: «abiertos» 0 for «ninguno
+    abierto»; «alertas» None with its «alertas_motivo» when they could not be read; «entraron» its sub-lines as written."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return None
+    lines = _nfc(body).split("\n")
+    start = next((n for n, l in enumerate(lines) if _BOTS_HEAD.match(l)), None)
+    if start is None:
+        return None
+    repos = []
+    for l in lines[start + 1:]:
+        if not l.strip():
+            if repos:
+                break
+            continue
+        if l.startswith("**") or l.startswith("#") or l.lstrip().startswith("|"):
+            break
+        if repos and re.match(r"^\s+[-*]\s+", l):
+            repos[-1]["entraron"].append(re.sub(r"^\s+[-*]\s+", "", l).strip().rstrip("."))
+            continue
+        m = _SCEN_REPO.match(l)
+        if not m:
+            continue
+        bots, _, alerts = m.group(2).strip().partition(" · alertas: ")
+        r = {"repo": m.group(1), "abiertos": None, "mas_antiguo": None, "dias": None, "alertas": None, "grave": None,
+             "alertas_motivo": None, "entraron": []}
+        b = _BOTS_OPEN.match(bots.strip())
+        if bots.strip().startswith("ninguno abierto"):
+            r["abiertos"] = 0
+        elif b:
+            r.update(abiertos=int(b.group(1)), mas_antiguo=int(b.group(2)),
+                     dias=0 if b.group(3) else (int(b.group(4)) if b.group(4) else None))
+        a, alerts = None, alerts.strip().rstrip(".")
+        if alerts.startswith("ninguna abierta"):
+            r["alertas"] = 0
+        elif alerts.startswith("sin comprobar"):
+            r["alertas_motivo"] = re.sub(r"^sin comprobar\s*\(?|\)$", "", alerts).strip() or "sin comprobar"
+        else:
+            a = _BOTS_ALERTS.match(alerts)
+            if a:
+                r.update(alertas=int(a.group(1)), grave=a.group(3), alertas_mas=bool(a.group(2)))
+        repos.append(r)
+    return {"repos": repos}
+
+
 def _fold(t: str) -> str:
     t = unicodedata.normalize("NFD", t or "")
     return "".join(c for c in t if unicodedata.category(c) != "Mn").lower()
@@ -1156,6 +1210,7 @@ def development_view(section: DevSection, read: Callable[[str], object], drawing
             esc = follow_up_scenarios(text)   # 2.2.5 (P97); a piece's count is not «escenarios», which holds the plan's
             view["escenarios"] = esc
             view["evals"] = follow_up_evals(text)   # 2.3.1 (P113): None without the block
+            view["bots"] = follow_up_bots(text)   # 2.3.2 (P114): None without the block
             for p in (view["plan"] or {}).get("piezas", []) if esc else []:
                 if p["id"] in esc["piezas"]:
                     p["escenarios_aprobados"] = esc["piezas"][p["id"]]

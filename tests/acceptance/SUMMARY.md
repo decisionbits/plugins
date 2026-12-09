@@ -1858,3 +1858,21 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («perfecto», t
 **Left for the verification on screen**: how the card looks beside «4 · Escenarios de prueba».
 
 When the scenarios went in, all five failed, as they should: neither the follow-up, the readers, the generator nor the page know the evals yet.
+
+## P114 · Lo que dejan los bots y las alertas, en el paso 7
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, constrúyela»), for version 2.3.2, seven scenarios, one essential: the follow-up lists, per repository, the bots' open pull requests and the open Dependabot alerts, and what of the bots entered with a version or was merged directly; the board shows it in step 7 of «Cómo se trabaja» and warns at the top only of what waits too long; the development skill tells the session that builds to bring the bots' pull requests into the version. Seven files, one per scenario; `P114_follow_up_lists_them.py` keeps what they share. The follow-up runs against P93's fake GitHub; the page as P110 and P91 run it.
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| El seguimiento los lista (esencial) | Two repositories: one with two bot pull requests open (the oldest #21, of 9 days), one with none | «**Bots y alertas:**» once, right after «**Escenarios aprobados:**» (after «**Evals:**» when step 5 declares them), one line per repository in order: «2 pull requests de bots abiertos, el más antiguo #21 de hace 9 días», «ninguno abierto», «1 pull request de bot abierto, #21 de hace 9 días»; nothing more asked of GitHub's pull requests |
+| Las alertas de seguridad | Alerts medium, high and low; one critical; none; a 403; a 404 | « · alertas: 3 abiertas, la más grave alta», «1 abierta, la más grave crítica», «ninguna abierta», «sin comprobar (…)», and the entry saved; asked with state=open |
+| Lo que entró con una versión | A version merged since the previous entry with «Incluye: #31, #32»; a bot's merged directly; one closed and not named; one merged before the previous entry | «#31 entró con #30 (2.3.2)», «#32 entró con #30 (2.3.2)», «#33 unido directo, sin pasar por una versión», and nothing of #34 or #35 |
+| El paso 7 los muestra | The reader over that entry; the page with «Ver todo» open; an entry without the block | Per repository, «Pull requests de bots que esperan» and «Alertas de seguridad abiertas», with the follow-up's date and their links to GitHub; without the block, «Sin comprobar» and «haz el seguimiento de ventas/portal», with no warning |
+| Arriba, lo que espera demasiado | A bot pull request of 20 days today; an alert high or critical; 14 days, an alert medium, alerts not read, nothing | One more line in the top notice, the «Proyecto» tab's line and a warning on step 7; for the rest, none |
+| La versión los absorbe | The development skill and the template claude-md.md | One paragraph says to bring them into the version's branch with «Incluye: #N» and to close the one not absorbed with a comment; the template is 2.3.1's |
+| Lo de antes, igual | A repository without bot pull requests nor alerts; then with P81's bot pull request merged by who accepts | Without the new block, the entry is 2.3.1's; the bot's pull request is neither outside the plan nor published by someone else |
+
+**How what the scenarios leave open is read.** «Hace N días» (1) counts from the pull request's creation to the follow-up's date, in whole days; the board adds the days since the follow-up for the warning (5), and «más de 14 días» is 15 or more. «La más grave» (2) is GitHub's severity in Spanish: crítica, alta, media, baja. «Unido desde la entrada anterior» (3) is since its date or, in a first follow-up, the same 30 days before the last merge that «Publicado por quien no acepta» looks at. «Un pull request de Dependabot» (5) is said as «Un pull request de bot», since the line of the follow-up does not carry who opened it.
+
+When the scenarios went in, all seven failed, as they should: neither the follow-up, the reader, the page nor the skill know the bots yet.
