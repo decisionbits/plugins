@@ -7,7 +7,7 @@ Approved by Juanjo Jiménez-Alfaro on 2026-12-09 («Sí, constrúyela»):
    sigue diciendo que no son los valores fijos del paso 5 y no juzga Claude Ship.
 
 How: as P107_step_five_undeclared, over the base data with a policy that says `claude: approves`: for «…; Nota: algo»,
-«…; Evals: antes del sí; Evals: después», «…; Evals sin los dos puntos» and «Evals: antes del sí; Revisa: el kit;
+«…; Evals: antes del sí; Evals: después», «…; Evals sin los dos puntos», «…; Evals:» with no text and «Evals: antes del sí; Revisa: el kit;
 Approve: solo comenta» (the scenario says «después de «Revisa:» y «Approve:»»), the output says that text and «juzga»
 (that it does not judge it), and no line about Approve or step 5 says «cumple» or «no cumple».
 Usage, from the repository root: python3 -I tests/acceptance/P112_other_third_value.py (0 passes, 1 fails, 2 could not
@@ -24,6 +24,7 @@ import P107_approve_only_comments as C  # noqa: E402
 VALUES = (H.ONLY_COMMENTS + "; Nota: algo",
           H.ONLY_COMMENTS + "; Evals: antes del sí; Evals: después",
           H.ONLY_COMMENTS + "; Evals sin los dos puntos",
+          H.ONLY_COMMENTS + "; Evals:",
           "Evals: antes del sí; " + H.ONLY_COMMENTS)
 
 

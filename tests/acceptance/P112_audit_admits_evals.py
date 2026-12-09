@@ -24,7 +24,7 @@ import flow  # noqa: E402
 import P107_budget_warns_never_blocks as H  # noqa: E402  (the data, the configuration, the audit's runs)
 import P107_approve_only_comments as C  # noqa: E402  (the policies)
 
-EVALS = "Evals: con la etiqueta evals antes del sí, no bloquean"
+EVALS = "Evals: con la etiqueta evals antes del sí; no bloquean"   # its own «;» too
 NOT_JUDGED = ("valores fijos", "no lo juzga")
 
 

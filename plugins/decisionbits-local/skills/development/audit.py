@@ -533,8 +533,10 @@ def step5(texts):
     if how.startswith("[") or not how:
         return None, "paso 5 sin declarar: «Cómo se hace» sigue entre corchetes"
     parts = [x.strip() for x in how.split(";") if x.strip()]
-    # 2.3.1 (P112, #2026-12-09-3): after the two fixed values, an optional third «Evals: <texto>», which is not judged
-    if len(parts) == 3 and S.fold(parts[2]).startswith("evals:") and parts[2].split(":", 1)[1].strip():
+    # 2.3.1 (P112, #2026-12-09-3): after the two fixed values, an optional third «Evals: <texto>», which is not judged;
+    # its text may carry «;» itself, so everything after it is its text unless another value starts there
+    if len(parts) >= 3 and S.fold(parts[2]).startswith("evals:") and parts[2].split(":", 1)[1].strip() \
+            and not any(S.fold(x).startswith(("evals:", "revisa:", "approve:")) for x in parts[3:]):
         parts = parts[:2]
     review = [x for x in parts if S.fold(x).startswith("revisa:")]
     approve = [x for x in parts if S.fold(x).startswith("approve:")]
