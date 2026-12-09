@@ -332,6 +332,25 @@ def in_p95_order(lines):
     return out
 
 
+# Changed by P115 (2.3.4, scenario 3, approved by Juanjo Jiménez-Alfaro on 2026-12-09): the full opening's RESPONSE
+# carries one more step, the line «Sesión abierta en <proyecto> · con …» after the answer. Only that step is dropped from
+# what the opening prints, and the steps after it get back their number; every other line still has to be equal.
+P115_STEP = re.compile(r"^(\d+)\. After the answer, this line as it is: «Sesión abierta en ")
+
+
+def without_p115_step(lines):
+    out, drop = [], False
+    for l in lines:
+        if l.startswith("=== "):
+            drop = False
+        if P115_STEP.match(l):
+            drop = True
+            continue
+        m = re.match(r"^(\d+)\. ", l) if drop else None
+        out.append(f"{int(m.group(1)) - 1}. " + l[m.end():] if m else l)
+    return out
+
+
 def compare(problems):
     try:
         ref = json.loads(REFERENCE.read_text(encoding="utf-8"))["outputs"]
@@ -363,7 +382,7 @@ def compare(problems):
         if name == "cierre":
             got = without_p103_blank_lines(got)
         if name == "completa":
-            got = in_p95_order(got)
+            got = in_p95_order(without_p115_step(got))
         if result["codes"].get(name) != ref["codes"].get(name):
             problems.append(f"{name}: exits with {result['codes'].get(name)}, and before P62 with {ref['codes'].get(name)}")
         if want != got:

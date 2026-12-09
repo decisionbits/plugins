@@ -21,6 +21,9 @@ import P107_budget_warns_never_blocks as H  # noqa: E402
 import P110_how_we_work_in_its_place as W  # noqa: E402
 import P112_audit_admits_evals as E  # noqa: E402
 
+# «Revisa: el kit» and «Approve: no se usa» as the board says them since 2.3.4, and today's row after them
+SAID = ("Quién revisa: el kit de Decisionbits", "Claude Approvals): no se usa", "Antes de tu sí se prueba en")
+
 
 def scenarios(rep):
     problems = []
@@ -41,8 +44,11 @@ def scenarios(rep):
     st = W.step(a, "5", problems, "the board: ") if a is not None else None
     if st is not None:
         como = W.col(st, "como") or ""
-        if not como.startswith(W.HOW_IT_IS_DONE["5"] + " · "):
-            problems.append(f"the board's step 5 «Cómo se hace» is «{como[:200]}», not the two values and today's row")
+        # 2.3.4 (narrowed, yes of Juanjo Jiménez-Alfaro, 2026-12-09): the two values said for a person, in their order,
+        # then today's row; before, the cell as written («Revisa: el kit; Approve: no se usa · …»)
+        at = [como.find(x) for x in SAID]
+        if any(i < 0 for i in at) or at != sorted(at):
+            problems.append(f"the board's step 5 «Cómo se hace» is «{como[:200]}», not the two values said {SAID} and today's row")
         if "evals" in W.text(st).lower():
             problems.append("the board's step 5 names «Evals» without it being declared")
     rep.escenario("Sin «Evals:», igual que hoy", problems)
