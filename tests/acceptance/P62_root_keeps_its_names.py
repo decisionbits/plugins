@@ -55,9 +55,42 @@ SCRIPT_RENAMES = {
 # else of the template may change. Juanjo Jiménez-Alfaro approved this exception to scenario 3 on 2026-12-06.
 APPROVED_CHANGES = {
     "skills/development/plantillas/configuracion.md": [
+        # 2.3.0 (P110, scenario 11, approved by Juanjo Jiménez-Alfaro on 2026-12-08): the board shows the two first rows in
+        # steps 5 and 6 of «Cómo se trabaja». First in the list: P93's change below brings the sentence it replaces
+        ("El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».",
+         "El tablero muestra las dos primeras filas en los pasos 5 y 6 de «Cómo se trabaja»."),
         ("Dónde encuentra la verificación la aplicación antes del sí (decisión tecnologia/metodologia-desarrollo#2026-11-19-8).",
          'Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones tecnologia/metodologia-desarrollo#2026-11-19-8 y decisionbits-product/plugin#2026-12-06-8). El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».'),
-        ("entorno de prueba] |\n| Cuentas de prueba |", "entorno de prueba] |\n" + '| Al unir | [Qué pasa cuando quien acepta une: «se publica sola»; «la despliega después [quién]»; o «pasa por la revisión de la tienda, y la envía [quién]». Con varios repositorios que publican distinto, uno por uno: «web: …; app: …»] |' + "\n| Cuentas de prueba |")],
+        ("entorno de prueba] |\n| Cuentas de prueba |", "entorno de prueba] |\n" + '| Al unir | [Qué pasa cuando quien acepta une: «se publica sola»; «la despliega después [quién]»; o «pasa por la revisión de la tienda, y la envía [quién]». Con varios repositorios que publican distinto, uno por uno: «web: …; app: …»] |' + "\n| Cuentas de prueba |"),
+        # 2.3.0 (P106, decisionbits-product/plugin#2026-12-08-9): the configuration template only grows by appending: a
+        # last «Verificación» row «Tipo de producto», then «Cómo se trabaja» and «Huecos aceptados». Its new text holds the
+        # old one, which renamed_from admits only for such an append. Scenarios approved by Juanjo Jiménez-Alfaro on 2026-12-08.
+        ('| Datos de prueba | [de dónde salen, nunca de clientes] |\n',
+         '| Datos de prueba | [de dónde salen, nunca de clientes] |\n'
+         '| Tipo de producto | [web, API, plugin u otro; con varios repositorios, uno por uno en la misma celda («web: …; api: …»)] |\n'
+         '\n'
+         '## Cómo se trabaja\n'
+         'Los ocho pasos del método (decisionbits-product/method#2026-12-08-2 y -3): quién responde de cada uno y con qué fuerza lo sostiene el kit. «Bloquea» es un check o una regla que impide seguir; «Guía» es lo que el kit pide y comprueba quien revisa; «La declara la organización» es lo que el kit no puede ver y el proyecto dice cómo lo hace. «Responde» nombra los roles de la sección «Desarrollo» del `proyecto.md`, nunca personas.\n'
+         '\n'
+         'El kit pone las cuatro primeras columnas, que no se cambian; el proyecto llena «Cómo se hace» y «Estado». Una celda sin llenar, todavía entre corchetes, se lee «sin declarar», que no es lo mismo que «no aplica». «Estado» lleva `declarado · AAAA-MM-DD` o `no aplica · <motivo>`, con el motivo en la misma celda. Ninguna celda lleva «|» ni saltos de línea. En el paso 5, «Cómo se hace» lleva dos valores fijos, separados por «; »: «Revisa: el kit» o «Revisa: Claude Ship» (nunca los dos), y «Approve: no se usa» o «Approve: solo comenta» (decisionbits-product/method#2026-12-08-6).\n'
+         '\n'
+         '| # | Paso | Responde | Fuerza | Cómo se hace | Estado |\n'
+         '|---|---|---|---|---|---|\n'
+         '| 1 | Contexto y alcance | Acepta | Guía | [dónde están el alcance y las personas: el `proyecto.md`] | [declarado · AAAA-MM-DD, o no aplica · motivo] |\n'
+         '| 2 | Diseño aprobado, con cómo se probará | Acepta | Guía | [el diseño y sus prototipos, con cómo se probará el producto] | [declarado · AAAA-MM-DD, o no aplica · motivo] |\n'
+         '| 3 | Plan por fases y piezas | Construye; aprueba Acepta | Guía; la auditoría comprueba la puesta en marcha | [el plan y quién lo aprueba] | [declarado · AAAA-MM-DD, o no aplica · motivo] |\n'
+         '| 4 | Construcción con pruebas automáticas | Construye | Bloquea: el check obligatorio «pruebas de aceptación» | [la suite, el control y la regla de la rama principal] | [declarado · AAAA-MM-DD, o no aplica · motivo] |\n'
+         '| 5 | Verificación independiente | Un revisor y un modelo que no construyó | Bloquea que la línea de revisión («Review:» o «Revisión:») esté; guía el resto | [Revisa: el kit o Revisa: Claude Ship; Approve: no se usa o Approve: solo comenta] | [declarado · AAAA-MM-DD, o no aplica · motivo] |\n'
+         '| 6 | Aprobación y liberación | Acepta; despliega Administra | Bloquea con dos o más personas; con una, descansa en su acto | [quién une y qué pasa al unir, como dice «Al unir»] | [declarado · AAAA-MM-DD, o no aplica · motivo] |\n'
+         '| 7 | Operación, monitoreo y mantenimiento | La organización | La declara la organización | [quién se entera si Prod falla y quién mantiene] | [declarado · AAAA-MM-DD, o no aplica · motivo] |\n'
+         '| 8 | Validación | Acepta | La declara la organización; el kit pide la nota en el pull request | [cómo usa quien acepta lo entregado antes del sí de la fase] | [declarado · AAAA-MM-DD, o no aplica · motivo] |\n'
+         '\n'
+         '## Huecos aceptados\n'
+         'Lo que el proyecto no puede verificar y acepta por un tiempo (decisionbits-product/method#2026-12-08-5): un fallo de una vez bloquea; un hueco del proyecto se acepta una vez, con lo que lo cubre mientras tanto y una fecha en que vence. Cada hueco lleva un identificador H1, H2…, nunca el de una fila de arriba («R…» o «PL…»). «Vence» es una fecha AAAA-MM-DD; «Lo aceptó» es la persona o la decisión. La fila de ejemplo, entre corchetes, se lee como ningún hueco. Cuántas veces «no se pudo verificar» no se cuenta aquí: lo da el seguimiento.\n'
+         '\n'
+         '| # | Hueco | Qué lo cubre | Vence | Lo aceptó |\n'
+         '|---|---|---|---|---|\n'
+         '| [H1] | [qué no se puede verificar] | [qué lo cubre mientras tanto] | [AAAA-MM-DD] | [Nombre Apellido, o la decisión] |\n'),],
     # 2.2.5 (decisionbits-product/method#2026-12-07): the phase's state is deduced from its pieces, so the plan loses its
     # «Estado» column and the line that explained its values. Juanjo Jiménez-Alfaro approved this exception on 2026-12-07.
     "skills/development/plantillas/plan.md": [
@@ -81,7 +114,11 @@ APPROVED_CHANGES = {
         ('**The rule:** what is not here (a screen, a rule, a concept) enters only with a decision, and that session',
          "**The rule:** what is not here (a screen, a rule, a concept) enters only with the yes of whoever accepts, written on the pull request's line «Design:», and that session"),
         ('## Alcance\n[What it is for, in a few points. What does not serve one of them is outside the scope, and the scope changes first, by a decision that says it extends it.]\n1. [One sentence]\n',
-         "## Alcance\nThe project's, in its `proyecto.md`: this design points to it and does not copy it. What does not serve one of its lines is outside the scope, and the scope changes first, by a decision that says it extends it.\n"),],
+         "## Alcance\nThe project's, in its `proyecto.md`: this design points to it and does not copy it. What does not serve one of its lines is outside the scope, and the scope changes first, by a decision that says it extends it.\n"),
+        # 2.3.0 (P106, decisionbits-product/plugin#2026-12-08-6 and -9): the design asks how the product will be tested.
+        # Scenarios approved by Juanjo Jiménez-Alfaro on 2026-12-08.
+        ('- Un fallo en Prod: [how it is noticed and how it is undone]\n\n## Lo que está abierto',
+         '- Un fallo en Prod: [how it is noticed and how it is undone]\n- Cómo se probará el producto: [el tipo de producto, dónde corre antes del sí, con qué cuentas y datos, o «no aplica» y por qué]\n\n## Lo que está abierto'),],
 }
 NEW_SKILL = "skills/new/SKILL.md"
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)
@@ -99,7 +136,9 @@ def renamed_from(data, renames, digest):
     """True if `data` is the pre-P62 template of `digest` with every old name replaced by its new one, and nothing else."""
     text = data.decode("utf-8", errors="strict")
     for o, n in renames:
-        if o in text or n not in text:
+        # An old text that the new one holds (P106: a template that only grows by appending) stays in the file; the
+        # digest below still requires the rest to be the old template byte for byte.
+        if (o in text and o not in n) or n not in text:
             return False
         text = text.replace(n, o)
     return sha(text.encode("utf-8")) == digest

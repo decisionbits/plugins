@@ -17,6 +17,9 @@ on 2026-12-04, under the runner's limit of 5 minutes per file):
    `npm install`, `playwright install`: what they install is used if it is already there). Without Node and Playwright on
    the machine, the line that checks Playwright loads is left out too, and `probar.sh` skips the browser walk and says so;
    in CI both are there.
+Changed in 2.3.0 (approved by Juanjo Jiménez-Alfaro on 2026-12-09, «Correr las piezas en paralelo»): the active
+pieces run in two halves at the same time, beside the job «session», instead of one after the other; every piece and
+every step still runs and must pass. Before, the file took 224 s + 91 s in CI and passed the runner's 5 minutes once.
 What it does not check: that no test changed beyond names, paths and translated texts (that is for the review and the pull
 request, which lists each changed expected text), and the evals' checks (`tests/evals/`, which cost tokens and run with the
 `evals` label before the yes).
@@ -80,12 +83,13 @@ def behavior_does_not_move(problems):
         return
     pieces = [l.strip() for l in ACTIVE.read_text(encoding="utf-8").splitlines()
               if l.strip() and not l.lstrip().startswith("#") and l.strip().upper() != "P62"]
+    # 2.3.0: the pieces run in two halves at once, beside the suite's steps, to stay under the runner's 5 minutes
+    # (one run after the other took 224 s + 91 s in CI on 2026-12-09 and passed the limit once); every piece still runs
     t0 = time.time()
-    r = subprocess.run([sys.executable, "-I", str(RUNNER), *pieces], cwd=str(REPO), stdin=subprocess.DEVNULL,
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
-    print(f"      ({len(pieces)} active pieces in {time.time() - t0:.0f} s: «{r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ''}»)")
-    if r.returncode != 0:
-        problems.append(f"the active pieces' tests exit with {r.returncode}:\n" + tail(r.stdout))
+    halves = [h for h in (pieces[0::2], pieces[1::2]) if h]
+    outs = [tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") for _ in halves]
+    runs = [subprocess.Popen([sys.executable, "-I", str(RUNNER), *half], cwd=str(REPO), stdin=subprocess.DEVNULL,
+                             stdout=out, stderr=subprocess.STDOUT) for half, out in zip(halves, outs)]
     found = steps(WORKFLOW.read_text(encoding="utf-8"))
     if not found:
         problems.append(f"no run: step found in the jobs {JOBS} of {WORKFLOW.relative_to(REPO)}")
@@ -107,6 +111,14 @@ def behavior_does_not_move(problems):
             print(f"      ({job} · {name or '(no name)'}: exit {r.returncode} in {time.time() - t0:.0f} s)")
             if r.returncode != 0:
                 problems.append(f"the suite's step «{name}» of the job «{job}» exits with {r.returncode}:\n" + tail(r.stdout))
+    for half, run, out in zip(halves, runs, outs):
+        code = run.wait()
+        out.seek(0)
+        text = out.read()
+        out.close()
+        print(f"      ({len(half)} active pieces in {time.time() - t0:.0f} s: «{text.strip().splitlines()[-1] if text.strip() else ''}»)")
+        if code != 0:
+            problems.append(f"the active pieces' tests ({', '.join(half)}) exit with {code}:\n" + tail(text))
 
 
 def main():

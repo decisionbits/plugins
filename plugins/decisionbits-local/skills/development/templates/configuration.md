@@ -53,7 +53,7 @@ R8 a R11 se comprueban a mano: la auditoría (`audit.py`) no las mira y las list
 Después, un cambio al kit (como dice R6) va con el código en el pull request que lo necesita, y lo une quien acepta: en su pull request corre ya la versión cambiada del control, así que lo mira quien une. La auditoría (`audit.py`) se pide cuando cambia la plataforma o cuando quien acepta quiere comprobarla; no tiene calendario.
 
 ## Verificación
-Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones tecnologia/metodologia-desarrollo#2026-11-19-8 y decisionbits-product/plugin#2026-12-06-8). El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».
+Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones tecnologia/metodologia-desarrollo#2026-11-19-8 y decisionbits-product/plugin#2026-12-06-8). El tablero muestra las dos primeras filas en los pasos 5 y 6 de «Cómo se trabaja».
 
 | | |
 |---|---|
@@ -61,3 +61,27 @@ Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones 
 | Al unir | [Qué pasa cuando quien acepta une: «se publica sola»; «la despliega después [quién]»; o «pasa por la revisión de la tienda, y la envía [quién]». Con varios repositorios que publican distinto, uno por uno: «web: …; app: …»] |
 | Cuentas de prueba | [cuáles, y quién las da] |
 | Datos de prueba | [de dónde salen, nunca de clientes] |
+| Tipo de producto | [web, API, plugin u otro; con varios repositorios, uno por uno en la misma celda («web: …; api: …»)] |
+
+## Cómo se trabaja
+Los ocho pasos del método (decisionbits-product/method#2026-12-08-2 y -3): quién responde de cada uno y con qué fuerza lo sostiene el kit. «Bloquea» es un check o una regla que impide seguir; «Guía» es lo que el kit pide y comprueba quien revisa; «La declara la organización» es lo que el kit no puede ver y el proyecto dice cómo lo hace. «Responde» nombra los roles de la sección «Desarrollo» del `proyecto.md`, nunca personas.
+
+El kit pone las cuatro primeras columnas, que no se cambian; el proyecto llena «Cómo se hace» y «Estado». Una celda sin llenar, todavía entre corchetes, se lee «sin declarar», que no es lo mismo que «no aplica». «Estado» lleva `declarado · AAAA-MM-DD` o `no aplica · <motivo>`, con el motivo en la misma celda. Ninguna celda lleva «|» ni saltos de línea. En el paso 5, «Cómo se hace» lleva dos valores fijos, separados por «; »: «Revisa: el kit» o «Revisa: Claude Ship» (nunca los dos), y «Approve: no se usa» o «Approve: solo comenta» (decisionbits-product/method#2026-12-08-6).
+
+| # | Paso | Responde | Fuerza | Cómo se hace | Estado |
+|---|---|---|---|---|---|
+| 1 | Contexto y alcance | Acepta | Guía | [dónde están el alcance y las personas: el `proyecto.md`] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+| 2 | Diseño aprobado, con cómo se probará | Acepta | Guía | [el diseño y sus prototipos, con cómo se probará el producto] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+| 3 | Plan por fases y piezas | Construye; aprueba Acepta | Guía; la auditoría comprueba la puesta en marcha | [el plan y quién lo aprueba] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+| 4 | Construcción con pruebas automáticas | Construye | Bloquea: el check obligatorio «pruebas de aceptación» | [la suite, el control y la regla de la rama principal] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+| 5 | Verificación independiente | Un revisor y un modelo que no construyó | Bloquea que la línea de revisión («Review:» o «Revisión:») esté; guía el resto | [Revisa: el kit o Revisa: Claude Ship; Approve: no se usa o Approve: solo comenta] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+| 6 | Aprobación y liberación | Acepta; despliega Administra | Bloquea con dos o más personas; con una, descansa en su acto | [quién une y qué pasa al unir, como dice «Al unir»] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+| 7 | Operación, monitoreo y mantenimiento | La organización | La declara la organización | [quién se entera si Prod falla y quién mantiene] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+| 8 | Validación | Acepta | La declara la organización; el kit pide la nota en el pull request | [cómo usa quien acepta lo entregado antes del sí de la fase] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+
+## Huecos aceptados
+Lo que el proyecto no puede verificar y acepta por un tiempo (decisionbits-product/method#2026-12-08-5): un fallo de una vez bloquea; un hueco del proyecto se acepta una vez, con lo que lo cubre mientras tanto y una fecha en que vence. Cada hueco lleva un identificador H1, H2…, nunca el de una fila de arriba («R…» o «PL…»). «Vence» es una fecha AAAA-MM-DD; «Lo aceptó» es la persona o la decisión. La fila de ejemplo, entre corchetes, se lee como ningún hueco. Cuántas veces «no se pudo verificar» no se cuenta aquí: lo da el seguimiento.
+
+| # | Hueco | Qué lo cubre | Vence | Lo aceptó |
+|---|---|---|---|---|
+| [H1] | [qué no se puede verificar] | [qué lo cubre mientras tanto] | [AAAA-MM-DD] | [Nombre Apellido, o la decisión] |

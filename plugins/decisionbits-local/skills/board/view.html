@@ -224,15 +224,27 @@ section.funciona .more{margin-top:6px}
 section.kit-inc{background:var(--warn-soft);border-color:var(--warn);border-left:4px solid var(--warn)}
 section.kit-inc h3{color:var(--warn)} section.kit-inc h3::before{content:"⚠\FE0E";margin-right:8px} section.kit-inc .sh small{color:var(--warn)}
 .kit-l .more[data-kit]{color:var(--warn);font-weight:600} .kit-l .more[data-kit]::before{content:"⚠\FE0E";margin-right:6px}
-/* «Protecciones del repositorio» (2.2.4, P93): la frase, quién la hace y su estado; lo que no se cumple, en el color del aviso */
-.protec .repo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)} .protec .rn{margin:0 0 6px;font-weight:600}
-.protec li{display:grid;grid-template-columns:1fr 150px 190px;gap:4px 14px;align-items:baseline;padding:4px 0;font-size:14px}
-.protec .pq{color:var(--soft);font-size:13px} .protec .pe{color:var(--ink-soft)} .protec li[data-aviso] .pe{color:var(--warn);font-weight:600}
-.protec .pide{margin-top:10px}
-.protec .camino{margin:10px 0 4px;display:grid;gap:4px;font-size:14px} .protec .camino dt{display:inline;font-weight:600} .protec .camino dd{display:inline;margin:0}
-.protec .camino [data-aviso] dd{color:var(--warn)} .protec code.pedir{white-space:normal;user-select:all}
-@media (max-width:760px){.protec li{grid-template-columns:1fr;gap:0} .protec .pq::before{content:"Quién: "} .protec .cab{display:none}}
-.protec .cab{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em;padding-top:8px}
+/* «Cómo se trabaja» (2.3.0, P110): una fila por paso; arriba el número, el nombre y el estado; debajo, con su rótulo,
+   quién responde, con qué fuerza y cómo se hace; lo que no está declarado, en el color del aviso */
+.pasos .roles{margin:8px 0 0;font-weight:600}
+ol.pasos-l{list-style:none;margin:10px 0 0;padding:0}
+.pasos-l > li{display:grid;grid-template-columns:26px 1fr auto;gap:2px 12px;align-items:baseline;margin:0;padding:10px 0 10px 10px;border-top:1px solid var(--line);border-left:3px solid transparent;font-size:14px}
+.pasos-l > li[data-aviso]{border-left-color:var(--warn);background:var(--warn-soft)}
+.pasos-l .pc-numero{grid-column:1;grid-row:1;color:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
+.pasos-l .pc-nombre{grid-column:2;grid-row:1;font-weight:600}
+.pasos-l .pc-estado{grid-column:3;grid-row:1;color:var(--ink-soft);font-size:13px;white-space:nowrap}
+.pasos-l > li[data-aviso="sin declarar"] .pc-estado{color:var(--warn);font-weight:600}
+.pasos-l .pc-responde,.pasos-l .pc-fuerza,.pasos-l .pc-como{grid-column:2 / -1;color:var(--ink-soft);font-size:13px}
+.pasos-l .pc-responde::before{content:"Responde: ";color:var(--soft)} .pasos-l .pc-fuerza::before{content:"Fuerza: ";color:var(--soft)}
+.pasos-l .pc-como::before{content:"Cómo se hace: ";color:var(--soft)} .pasos-l .pc-como:empty{display:none}
+.pasos-l > li > .aviso-pl,.pasos-l > li > .mec{grid-column:2 / -1;margin:6px 0 0}
+.pasos-l .mec .repo{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)} .pasos-l .mec .rn{margin:0 0 4px;font-weight:600}
+.pasos-l .mec ul.plain{padding-left:0;list-style:none}
+.pasos-l .mec li{display:grid;grid-template-columns:1fr 150px 190px;gap:4px 14px;align-items:baseline;margin:2px 0;font-size:13px}
+.pasos-l .mec .pq{color:var(--soft)} .pasos-l .mec .pe{color:var(--ink-soft)} .pasos-l .mec li[data-aviso] .pe{color:var(--warn);font-weight:600}
+.pasos ul.huecos li[data-aviso]{color:var(--warn)} .pasos ul.huecos li[data-aviso] b{color:var(--warn)}
+.pasos code.pedir{white-space:normal;user-select:all}
+@media (max-width:760px){.pasos-l > li{grid-template-columns:22px 1fr} .pasos-l .pc-estado{grid-column:2;grid-row:auto;white-space:normal} .pasos-l .mec li{grid-template-columns:1fr;gap:0} .pasos-l .mec .pq::before{content:"Quién: "}}
 /* la ventana */
 body.con-modal{overflow:hidden}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,14,12,.45);display:grid;place-items:center;padding:24px}
@@ -299,7 +311,10 @@ const TX = {
   sinComprobarR5: "Quién puede publicar no lo ve la auditoría: lo comprueba a mano quien administra GitHub y lo anota en la configuración del proyecto.",
   sinComprobarReglas: "Las reglas se leen en el seguimiento. Pídeselo a Claude:", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
-  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", archivado: "Archivado",
+  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", verMenos: "Ver menos", archivado: "Archivado",
+  pasos: "Cómo se trabaja", pasosSub: "Los ocho pasos del método: quién responde de cada uno y con qué fuerza lo sostiene el kit.",
+  sinDeclarar: "sin declarar", pl2: "En GitHub administra una sola persona, que puede saltar la protección de la rama.",
+  huecos: "Huecos aceptados", huecosSub: "Lo que el proyecto no puede verificar y acepta por un tiempo.",
   base: "Base del desarrollo", baseSub: "Contra esto se construye, se sigue y se revisa.", sinAlcance: "Ni el diseño ni el proyecto dicen su alcance todavía.",
   dtecSinDiseno: "El diseño técnico se genera del diseño: primero, el diseño.",
   dtecSinArq: "Sin arquitectura todavía. Se genera del diseño y es la base del plan y de las revisiones.",
@@ -745,17 +760,19 @@ function seccionDesarrollo(p, dv, ver, hoy){
     if(faltan.length) h += `<p class="vacio">El diseño no tiene ${faltan.map(x => `«${esc(x)}»`).join(" ni ")}.</p>`;
     h += `</section>`;
   }
+  // «Cómo se trabaja» (2.3.0, P110): los ocho pasos, entre «Cómo funciona y reglas» y la base
+  h += seccionPasos(p, dv, ver, hoy);
   // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico, Protecciones del repositorio (2.2.4), Escenarios de prueba (2.2.5) y Plan, juntos y siempre; contra ellos se construye,
   // se sigue y se revisa. Un grupo con su rótulo, no un <h3>, para que cada caja siga siendo una sección
   h += `<div class="base" role="group" aria-labelledby="base-t"><div class="base-h"><p class="base-t" id="base-t">${TX.base}</p><p class="w">${TX.baseSub}</p></div>`;
   // «Alcance», lo primero: el del diseño; sin él, el del proyecto, con su nota
   const ap = (d.alcance || []).length ? null : alcanceDeProyecto(p.alcance);
-  if((d.alcance || []).length) h += `<section class="alcance" data-alcance="diseno"><div class="sh"><h3>${TX.alcance}</h3></div><p class="sub-h0">${TX.entra}</p>${lista(d.alcance)}${d.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(d.no_entra)}</p>` : ""}</section>`;
-  else if(ap) h += `<section class="alcance" data-alcance="proyecto"><div class="sh"><h3>${TX.alcance}</h3></div>${ap.intro ? `<p class="pq">${inline(ap.intro)}</p>` : ""}<p class="sub-h0">${TX.entra}</p>${lista(ap.entra)}${ap.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(ap.no_entra)}</p>` : ""}</section>`;
-  else h += `<section class="alcance"><div class="sh"><h3>${TX.alcance}</h3></div><p class="vacio">${TX.sinAlcance}</p></section>`;
+  if((d.alcance || []).length) h += `<section class="alcance" data-alcance="diseno"><div class="sh"><h3>1 · ${TX.alcance}</h3></div><p class="sub-h0">${TX.entra}</p>${lista(d.alcance)}${d.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(d.no_entra)}</p>` : ""}</section>`;
+  else if(ap) h += `<section class="alcance" data-alcance="proyecto"><div class="sh"><h3>1 · ${TX.alcance}</h3></div>${ap.intro ? `<p class="pq">${inline(ap.intro)}</p>` : ""}<p class="sub-h0">${TX.entra}</p>${lista(ap.entra)}${ap.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(ap.no_entra)}</p>` : ""}</section>`;
+  else h += `<section class="alcance"><div class="sh"><h3>1 · ${TX.alcance}</h3></div><p class="vacio">${TX.sinAlcance}</p></section>`;
   // «Prototipos»: siempre; en el método, un prototipo es lo que se discute antes de construir, y que falte se ve
   const pr = dv.prototipos || [];
-  h += `<section><div class="sh"><h3>${TX.prototipos}</h3><small>${pr.length || ""}</small></div>`;
+  h += `<section><div class="sh"><h3>2 · ${TX.prototipos}</h3><small>${pr.length || ""}</small></div>`;
   h += pr.length ? pr.map(x => x.url ? `<div class="doc"><a data-proto="${esc(x.nombre)}" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.nombre)}</b> ↗</a></div>`
     : x.pagina ? `<div class="doc"><button type="button" class="pl" data-proto="${esc(x.nombre)}" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog"><b>${esc(x.nombre)}</b> · ${TX.abrir}</button></div>`
     : `<div class="doc" data-proto="${esc(x.nombre)}"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("") : `<p class="vacio">${TX.sinPrototipos}</p>`;
@@ -763,7 +780,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
   // «Diseño técnico»: siempre, como cadena: el diseño, la arquitectura que se genera de él y los dibujos que salen de ella; lo
   // que falta lo dice, con la frase para pedírselo a Claude (2.0.1, Juanjo, 2026-12-05)
   const dib = dv.dibujos || [], pedir = `genera la arquitectura de ${p.nombre || p.id}`;
-  h += `<section class="dtec"><div class="sh"><h3>${TX.disenoTecnico}</h3></div>`;
+  h += `<section class="dtec"><div class="sh"><h3>2 · ${TX.disenoTecnico}</h3></div>`;
   if(fd.ruta) h += `<div class="doc-dev" data-doc-dev="diseno"><span><b>Diseño</b>${fd.actualizado ? " del " + fmtD(fd.actualizado) : ""}</span>${dv.diseno_texto ? `<button type="button" class="chip" data-abrir="diseno" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fd.ruta)}</code></span>`}</div>`;
   if(fa) h += `<div class="doc-dev de" data-doc-dev="arquitectura"><span><b>Arquitectura</b> <span class="w">· generada del diseño${fa.actualizado ? ", del " + fmtD(fa.actualizado) : ""}</span></span>${dv.arquitectura_texto ? `<button type="button" class="chip" data-abrir="arquitectura" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fa.ruta)}</code></span>`}</div>`;
   if(dib.length) h += `<p class="sub-h de">${TX.dibujosDe}</p><div class="dibs de">${dib.map(x => x.html || x.pagina
@@ -775,10 +792,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
   if(falta === "diseno") h += `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`;
   else if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
   h += `</section>`;
-  // «Protecciones del repositorio» (2.2.4, P93): con la puesta en marcha, antes del plan
-  h += seccionProtecciones(p, dv, seg);
-  // «Escenarios de prueba» (2.2.5, P97): lo que quien acepta aprobó, junto al plan, antes de él
-  h += seccionEscenarios(p, dv, seg);
+  // «Protecciones del repositorio» (P93) ya no es una sección: sus líneas son el mecanismo de los pasos 4, 5 y 6 (P110)
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
   // 2.2.5 (P98, Juanjo; decisionbits-product/method#2026-12-07): una fase se pliega solo cuando tiene piezas y todas están unidas o entregadas; la marca «cerrada»
@@ -802,7 +816,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
     return `<div class="fase${completa ? " completa" : ""}"${completa ? ` data-fase-completa="${esc(x.id)}"` : ""}><button type="button" class="fase-b" data-fase="${esc(x.id)}" aria-haspopup="dialog">${completa ? `<i class="ok-f" role="img" aria-label="completa">✓</i> ` : ""}<b>${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}${verFase(x.version) ? " · " + esc(verFase(x.version)) : ""}</b> <span class="w">${verFase(x.version) ? "· " : ""}${cuenta}${hs ? " · " + hs : ""}</span></button>`
       + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
       + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; };
-  h += `<section><div class="sh"><h3>${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p)}</div></div>`;
+  h += `<section><div class="sh"><h3>3 · ${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p)}</div></div>`;
   const sueltas = (dv.avisos || []).map(a => String(a.texto || "").match(/^(\S+) es de la fase «[^»]*», que no está en «Fases»/)).filter(Boolean).map(m => m[1]);
   h += sueltas.map(z => `<p class="aviso-pl" data-suelta="${esc(z)}">${esc(TX.suelta(z))}</p>`).join("");
   if(cerradas.length){ const abiertas = !!(ver && ver.fases), nP = cerradas.reduce((n, x) => n + (x.piezas || []).length, 0);
@@ -811,7 +825,8 @@ function seccionDesarrollo(p, dv, ver, hoy){
   h += vivas.map(lineaFase).join("");
   if(!fases.length) h += `<p class="vacio">${dv.plan ? "El plan no tiene fases." : "Sin plan todavía."}</p>`;
   else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
-  return h + `</section></div>`;
+  // «4 · Escenarios de prueba» (2.2.5, P97; 2.3.0, P110): después del plan
+  return h + `</section>` + seccionEscenarios(p, dv, seg) + `</div>`;
 }
 // «Protecciones del repositorio» (2.2.4, P93, #2026-12-06-7): lo que impide que un cambio llegue a los usuarios sin pasar
 // por quien acepta, por repositorio. Cinco líneas salen de lo que comprobó la auditoría en configuracion.md (R1, R2, R3, R5)
@@ -832,9 +847,10 @@ const REGLAS_AVISO = {"anteriores": "Las reglas del repositorio son de una versi
 const fechaT = f => `<time datetime="${esc(f)}">${fmtL(f)}</time>`;
 function estadoProteccion(celda){
   const c = String(celda == null ? "" : celda).trim();
-  let m = c.match(/^cumple\s*·\s*(\d{4}-\d{2}-\d{2})$/i);
+  // con el nombre de quien lo comprobó a mano detrás de la fecha (2.3.0, P107: «cumple · 2026-12-01 · Ana Pérez»)
+  let m = c.match(/^cumple\s*·\s*(\d{4}-\d{2}-\d{2})(?:\s*·\s*[^·|]+)?$/i);
   if(m) return {html: `Comprobado · ${fechaT(m[1])}`};
-  m = c.match(/^no cumple\s*·\s*(\d{4}-\d{2}-\d{2})$/i);
+  m = c.match(/^no cumple\s*·\s*(\d{4}-\d{2}-\d{2})(?:\s*·\s*[^·|]+)?$/i);
   if(m) return {html: `No se cumple · ${fechaT(m[1])}`, aviso: "no cumple"};
   // como la auditoría (audit.py, untouchable: el comienzo de la celda, sin acentos ni mayúsculas), que no toca una celda
   // así («no aplica: sin base de datos», «excepción (ver nota)»)
@@ -849,35 +865,101 @@ function estadoReglas(k, seg){
   if(REGLAS_AVISO[r]) return {html: esc(REGLAS_AVISO[r]), aviso: r};
   return {html: "Sin comprobar", sin: "seguimiento"};
 }
-function seccionProtecciones(p, dv, seg){
+
+// «Cómo se trabaja» (2.3.0, P110, decisionbits-product/plugin#2026-12-08-8): los ocho pasos del método, una fila por paso con
+// quién responde, su fuerza, cómo se hace y su estado, como los declara configuracion.md; lo que no declara sale «sin
+// declarar», primero y en el color del aviso. Los pasos que bloquean (4, 5 y 6) llevan detrás de «Ver todo» lo que hoy
+// comprueba cada repositorio (las líneas de «Protecciones del repositorio», P93); un mecanismo que no se cumple o sin comprobar
+// avisa en su paso aunque esté cerrado. Los textos del kit son las cuatro primeras columnas de la plantilla de configuración
+const PASOS_KIT = {
+  "1": ["Contexto y alcance", "Acepta", "Guía"],
+  "2": ["Diseño aprobado, con cómo se probará", "Acepta", "Guía"],
+  "3": ["Plan por fases y piezas", "Construye; aprueba Acepta", "Guía; la auditoría comprueba la puesta en marcha"],
+  "4": ["Construcción con pruebas automáticas", "Construye", "Bloquea: el check obligatorio «pruebas de aceptación»"],
+  "5": ["Verificación independiente", "Un revisor y un modelo que no construyó", "Bloquea que la línea de revisión («Review:» o «Revisión:») esté; guía el resto"],
+  "6": ["Aprobación y liberación", "Acepta; despliega Administra", "Bloquea con dos o más personas; con una, descansa en su acto"],
+  "7": ["Operación, monitoreo y mantenimiento", "La organización", "La declara la organización"],
+  "8": ["Validación", "Acepta", "La declara la organización; el kit pide la nota en el pull request"]};
+const MECANISMOS = {"4": ["R1", "R2", "pruebas", "R3"], "5": ["reglas"], "6": ["R5"]};
+const unirNombres = xs => { xs = (xs || []).map(x => String(x == null ? "" : x).trim()).filter(Boolean); return xs.length <= 1 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`; };
+function fraseRoles(r){
+  if(!r || typeof r !== "object") return "";
+  const c = (r.construye || []).map(String), a = (r.acepta || []).map(String);
+  if(c.length && a.length && c.length === a.length && c.every(x => a.includes(x))) return `${unirNombres(c)} construye y acepta`;
+  return [c.length ? `${unirNombres(c)} construye` : "", a.length ? `${unirNombres(a)} acepta` : ""].filter(Boolean).join("; ");
+}
+function respondeCon(txt, r){
+  r = r && typeof r === "object" ? r : {};
+  const a = unirNombres(r.acepta), c = unirNombres(r.construye);
+  return String(txt || "").replace(/\bAcepta\b/g, m => a || m).replace(/\bConstruye\b/g, m => c || m);
+}
+const estadoDeclarado = e => /^declarado\s*·\s*\d{4}-\d{2}-\d{2}/i.test(e) || /^no aplica\b/i.test(e);
+function seccionPasos(p, dv, ver, hoy){
+  ver = ver || {};
+  const f = dv.fuentes || {}, seg = (f.seguimiento || {}).fecha || "", cst = dv.como_se_trabaja && typeof dv.como_se_trabaja === "object" ? dv.como_se_trabaja : null;
+  const pasos = cst && cst.pasos && typeof cst.pasos === "object" ? cst.pasos : {};
+  const vr = dv.verificacion && typeof dv.verificacion === "object" ? dv.verificacion : {};
   const reglas = Array.isArray(dv.kit_repositorios) ? dv.kit_repositorios : null;
   const conf = dv.configuracion_repos && typeof dv.configuracion_repos === "object" ? dv.configuracion_repos : {};
   const repos = Array.isArray(dv.repositorios) ? dv.repositorios.map(String) : (reglas || []).map(k => String(k.repo || ""));
-  let h = `<section class="protec"><div class="sh"><h3>${TX.protecciones}</h3></div><p class="w">${TX.proteccionesSub}</p>`;
-  // arriba, lo que distingue el camino de este proyecto: dónde se prueba antes del sí y qué pasa al darlo (escenarios 21 a 23)
-  const ver = dv.verificacion && typeof dv.verificacion === "object" ? dv.verificacion : {};
-  h += `<dl class="camino">` + [["prueba", "donde_corre", TX.sePrueba, "Dónde corre"], ["al-unir", "al_unir", TX.alAceptar, "Al unir"]].map(([clave, campo, rotulo, fila]) => {
-    const v = String(ver[campo] == null ? "" : ver[campo]).trim();
-    return `<div data-linea="${clave}"${v ? "" : ` data-aviso="sin escribir"`}><dt>${rotulo}</dt> <dd>${v ? esc(v) : TX.sinEscribir(fila)}</dd></div>`; }).join("") + `</dl>`;
-  if(!repos.length) return h + `<p class="vacio">${TX.sinRepos}</p></section>`;
-  const sin = new Set();
-  h += `<ul class="plain"><li class="cab" aria-hidden="true"><span>${TX.protQue}</span><span>${TX.protQuien}</span><span>${TX.protEstado}</span></li></ul>`;
-  h += repos.map(repo => {
-    const k = reglas ? reglas.find(x => String(x.repo || "") === repo) : null, c = conf[repo] || {};
-    const sinReglas = k && String(k.reglas || "").trim() === "sin reglas";
-    const filas = PROTECCIONES.map(([clave, fila, frase, quien]) => {
-      const e = clave === "reglas" ? estadoReglas(k, seg) : estadoProteccion(c[fila]);
-      if(e.sin === "auditoria" && fila === "R5") e.sin = "a-mano";
-      if(e.sin) sin.add(e.sin);
-      return `<li data-proteccion="${clave}"${e.aviso ? ` data-aviso="${esc(e.aviso)}"` : ""}><span class="pf">${frase}</span><span class="pq">${quien}</span><span class="pe">${e.html}</span></li>`; }).join("");
-    return `<div class="repo" data-repo="${esc(repo)}"><p class="rn"><code>${esc(repo)}</code></p>`
-      + (sinReglas ? `<p class="aviso-pl" data-aviso="sin reglas">${TX.sinReglas}</p>` : "")
-      + `<ul class="plain">${filas}</ul></div>`; }).join("");
-  // sin configuración no hay auditoría que correr: se pide prepararla, con la misma frase que el aviso del kit
-  const hayConf = !!(dv.configuracion_repos && typeof dv.configuracion_repos === "object");
-  if(sin.has("a-mano")) h += `<p class="w pide" data-a-mano>${TX.sinComprobarR5}</p>`;
-  if(sin.has("auditoria")) h += hayConf ? `<p class="w pide">${sin.has("a-mano") ? TX.sinComprobarResto : TX.sinComprobarConf} <code class="pedir">${esc(`audita la configuración de ${proyectoDe(p)}`)}</code></p>`
-    : `<p class="w pide" data-sin-configuracion>${TX.sinConfiguracion} <code class="pedir">${esc(`prepara la configuración de ${p.nombre || p.id}`)}</code></p>`;
+  const abierto = !!ver.pasos, sin = new Set();
+  // un repositorio sin las reglas lo dice la fila del paso 5, con «Ver todo» cerrado también (P93, escenario 17, tras P110)
+  const sinReglasEn = repos.filter(r => (reglas || []).some(k => String(k.repo || "") === r && String(k.reglas || "").trim() === "sin reglas"));
+  const txt = v => String(v == null ? "" : v).trim();
+  const filas = Object.keys(PASOS_KIT).map(n => {
+    const kit = PASOS_KIT[n], x = pasos[n] || pasos[+n] || null;
+    let como = x ? txt(x.como) : "", estado = x ? txt(x.estado) : "", declarado = estadoDeclarado(estado);
+    // los pasos 5 y 6 llevan lo que hoy decía «Antes de tu sí se prueba en» y «Cuando aceptas»; sin esa fila, sin declarar
+    if(n === "5" || n === "6"){
+      const v = txt(n === "5" ? vr.donde_corre : vr.al_unir);
+      if(!v) declarado = false;
+      else como = [como, `${n === "5" ? TX.sePrueba : TX.alAceptar} ${v}`].filter(Boolean).join(" · ");
+    }
+    // el mecanismo de los pasos que bloquean, por repositorio
+    let avisoMec = false, mec = "";
+    if(MECANISMOS[n] && repos.length){
+      mec = repos.map(repo => {
+        const k = reglas ? reglas.find(y => String(y.repo || "") === repo) : null, c = conf[repo] || {};
+        const ls = MECANISMOS[n].map(clave => {
+          const fila = PROTECCIONES.find(y => y[0] === clave), e = clave === "reglas" ? estadoReglas(k, seg) : estadoProteccion(c[fila[1]]);
+          if(e.sin === "auditoria" && fila[1] === "R5") e.sin = "a-mano";
+          if(e.sin) sin.add(e.sin);
+          if(e.aviso || e.sin) avisoMec = true;
+          return `<li data-mecanismo="${clave}"${e.aviso || e.sin ? ` data-aviso="${esc(e.aviso || "sin comprobar")}"` : ""}><span class="pf">${fila[2]}</span><span class="pq">${fila[3]}</span><span class="pe">${e.html}</span></li>`; }).join("");
+        return `<div class="repo" data-repo="${esc(repo)}"><p class="rn"><code>${esc(repo)}</code></p><ul class="plain">${ls}</ul></div>`; }).join("");
+    }
+    const aviso = !declarado ? TX.sinDeclarar : avisoMec ? "mecanismo" : "";
+    const cel = (k, v) => `<span class="pc-${k}" data-col="${k}">${v}</span>`;
+    const html = `<li data-paso="${n}"${aviso ? ` data-aviso="${esc(aviso)}"` : ""}>`
+      + cel("numero", n) + cel("nombre", esc(kit[0])) + cel("responde", esc(respondeCon(kit[1], dv.roles))) + cel("fuerza", esc(kit[2]))
+      + cel("como", esc(como)) + cel("estado", declarado ? esc(estado) : TX.sinDeclarar)
+      + (n === "5" ? sinReglasEn.map(r => `<p class="aviso-pl" data-aviso="sin reglas">${TX.sinReglas.replace(/\.$/, "")}: <code>${esc(r)}</code></p>`).join("") : "")
+      + (abierto && mec ? `<div class="mec">${mec}</div>` : "") + `</li>`;
+    return {n: +n, sinDeclarar: !declarado, html};
+  });
+  filas.sort((a, b) => (b.sinDeclarar - a.sinDeclarar) || (a.n - b.n));
+  const roles = fraseRoles(dv.roles);
+  let h = `<section class="pasos"><div class="sh"><h3>${TX.pasos}</h3></div><p class="w">${TX.pasosSub}</p>`;
+  if(roles) h += `<p class="roles" data-roles>${esc(roles)}.</p>`;
+  h += `<ol class="plain pasos-l">${filas.map(x => x.html).join("")}</ol>`;
+  // «Ver todo» abre el mecanismo y, abierto, lo vuelve a cerrar
+  h += `<button type="button" class="more" data-ver="pasos" aria-expanded="${abierto}">${abierto ? TX.verMenos : TX.verTodo}</button>`;
+  if(abierto && !repos.length) h += `<p class="vacio">${TX.sinRepos}</p>`;
+  // una sola persona administra GitHub (PL2 «no cumple»)
+  const pl2 = txt(((dv.plataforma && typeof dv.plataforma === "object") ? dv.plataforma : {}).PL2);
+  if(/^no cumple\s*·\s*\d{4}-\d{2}-\d{2}/i.test(pl2)) h += `<p class="aviso-pl" data-pl2>${TX.pl2}</p>`;
+  // los huecos aceptados, con lo que los cubre, su vencimiento y cuántas veces los citó lo unido (P109)
+  const hs = Array.isArray(dv.huecos) ? dv.huecos.filter(x => x && typeof x === "object") : [];
+  const citas = dv.huecos_citas && typeof dv.huecos_citas === "object" ? dv.huecos_citas : null;
+  if(hs.length) h += `<p class="sub-h">${TX.huecos}</p><ul class="plain huecos" data-huecos>${hs.map(x => {
+    const id = txt(x.id), v = txt(x.vence), vencido = /^\d{4}-\d{2}-\d{2}$/.test(v) && hoy && v < hoy, n = citas && /^\d+$/.test(String(citas[id])) ? +citas[id] : null;
+    return `<li data-hueco="${esc(id)}"${vencido ? ` data-aviso="vencido"` : ""}><b>${esc(id)}</b> · ${esc(txt(x.cubre))} · vence ${/^\d{4}-\d{2}-\d{2}$/.test(v) ? fechaT(v) : esc(v)}${vencido ? " · vencido" : ""}${n === null ? "" : ` · citado por ${n} ${n === 1 ? "pull request unido" : "pull requests unidos"}`}</li>`; }).join("")}</ul>`;
+  // lo que dice «Sin comprobar», con la frase para pedirlo; sin configuración, que se prepare
+  if(!f.configuracion) h += `<p class="w pide" data-sin-configuracion>${TX.sinConfiguracion} <code class="pedir">${esc(`prepara la configuración de ${p.nombre || p.id}`)}</code></p>`;
+  else {
+    if(sin.has("a-mano")) h += `<p class="w pide" data-a-mano>${TX.sinComprobarR5}</p>`;
+    if(sin.has("auditoria")) h += `<p class="w pide">${sin.has("a-mano") ? TX.sinComprobarResto : TX.sinComprobarConf} <code class="pedir">${esc(`audita la configuración de ${proyectoDe(p)}`)}</code></p>`;
+  }
   if(sin.has("seguimiento")) h += `<p class="w pide">${TX.sinComprobarReglas} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
   return h + `</section>`;
 }
@@ -891,7 +973,7 @@ const REPO_SIMPLE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const RUTA_SIMPLE = p => /^[A-Za-z0-9_.\-\/]+$/.test(p) && !p.startsWith("/") && !p.split("/").some(x => x === "" || x === "." || x === "..");
 function seccionEscenarios(p, dv, seg){
   const e = dv.escenarios && typeof dv.escenarios === "object" && Array.isArray(dv.escenarios.repos) ? dv.escenarios : null;
-  let h = `<section class="escen"><div class="sh"><h3>${TX.escenarios}</h3>${e && seg ? `<small>seguimiento del ${fechaT(seg)}</small>` : ""}</div>`;
+  let h = `<section class="escen"><div class="sh"><h3>4 · ${TX.escenarios}</h3>${e && seg ? `<small>seguimiento del ${fechaT(seg)}</small>` : ""}</div>`;
   if(!e) return h + `<p class="w pide">${TX.escSinComprobar} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p></section>`;
   const num = v => /^\d+$/.test(String(v)) ? String(v) : "";
   h += `<ul class="plain">` + e.repos.map(r => {
@@ -995,7 +1077,7 @@ function tarjetaFase(dv, fid){
   return marcoModal(`${esc(x.id)}${x.nombre ? " · " + esc(x.nombre) : ""}`, b);
 }
 // la tarjeta de una pieza: qué entrega y para quién, su estado y su pull request y sus horas (2.0.1: sin «decisión pendiente»)
-function tarjetaPieza(dv, pid){
+function tarjetaPieza(dv, pid, hoy){
   const pl = (dv || {}).plan || {}, z = (pl.piezas || []).find(y => y.id === pid);
   if(!z) return marcoModal(esc(pid), `<p class="vacio">Esta pieza ya no está en el plan.</p>`);
   const pr = /^https:\/\/github\.com\//.test(String(z.pr || "")) ? `<a href="${esc(z.pr)}" target="_blank" rel="noopener">${esc(String(z.pr).replace(/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\//, "#"))} ↗</a>` : "";
@@ -1003,6 +1085,15 @@ function tarjetaPieza(dv, pid){
   b += `<dl class="est"><dt>Estado</dt><dd>${esc(z.estado || "sin estado")}${z.fecha_estado ? ` <span class="w">· seguimiento del ${fmtD(z.fecha_estado)}</span>` : ""}</dd>`;
   if(verFase(z.version)) b += `<dt>Versión</dt><dd>${esc(verFase(z.version))}</dd>`;
   if(!z.tecnica && /^\d+$/.test(String(z.escenarios_aprobados || "")) && +z.escenarios_aprobados > 0) b += `<dt>Escenarios</dt><dd>${esc(String(z.escenarios_aprobados))}</dd>`;
+  // su verificación, como la leyó el seguimiento (2.3.0, P110): «no pasa» y «no se pudo verificar» sin un hueco vigente, en el aviso
+  const vz = String(z.verificacion == null ? "" : z.verificacion).trim();
+  if(vz && vz !== "—" && vz !== "-"){
+    hoy = hoy || (dv && dv.hoy) || new Date().toISOString().slice(0, 10);
+    const m = vz.match(/^no se pudo verificar · (H\d+)\b/i), g = m && Array.isArray(dv.huecos) ? dv.huecos.find(x => x && String(x.id || "").toUpperCase() === m[1].toUpperCase()) : null;
+    const cubierto = !!(g && /^\d{4}-\d{2}-\d{2}$/.test(String(g.vence || "").trim()) && String(g.vence).trim() >= hoy);
+    const aviso = /^no pasa\b/i.test(vz) || (/^no se pudo verificar\b/i.test(vz) && !cubierto);
+    b += `<dt>Verificación</dt><dd data-verificacion${aviso ? ` data-aviso="${esc(vz.split("·")[0].trim())}"` : ""}>${esc(vz)}</dd>`;
+  }
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
   if(z.horas !== null && z.horas !== undefined) b += `<dt>Horas</dt><dd>${horasTxt(z.horas)} de sesión con IA</dd>`;
   if(z.tecnica) b += `<dt>Técnica</dt><dd>sin escenarios ni verificación</dd>`;
@@ -1179,7 +1270,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.2.9"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.3.0"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}
@@ -1339,7 +1430,7 @@ document.addEventListener("click", e => {
   const o = e.target.closest && e.target.closest("[data-abrir],[data-dibujo],[data-fase],[data-pieza]");
   if(o && o.tagName === "BUTTON"){ const dv = dvActual(); if(!dv) return;
     if(o.dataset.dibujo){ verPagina(o.dataset.dibujo); return; }
-    abrirModal(o.dataset.abrir === "diseno" ? modalDiseno(dv) : o.dataset.abrir === "arquitectura" ? modalArquitectura(dv) : o.dataset.fase ? tarjetaFase(dv, o.dataset.fase) : tarjetaPieza(dv, o.dataset.pieza)); return; }
+    abrirModal(o.dataset.abrir === "diseno" ? modalDiseno(dv) : o.dataset.abrir === "arquitectura" ? modalArquitectura(dv) : o.dataset.fase ? tarjetaFase(dv, o.dataset.fase) : tarjetaPieza(dv, o.dataset.pieza, (META && META.snapshot && META.snapshot > today()) ? META.snapshot : today())); return; }
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("#modal").hidden){ e.stopImmediatePropagation(); cerrarModal(); } }, true);
 document.addEventListener("click", e => {
@@ -1347,6 +1438,7 @@ document.addEventListener("click", e => {
   if((b.getAttribute("role") === "tab" || b.dataset.kit !== undefined) && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
   if(b.dataset.go !== undefined){ if(b.closest("#idx")) menuIdx(false); VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
   if(b.dataset.todo){ VER = {...VER, todo: true}; render(); return; }
+  if(b.dataset.ver === "pasos" && b.closest("section.pasos")){ VER = {...VER, pasos: !VER.pasos}; render(); return; }   // 2.3.0 (P110): abre y cierra el mecanismo
   if(b.dataset.ver === "fases"){ VER = {...VER, fases: !VER.fases}; render(); return; }   // 2.2.5 (P98): se despliega y se vuelve a plegar
   if(b.dataset.ver){ VER = {...VER, [b.dataset.ver === "docs-lista" ? "docs_todos" : b.dataset.ver]: true}; render(); return; }
   if(b.dataset.docs){ VER = {...VER, docs: b.dataset.docs, docs_todos: false}; render(); return; }

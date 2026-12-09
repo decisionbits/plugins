@@ -16,6 +16,9 @@ set up).
 Scenario changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the phase's card no longer lists «the decisions
 blocking it» and the piece's card no longer says «decisión pendiente»; the board shows no «Para antes» at all, and the
 test checks that neither card brings it.
+Changed in 2.3.0 with Juanjo Jiménez-Alfaro's yes of 2026-12-08 (P110, scenario 8): the sections of «Base del
+desarrollo» carry their step's number («3 · Plan»); a heading of the base is read with that number or without it
+(P59.unnumbered), and the rest is checked as before.
 """
 import pathlib, sys
 
@@ -46,7 +49,7 @@ def scenarios(inf):
     problems = []
     dv = dv_full()
     h = page(dv, problems)
-    if h is not None and "Plan" in [t for t, _, _ in P59.headings(h)]:
+    if h is not None and "Plan" in [P59.unnumbered(t) for t, _, _ in P59.headings(h)]:
         s = P59.section(h, "Plan")
         phases = with_tag(s, "data-fase")
         if not phases:
@@ -62,7 +65,7 @@ def scenarios(inf):
             if tag != "button" and not any(re.search(r"<button\b", x) for x in inner(s, "data-pieza", pid)):
                 problems.append(f"the piece {pid} is a <{tag}> without a <button> that opens its card")
     elif h is not None:
-        problems.append(f"the page of ventas--portal has no <h3> «Plan»: {[t for t, _, _ in P59.headings(h)]}")
+        problems.append(f"the page of ventas--portal has no <h3> «Plan»: {[P59.unnumbered(t) for t, _, _ in P59.headings(h)]}")
     # the phase's card
     c = card(problems, "tarjetaFase", dv, "F3")
     if c is not None:

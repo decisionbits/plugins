@@ -10,7 +10,8 @@ Jiménez-Alfaro on 2026-12-07, «Sí, los 12»).
 Through follow_up.py --save against the fake GitHub of P97_finds_the_summary.py, two repositories in «Repositorios»,
 `muestra/portal` (P81's pull requests; `ACEPTACION: tests/acceptance` and the small SUMMARY.md: P01 two scenarios, one
 essential, plus a control case; P02 one essential) and `muestra/api` (SUMMARY.md and RESUMEN.md 404). The newest entry's
-table header is exactly `| Pieza | Estado | Pull request | Versión | Escenarios |`, every row has five cells, and the
+table header is exactly `| Pieza | Estado | Pull request | Versión | Escenarios |` (since 2.3.0, P109, also with
+«Verificación» after it), every row has its cells, and the
 column says P01 «2», P02 «1», P03 «—», P04 «—», with the states and pull requests of today (P01 «entregada»,
 «muestra/portal#1»). The line «**Escenarios aprobados:**» is there once, after the block «**Las reglas de cada
 repositorio:**» (it is the next «**…**» heading after it), with exactly two lines in the order of «Repositorios»:

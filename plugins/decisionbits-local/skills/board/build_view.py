@@ -33,7 +33,7 @@ sizes; and meta/enfoque-candidatos.json, which does not go to the base: the upda
 """
 import sys, os, re, json, datetime, pathlib, hashlib, unicodedata
 
-ESTE_PLUGIN = "2.2.9"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.3.0"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 # --- quién escribe: «Quién es quién» y la tabla de áreas de guia.md, y la línea «Colabora:» de un proyecto ---
 # Since step 0 of the hosted version it lives in one place, the context_core package, and since P58 only once, as
@@ -70,7 +70,7 @@ from context_core.minimum import puerta_de_escritura  # noqa: E402
 # entregables/_ARCHIVO/ never counts as in force
 from context_core.archive import resolver as _resolver, tipo_de_cierre, fila_archivada, ARCHIVO  # noqa: E402
 from context_core.development import seccion_desarrollo, DESIGN, PLAN, FOLLOW_UP, ARCHITECTURE, REPOSITORY_CONFIG, PLATFORM  # noqa: E402
-from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of, configuration_states, configuration_verification, _header as _dv_header  # noqa: E402
+from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of, configuration_states, configuration_verification, configuration_steps, configuration_platform, configuration_gaps, _header as _dv_header  # noqa: E402
 # --- fin de quién escribe ---
 ROOT = pathlib.Path(sys.argv[1])
 # 1.25.3: the folder hangs from $HOME/mnt with the last segment of its path as its name, or with «<parent>--<segment>» if another
@@ -172,7 +172,7 @@ PLUGIN_VERSION = _arg("--version")
 # The format of what the generator writes per project. The project and workshop fingerprints saved by an update
 # can be used to reuse their documents while this number does not change, even if the plugin version changes (1.24.3: before,
 # every version forced rereading the whole folder). Raise it as soon as what comes out for a project or an area changes.
-FORMATO_DATOS = "17"   # 2.2.0: the configuration and the follow-up's notice of the Desarrollo tab, and an architecture with «actualizado» seen on a copy; 2.0.1: the architecture's path and text in the Desarrollo tab, for «Diseño técnico»; 2.0.0 (F14B, second round): «docs_desarrollo», the design, the plan and the architecture linking to the Desarrollo tab; 2.0.0 (F14B): the drawings embedded in the detail and the design's text for its modal; 2.0.0 (reading of F13): each piece's pull request and the design with sections in English; 2.0.0 (P61): a development project brings «Qué es», its prototypes and its phases, without drawings; 2.0.0 (P59): no premises or challenges; 1.32.3: «base» delivered in the drawings; 1.32.0: the state of each box, «Recurso» in the infrastructure and point 4 unreviewed; 1.31.2: the drawing's warnings say «Arquitectura técnica»; 1.30.0: the plan by state, the data by groups and the system of the Desarrollo tab; 1.29.1: «En corto», the role of each box, the base and the hours of the Desarrollo tab; 1.29.0: the walkthrough, the verbs and the counts of the Desarrollo tab; 1.28.0: the mark and the Desarrollo tab of a development project; 1.26.8: the maintenance fixes go apart from the sessions; 1.25.3: «Acceso: Restringidas» is read as restricted
+FORMATO_DATOS = "18"   # 2.3.0: «Cómo se trabaja», the platform and the accepted gaps of the configuration, the roles and each piece's verification in the Desarrollo tab; 2.2.0: the configuration and the follow-up's notice of the Desarrollo tab, and an architecture with «actualizado» seen on a copy; 2.0.1: the architecture's path and text in the Desarrollo tab, for «Diseño técnico»; 2.0.0 (F14B, second round): «docs_desarrollo», the design, the plan and the architecture linking to the Desarrollo tab; 2.0.0 (F14B): the drawings embedded in the detail and the design's text for its modal; 2.0.0 (reading of F13): each piece's pull request and the design with sections in English; 2.0.0 (P61): a development project brings «Qué es», its prototypes and its phases, without drawings; 2.0.0 (P59): no premises or challenges; 1.32.3: «base» delivered in the drawings; 1.32.0: the state of each box, «Recurso» in the infrastructure and point 4 unreviewed; 1.31.2: the drawing's warnings say «Arquitectura técnica»; 1.30.0: the plan by state, the data by groups and the system of the Desarrollo tab; 1.29.1: «En corto», the role of each box, the base and the hours of the Desarrollo tab; 1.29.0: the walkthrough, the verbs and the counts of the Desarrollo tab; 1.28.0: the mark and the Desarrollo tab of a development project; 1.26.8: the maintenance fixes go apart from the sessions; 1.25.3: «Acceso: Restringidas» is read as restricted
 # --lineas: the inventory comes out in lines (inventory, how many files, their paths) to read it without another call.
 # --si-cambia <fingerprint>: if the root's fingerprint matches, it only prints «UP TO DATE» and nothing needs to be brought.
 # --sin-cambios <h1,h2,…>: the project fingerprints saved by the last update (meta/estado «huellas»). A project
@@ -1676,6 +1676,10 @@ for a in guide_areas:
             pdoc["_desarrollo"]["configuracion_repos"] = configuration_states(_cfg_txt or "", sec_.repositories) if _cfg else None
             # and where the version is tried before the yes and what happens on giving it (scenarios 21 to 23)
             pdoc["_desarrollo"]["verificacion"] = configuration_verification(_cfg_txt or "") if _cfg else None
+            # 2.3.0 (P110): «Cómo se trabaja», the platform (PL2) and the accepted gaps, as written; nothing is migrated
+            pdoc["_desarrollo"]["como_se_trabaja"] = configuration_steps(_cfg_txt or "") if _cfg else None
+            pdoc["_desarrollo"]["plataforma"] = configuration_platform(_cfg_txt or "") if _cfg else None
+            pdoc["_desarrollo"]["huecos"] = configuration_gaps(_cfg_txt or "") if _cfg else None
             plan_by_state(pdoc["_desarrollo"], read_development(sec_.paths.get(PLAN, "")))
             # 2.0.0 (F14B, Juanjo's comment of 2026-12-04): the design, the plan and the architecture stay in «Documentos», but
             # their rows link to the Desarrollo tab; the board knows them by their file in this project's entregables/

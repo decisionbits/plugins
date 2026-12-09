@@ -10,6 +10,10 @@ As P93_board_shows_protections.py runs the page, with `muestra/portal` «sin reg
 reglas» before its first line data-proteccion, with data-aviso on the repository's element or on one inside it before
 that line; R1 still says «Comprobado» and R2 «No se cumple»; the line «reglas» has data-aviso and does not say «Escrito en
 las reglas».
+Changed in 2.3.0 (P110, approved by Juanjo Jiménez-Alfaro on 2026-12-08 with the table of changes to P93): before, the
+sentence opened the repository's block in «Protecciones del repositorio»; after, it comes out in the row of step 5 of
+«Cómo se trabaja» (data-paso="5"), with data-aviso on that row, «Ver todo» closed and open; R1, R2 and the line «reglas»
+keep their states in the mechanism, read with «Ver todo» open.
 Usage, from the repository root: python3 -I tests/acceptance/P93_repository_without_rules.py (0 passes, 1 fails, 2 could
 not be set up).
 """
@@ -31,23 +35,24 @@ def scenarios(inf):
                    config={"muestra/portal": S.CONFIG["muestra/portal"]})
     h, sec = S.section(dv, problems)
     if sec is not None:
-        r, at = S.element(sec, "data-repo", "muestra/portal")
-        if at < 0:
-            problems.append(f"«{S.TITLE}» has no element data-repo=\"muestra/portal\"")
-        else:
-            first = re.search(r"\bdata-proteccion\b", r)
-            head = r[:first.start()] if first else r
-            if SAYS not in P59.text_of(head):
-                problems.append(f"the repository does not open with «{SAYS}»: «{P59.text_of(r)[:200]}»")
-            if not S.warned(head):
-                problems.append(f"«{SAYS}» is not marked as a warning (data-aviso)")
-            for key, want in (("R1", "Comprobado"), ("R2", "No se cumple")):
-                el = S.line(sec, "muestra/portal", key, problems)
-                if el is not None and want not in P59.text_of(el):
-                    problems.append(f"{key} lost its state: «{P59.text_of(el)[:160]}», not «{want}»")
-            el = S.line(sec, "muestra/portal", "reglas", problems)
-            if el is not None and (not S.warned(el) or "Escrito en las reglas" in P59.text_of(el)):
-                problems.append(f"the line of the rules of a repository without rules reads «{P59.text_of(el)[:160]}»")
+        closed = P59.html_of("paginaProyecto", [S.P61.d_with_development(dv), S.P91.ID, S.P61.DEV_TAB], problems)
+        for what, area in (("«Ver todo» open", sec), ("«Ver todo» closed", P59.section(closed or "", S.STEPS))):
+            r, at = S.element(area, "data-paso", "5")
+            if at < 0:
+                problems.append(f"{what}: «{S.STEPS}» has no row data-paso=\"5\"")
+                continue
+            row = re.sub(r"<div class=\"mec\">.*", "", r, flags=re.S)   # the row, without its mechanism
+            if SAYS not in P59.text_of(row):
+                problems.append(f"{what}: the row of step 5 does not say «{SAYS}»: «{P59.text_of(row)[:200]}»")
+            if not re.match(r"<[^>]*\bdata-aviso\b", r):
+                problems.append(f"{what}: the row of step 5 is not marked as a warning (data-aviso)")
+        for key, want in (("R1", "Comprobado"), ("R2", "No se cumple")):
+            el = S.line(sec, "muestra/portal", key, problems)
+            if el is not None and want not in P59.text_of(el):
+                problems.append(f"{key} lost its state: «{P59.text_of(el)[:160]}», not «{want}»")
+        el = S.line(sec, "muestra/portal", "reglas", problems)
+        if el is not None and (not S.warned(el) or "Escrito en las reglas" in P59.text_of(el)):
+            problems.append(f"the line of the rules of a repository without rules reads «{P59.text_of(el)[:160]}»")
     inf.escenario("A repository without rules", problems)
 
 

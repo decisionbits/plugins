@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, DESIGN, PLAN, FOLLOW_UP, TO_BUILD,
+from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, DESIGN, PLAN, FOLLOW_UP, TO_BUILD, BUILDS, ACCEPTS,
                           ARCHITECTURE, URL)
 
 __all__ = ["read_design", "read_proposal", "drawing_pages", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
@@ -879,6 +879,100 @@ def configuration_states(text: str, repositories) -> dict:
     return out
 
 
+# ── 2.3.0 (P110): «Cómo se trabaja», the platform and the accepted gaps of the configuration; the follow-up's
+# «Verificación» column and «Huecos aceptados» block (P109) ──────────────────────────────────────────────────────────
+STEP_COLUMNS = ("nombre", "responde", "fuerza", "como", "estado")
+
+
+def _unbracketed(v: str) -> str:
+    """A cell as written; "" when it is still the template's text, between brackets."""
+    v = (v or "").strip()
+    return "" if v.startswith("[") and v.endswith("]") else v
+
+
+def configuration_steps(text: str) -> dict:
+    """The rows 1 to 8 of «## Cómo se trabaja» of `configuracion.md`: {"seccion": bool, "pasos": {"1": {nombre,
+    responde, fuerza, como, estado}, …}}, cells as written, "" for one still between brackets. Only that section is read;
+    nothing is migrated or written."""
+    sec = _sections(_nfc(text or "")).get(key("Cómo se trabaja"))
+    if not sec:
+        return {"seccion": False, "pasos": {}}
+    steps = {}
+    for _, rows in _tables(sec[1].split("\n")):
+        for r in rows:
+            n = _clean(r[0]) if r else ""
+            if re.fullmatch(r"[1-8]", n) and n not in steps:
+                steps[n] = {k: _unbracketed(_cell(r, i + 1)) for i, k in enumerate(STEP_COLUMNS)}
+    return {"seccion": True, "pasos": steps}
+
+
+def configuration_platform(text: str) -> dict:
+    """{"PL1", "PL2"}: the last cell of each row of the platform's table, as the audit writes it; "" without it."""
+    out = {"PL1": "", "PL2": ""}
+    for titles, rows in _tables(_nfc(text or "").split("\n")):
+        for r in rows:
+            k = _clean(r[0]) if r else ""
+            if k in out and not out[k] and len(r) > 1:
+                out[k] = _unbracketed(r[-1])
+    return out
+
+
+def configuration_gaps(text: str) -> list:
+    """The rows H1, H2… of «## Huecos aceptados»: [{id, hueco, cubre, vence, acepto}]; the example row, in brackets, is
+    no gap."""
+    sec = _sections(_nfc(text or "")).get(key("Huecos aceptados"))
+    out = []
+    for _, rows in _tables(sec[1].split("\n") if sec else []):
+        for r in rows:
+            g = _clean(r[0]) if r else ""
+            if re.fullmatch(r"[Hh]\d+", g):
+                out.append({"id": "H" + g[1:], "hueco": _cell(r, 1), "cubre": _cell(r, 2), "vence": _cell(r, 3),
+                            "acepto": _cell(r, 4)})
+    return out
+
+
+def follow_up_verifications(text: str) -> dict:
+    """{piece: its «Verificación» cell} of the newest entry (2.3.0, P109); {} for an entry without the column."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return {}
+    for t, rows in _tables(body.split("\n")):
+        c = {key(x): n for n, x in enumerate(t)}
+        if key("Pieza") in c and key("Estado") in c:
+            col = c.get(key("Verificación"))
+            out = {}
+            for r in rows if col is not None else []:
+                pid, v = _split_id(_cell(r, c[key("Pieza")]))[0], _cell(r, col).strip()
+                if pid and v:
+                    out[pid] = v
+            return out
+    return {}
+
+
+_GAPS_HEAD = re.compile(r"^\s*\*\*Huecos aceptados:\*\*\s*$")
+_GAP_LINE = re.compile(r"^\s*(?:[-*]\s+)?(H\d+)\s+·\s+lo cubre:.*?·\s+(\d+)\s+pull requests?\s+unidos?\b")
+
+
+def follow_up_gaps(text: str):
+    """{gap: how many merged pull requests cited it} from the block «Huecos aceptados» of the newest entry (P109); None
+    without the block."""
+    date, body = _newest_entry(text or "")
+    if not date:
+        return None
+    lines = _nfc(body).split("\n")
+    start = next((n for n, l in enumerate(lines) if _GAPS_HEAD.match(l)), None)
+    if start is None:
+        return None
+    out = {}
+    for l in lines[start + 1:]:
+        if l.startswith("**") or l.startswith("#"):
+            break
+        m = _GAP_LINE.match(l)
+        if m:
+            out[m.group(1)] = int(m.group(2))
+    return out
+
+
 VERIFICATION_ROWS = (("donde_corre", "Dónde corre"), ("al_unir", "Al unir"))
 
 
@@ -907,7 +1001,10 @@ def development_view(section: DevSection, read: Callable[[str], object], drawing
     text of a path from the root, or None. Without `drawings` (the board since 2.0.0, P61) the design is only what
     «Qué es» shows (`read_proposal`), with the project's `prototipos`, and no box of a drawing is read."""
     view = {"fuentes": {"diseno": None, "plan": None, "seguimiento": None}, "diseno": None, "plan": None, "avisos": [],
-            "kit_repositorios": None, "repositorios": list(section.repositories)}
+            "kit_repositorios": None, "repositorios": list(section.repositories),
+            "roles": {"construye": [x.name for x in section.roles.get(BUILDS) or []],   # 2.3.0 (P110)
+                      "acepta": [x.name for x in section.roles.get(ACCEPTS) or []]},
+            "huecos_citas": None}
     if not drawings:
         view["prototipos"] = []
     say = lambda part, text: view["avisos"].append({"parte": part, "texto": text})
@@ -972,6 +1069,11 @@ def development_view(section: DevSection, read: Callable[[str], object], drawing
                 if p["id"] in vers:
                     p["version"] = vers[p["id"]]
             view["kit_repositorios"] = follow_up_rules(text)   # 2.2.4 (P93)
+            verif = follow_up_verifications(text)   # 2.3.0 (P110): what the follow-up read of each piece (P109)
+            for p in (view["plan"] or {}).get("piezas", []):
+                if verif.get(p["id"]) and verif[p["id"]] not in ("—", "-"):
+                    p["verificacion"] = verif[p["id"]]
+            view["huecos_citas"] = follow_up_gaps(text)
             esc = follow_up_scenarios(text)   # 2.2.5 (P97); a piece's count is not «escenarios», which holds the plan's
             view["escenarios"] = esc
             for p in (view["plan"] or {}).get("piezas", []) if esc else []:

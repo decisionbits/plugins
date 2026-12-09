@@ -11,13 +11,15 @@ depends on the branch's classic protection when that could not be read, unless t
 which are read apart, already prove it. It writes
 nothing without --escribir, which is the yes of whoever accepts: then it changes those rows in the file of «Configuración de
 plataforma» and of «Configuración de repositorios» with today's date, in a single write per file, without touching the
-others nor those that say «excepción» or «no aplica», and names what it could not write. Without those files it proposes
+others nor those that say «excepción» or «no aplica», and names what it could not write. The sections «Cómo se trabaja» and «Huecos aceptados»
+(P106) are the project's: it never reads a row there as a PL or R row nor writes in them, and it says when a gap's
+identifier is not H1, H2…. Without those files it proposes
 anyway; only --escribir needs them. Python 3.9, no dependencies.
 
 Use:  audit.py <raíz> <área/proyecto> --datos <json> [--datos <json> …] [--json] [--escribir]
 
   --json      instead of the text, {"filas": {"R1": {"estado", "evidencia", "actual"}, …}, "sin_api": ["PL3", …],
-              "escrita", "sin_tocar", "no_escritas"} (#2026-11-27-15); with several repositories, the repository rows
+              "escrita", "sin_tocar", "no_escritas", "huecos_no_validos"} (#2026-11-27-15; the last, P106); with several repositories, the repository rows
               go as «R1 · owner/repo»
 
 Exits with 0, with 3 if some row stays «sin comprobar» and with 2 if it cannot read the root or the data, or if with
@@ -34,6 +36,9 @@ MEETS, FAILS, UNCHECKED = "cumple", "no cumple", "sin comprobar"
 PLATFORM_ROWS, REPOSITORY_ROWS = ("PL1", "PL2"), ("R1", "R2", "R3", "R6")
 NO_API = ("PL3", "PL4", "PL5", "PL6", "PL7", "R4", "R5", "R7")   # the template's, with no file to read
 ROW = re.compile(r"^\s*\|\s*((?:PL|R)\d+)\s*\|")
+# The sections the project fills for the kit since 2.3.0 (P106): never read as PL or R rows, and never written.
+KIT_SECTIONS, GAPS = ("como se trabaja", "huecos aceptados"), "huecos aceptados"
+GAP_ID = re.compile(r"H\d+")
 SECRETS = re.compile(r"\w*(?:secret|gitleaks|trufflehog)\w*", re.I)
 UNTOUCHABLE = ("excepcion", "no aplica")
 
@@ -227,9 +232,42 @@ def pl2(d):
 
 
 # ---------- the configuration ----------
+def sections_of(text):
+    """Each line's «## » section, folded ("" before the first)."""
+    out, now = [], ""
+    for l in text.split("\n"):
+        if l.startswith("## "):
+            now = S.fold(l[3:].strip())
+        out.append(now)
+    return out
+
+
+def config_lines(text):
+    """The file's lines, with those of the kit's sections («Cómo se trabaja», «Huecos aceptados») blank, so that a row
+    there is never taken for a PL or R row and line numbers stay those of the file (P106)."""
+    return [("" if sec in KIT_SECTIONS else l) for l, sec in zip(text.split("\n"), sections_of(text))]
+
+
+def invalid_gaps(texts):
+    """[(path, id)] of the rows of «Huecos aceptados» whose identifier is not H1, H2… (the example row, in brackets,
+    is no gap)."""
+    out = []
+    for rel, text in texts.items():
+        lines, secs = text.split("\n"), sections_of(text)
+        for n, l in enumerate(lines):
+            if secs[n] != GAPS or not l.strip().startswith("|"):
+                continue
+            first = cells(l)[0]
+            if first in ("#", "") or set(first) <= set("-: ") or first.startswith("["):
+                continue
+            if not GAP_ID.fullmatch(first):
+                out.append((rel, first))
+    return out
+
+
 def tables(text):
-    """[(header line, [line number of each PL*/R* row])] of the file's tables."""
-    out, lines = [], text.split("\n")
+    """[(header line, [line number of each PL*/R* row])] of the file's tables, outside the kit's sections."""
+    out, lines = [], config_lines(text)
     i = 0
     while i < len(lines):
         if lines[i].strip().startswith("|"):
@@ -352,7 +390,7 @@ def locate(sec, texts, rows, repos):
 def without_api(texts, proposed):
     seen, out = set(), []
     for text in texts.values():
-        for l in text.split("\n"):
+        for l in config_lines(text):
             m = ROW.match(l)
             if m and m.group(1) not in proposed and m.group(1) not in seen:
                 seen.add(m.group(1))
@@ -392,6 +430,313 @@ def write(root, rows, where, today_):
     return written
 
 
+# ---------- what blocks, besides the rows (2.3.0, P107) ----------
+# Nothing of this is written in the configuration: the CI budget is a warning, Claude Approvals is judged against what
+# step 5 of «Cómo se trabaja» declares, and R5, R10 and R11, on which step 6 rests, are shown as checked by hand.
+BUDGET, SAMPLE_SIZE, ACTIONS = 600, 10, "github-actions"
+BY_HAND = ("R5", "R10", "R11")
+RECOLLECT = "sin comprobar: hay que recoger de nuevo con collect_github.py --auditoria"
+WHEN = re.compile(r"^(no cumple|cumple)\s*·\s*(\d{4}-\d{2}-\d{2})(?:\s*·\s*(.+?))?\s*$", re.I)
+
+
+def seconds(iso):
+    import datetime
+    try:
+        return datetime.datetime.strptime(str(iso)[:19], "%Y-%m-%dT%H:%M:%S").timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def minutes(secs):
+    return int(-(-secs // 60))
+
+
+def budget(repo, d):
+    """(lines, json) of the time each sampled pull request's GitHub Actions checks took, by suite."""
+    head = f"Presupuesto de la CI de {repo} (diez minutos por tanda de checks)"
+    if d is None or not d.get("acceso"):
+        why = "no se recogió" if d is None else (d.get("motivo") or "sin acceso")
+        return [f"{head}: sin comprobar ({why})."], {"estado": UNCHECKED, "motivo": why}
+    merged = [p for p in d.get("prs") or [] if isinstance(p, dict) and p.get("merged_at")]
+    if any("checks" not in p for p in merged):
+        return [f"{head}: {RECOLLECT}; los datos no traen los checks."], {"estado": UNCHECKED, "motivo": RECOLLECT}
+    L, j = [], {"miro": 0, "de": len(merged), "avisos": [], "sin_tiempo": [], "sin_checks": [], "no_leidos": {},
+                "mas_lento": None}
+    if not (d.get("completo") or {}).get("prs", True):
+        L.append(f"{head}: la lista de pull requests no se leyó entera ({(d.get('completo_motivo') or {}).get('prs') or 'sin motivo'}).")
+    if not merged:
+        L.append(f"{head}: ningún pull request que medir desde {d.get('desde') or 'la última auditoría'}.")
+        j["estado"] = "nada que medir"
+        return L, j
+    sampled = [p for p in merged if p.get("checks_motivo") != "fuera de la muestra"]
+    j["miro"] = len(sampled)
+    L.append(f"{head}: miré {len(sampled)} de {len(merged)} pull requests unidos, los más recientes.")
+    slowest = None
+    for p in sorted(sampled, key=lambda x: x.get("merged_at") or "", reverse=True):
+        n = p.get("number")
+        if p.get("checks") is None:
+            why = p.get("checks_motivo") or "sin motivo"
+            L.append(f"- #{n}: no se pudo leer cuánto tardaron ({why}).")
+            j["no_leidos"][str(n)] = why
+            continue
+        actions = [c for c in p["checks"] if isinstance(c, dict) and c.get("app") == ACTIONS]
+        timed, suites = [], {}
+        for c in actions:
+            a, b = seconds(c.get("started_at")), seconds(c.get("completed_at"))
+            if a is None or b is None:
+                L.append(f"- #{n}: sin tiempo: {c.get('name') or 'un check sin nombre'}.")
+                j["sin_tiempo"].append({"pr": n, "check": c.get("name")})
+                continue
+            timed.append(c)
+            suites.setdefault(c.get("suite"), []).append((a, b, c.get("name") or ""))
+        if not suites:
+            L.append(f"- #{n}: sin checks que medir.")
+            j["sin_checks"].append(n)
+            continue
+        worst = None
+        for runs in suites.values():
+            took = max(b for _, b, _ in runs) - min(a for a, _, _ in runs)
+            name = max(runs, key=lambda r: r[1] - r[0])[2]
+            if worst is None or took > worst[0]:
+                worst = (took, name)
+        if slowest is None or worst[0] > slowest[1]:
+            slowest = (n, worst[0], worst[1])
+        if worst[0] > BUDGET:
+            L.append(f"- #{n}: sus checks tardaron {minutes(worst[0])} min; el más lento, «{worst[1]}». "
+                     "Pasa del presupuesto: es un aviso, no cambia ninguna fila.")
+            j["avisos"].append({"pr": n, "minutos": minutes(worst[0]), "check": worst[1]})
+    if slowest:
+        j["mas_lento"] = {"pr": slowest[0], "minutos": minutes(slowest[1]), "check": slowest[2]}
+    if slowest and not j["avisos"]:
+        L.append(f"- Dentro del presupuesto: el más lento, #{slowest[0]}, {minutes(slowest[1])} min.")
+    j["estado"] = "avisa" if j["avisos"] else ("dentro del presupuesto" if slowest else "sin checks que medir")
+    return L, j
+
+
+def step5(texts):
+    """What step 5 of «Cómo se trabaja» declares: ("solo comenta" | "no se usa", None) or (None, why it is not judged)."""
+    found = {}
+    for rel, text in texts.items():
+        secs = sections_of(text)
+        for l, sec in zip(text.split("\n"), secs):
+            if sec == "como se trabaja" and l.strip().startswith("|"):
+                c = cells(l)
+                if c and c[0] == "5" and len(c) >= 6:
+                    found[rel] = (c[4], c[5])
+    if not found:
+        return None, "paso 5 sin declarar: la configuración no tiene la sección «Cómo se trabaja»"
+    if len(set(found.values())) > 1:
+        return None, ("el paso 5 no dice lo mismo en " + " y en ".join(sorted(found)) + ": no se juzga Claude Ship")
+    how, state = next(iter(found.values()))
+    if S.fold(state).startswith("no aplica"):
+        return None, f"el paso 5 está en «{state}»: no se juzga Claude Ship"
+    if how.startswith("[") or not how:
+        return None, "paso 5 sin declarar: «Cómo se hace» sigue entre corchetes"
+    parts = [x.strip() for x in how.split(";") if x.strip()]
+    review = [x for x in parts if S.fold(x).startswith("revisa:")]
+    approve = [x for x in parts if S.fold(x).startswith("approve:")]
+    values = (S.fold(review[0].split(":", 1)[1].strip()) if len(review) == 1 else None,
+              S.fold(approve[0].split(":", 1)[1].strip()) if len(approve) == 1 else None)
+    if len(parts) != 2 or values[0] not in ("el kit", "claude ship") or values[1] not in ("no se usa", "solo comenta"):
+        return None, f"el paso 5 dice «{how}», que no son sus dos valores fijos: no lo juzga"
+    return values[1], None
+
+
+def strip_yaml(text):
+    """The policy's lines without comments and with each purpose's text blanked, and whether its brackets and quotes
+    close (a file that does not is not read as a policy)."""
+    out, depth, ok = [], 0, True
+    for raw in text.split("\n"):
+        if "\t" in raw[:len(raw) - len(raw.lstrip())]:
+            ok = False
+        line, q, buf = raw, None, []
+        for i, ch in enumerate(line):
+            if q:
+                buf.append(ch)
+                if ch == q:
+                    q = None
+                continue
+            if ch == "#" and (i == 0 or line[i - 1] in " \t"):
+                break
+            if ch in "\"'":
+                q = ch
+            elif ch in "[{":
+                depth += 1
+            elif ch in "]}":
+                depth -= 1
+                ok = ok and depth >= 0
+            buf.append(ch)
+        if q:
+            ok = False
+        line = re.sub(r"""(\bpurpose\s*:\s*)("[^"]*"|'[^']*'|[^,}\]]*)""", r"\1""", "".join(buf))
+        out.append(line)
+    return out, ok and depth == 0
+
+
+APPROVES = re.compile(r"""(?<![\w/-])["']?claude["']?\s*:\s*["']?approves\b""")
+
+
+def rule_purpose(raw, start, indent):
+    """The `purpose` of the rule that starts at line `start` (a «- » at `indent`), up to the next rule."""
+    for k in range(start, len(raw)):
+        if k > start and re.match(r"^\s{0,%d}-\s" % indent, raw[k]):
+            return None
+        m = re.search(r"""\bpurpose\s*:\s*(?:"([^"]*)"|'([^']*)'|(.*?))\s*$""", raw[k])
+        if m:
+            return next(g for g in m.groups() if g is not None)
+    return None
+
+
+def approvals_in(text):
+    """[where] of each `claude: approves` of a policy («en locals», or the purpose of its rule), whether a `mode:
+    observe` is there, and whether it reads as a policy."""
+    lines, ok = strip_yaml(text)
+    raw = text.split("\n")
+    top, where, observe = "", [], False
+    rule_indent, rule_start = None, None
+    for n, l in enumerate(lines):
+        if re.match(r"^\s*-?\s*mode\s*:\s*[\"']?observe", l):
+            observe = True
+        m = re.match(r"^([A-Za-z_]\w*)\s*:", l)
+        if m:
+            top, rule_indent, rule_start = m.group(1), None, None
+        elif top == "rules":
+            d = re.match(r"^(\s*)-\s", l)
+            if d and (rule_indent is None or len(d.group(1)) <= rule_indent):
+                rule_indent, rule_start = len(d.group(1)), n
+        if not APPROVES.search(l):
+            continue
+        if top == "locals":
+            where.append("en locals")
+        elif top == "rules" and rule_start is not None:
+            purpose = rule_purpose(raw, rule_start, rule_indent)
+            where.append(f"regla «{purpose}»" if purpose else "una regla sin purpose")
+        else:
+            where.append(f"en «{top or 'el archivo'}»")
+    return where, observe, ok
+
+
+def claude_ship(repo, d, declared, why_not):
+    """(lines, json) of Claude Approvals' policies of a repository against what step 5 declares."""
+    if d is None or not d.get("acceso"):
+        return [f"Claude Ship en {repo}: Approve sin comprobar (no se recogió el repositorio)."], {"estado": UNCHECKED}
+    if "politicas" not in d:
+        return [f"Claude Ship en {repo}: Approve {RECOLLECT}; los datos no traen las políticas."], {"estado": UNCHECKED}
+    pols, complete, motive = d.get("politicas"), d.get("politicas_completo"), d.get("politicas_motivo") or ""
+    if pols is None:
+        return ([f"Claude Ship en {repo}: Approve sin comprobar: {motive or 'no se pudo leer la lista de archivos'}."],
+                {"estado": UNCHECKED, "motivo": motive})
+    found, invalid, observe = [], [], set()
+    for x in pols:
+        w, obs, ok = approvals_in(x.get("texto") or "")
+        found += [(x.get("path"), y) for y in w]
+        if obs and w:
+            observe.add(x.get("path"))
+        if not ok:
+            invalid.append(x.get("path"))
+    paths = [x.get("path") for x in pols]
+    reasons = ([motive] if not complete and motive else []) + \
+              [f"{p} no se puede leer como política (corchetes o comillas sin cerrar)" for p in invalid]
+    approving = "; ".join(f"{p}, {w}" for p, w in found)
+    j = {"politicas": paths, "approves": [{"archivo": p, "donde": w} for p, w in found], "completo": bool(complete) and not invalid}
+    if declared is None:
+        seen = (f"encontré {len(paths)} política{'s' if len(paths) != 1 else ''} de Claude Approvals ({', '.join(paths)})"
+                if paths else "no encontré ninguna política de Claude Approvals")
+        seen += f", con claude: approves en {approving}" if found else (", ninguna con claude: approves" if paths else "")
+        j["estado"] = "no se juzga"
+        return [f"Claude Ship en {repo}: {why_not}. Lo que hay: {seen}."], j
+    note = (f" Con mode: observe en {', '.join(sorted(observe))}, hoy Claude no aprueba, pero basta quitar esa línea para que apruebe."
+            if observe else "")
+    if declared == "solo comenta":
+        if found:
+            j["estado"] = FAILS
+            return [f"Approve solo comenta: no cumple en {repo}: claude: approves en {approving}.{note}"], j
+        if reasons:
+            j["estado"] = UNCHECKED
+            return [f"Approve solo comenta: sin comprobar en {repo}: {'; '.join(reasons)}."], j
+        if not paths:
+            j["estado"] = "no hay política"
+            return [f"Claude Ship en {repo}: no hay política: Approve no está en uso, y el paso 5 debería decir "
+                    "«Approve: no se usa»."], j
+        j["estado"] = MEETS
+        return [f"Approve solo comenta: cumple en {repo}: ninguna política lleva claude: approves ({', '.join(paths)})."], j
+    if paths:
+        j["estado"] = FAILS
+        which = f"claude: approves en {approving}" if found else "ninguna lleva claude: approves"
+        return [f"Approve no se usa: no cumple en {repo}: hay política de Claude Approvals ({', '.join(paths)}); {which}. "
+                "La auditoría no ve si Approvals está apagado en los ajustes de Claude Ship, y el archivo lo vuelve a "
+                "encender en cuanto se permita."], j
+    if reasons:
+        j["estado"] = UNCHECKED
+        return [f"Approve no se usa: sin comprobar en {repo}: {'; '.join(reasons)}."], j
+    j["estado"] = MEETS
+    return [f"Approve no se usa: cumple en {repo}: la rama no tiene ninguna política de Claude Approvals."], j
+
+
+def by_hand_cell(cell):
+    c = (cell or "").strip()
+    m = WHEN.match(c)
+    if m:
+        import datetime
+        try:
+            datetime.date.fromisoformat(m.group(2))
+        except ValueError:
+            return UNCHECKED, False
+        who = (m.group(3) or "").strip()
+        text = f"comprobado a mano · {m.group(2)} · {who or 'sin decir quién'}"
+        return text + (": no cumple" if m.group(1).lower() == "no cumple" else ""), bool(who)
+    if untouchable(c):
+        return c, True
+    return UNCHECKED, True
+
+
+def by_hand(sec, texts, repos):
+    """(lines, json) of R5, R10 and R11 of each repository, as the configuration says them; never written."""
+    whats = {}
+    for what, rel in config_files(sec)[0]:
+        whats.setdefault(rel, set()).add(what)
+    L, j, unnamed = [], {}, False
+    for repo in repos:
+        got = {}
+        for rel, text in texts.items():
+            if "repositorios" not in whats.get(rel, set()):
+                continue
+            lines = text.split("\n")
+            for i_head, ns in tables(text):
+                headers = cells(lines[i_head])
+                col = column(headers, repo, len(repos))
+                for n in ns:
+                    c = cells(lines[n])
+                    if c and c[0] in BY_HAND and c[0] not in got and col is not None and col < len(c):
+                        got[c[0]] = c[col]
+        parts, j[repo] = [], {}
+        for r in BY_HAND:
+            shown, named = by_hand_cell(got[r]) if r in got else (UNCHECKED, True)
+            unnamed = unnamed or not named
+            parts.append(f"{r} {shown}")
+            j[repo][r] = shown
+        L.append(f"A mano, en lo que descansa el paso 6 ({repo}): " + "; ".join(parts) + ".")
+    if unnamed:
+        L.append("Para decir quién lo comprobó, se añade «· Nombre Apellido» a la celda, después de la fecha.")
+    return L, j
+
+
+def blocking(sec, texts, data, repos):
+    """(lines, {"presupuesto", "claude_ship", "a_mano"}) of P107."""
+    by_repo = {str(d.get("repo") or "").lower(): d for d in data}
+    declared, why_not = step5(texts)
+    L, j = ["", "Lo que bloquea, además de las filas (no se escribe en la configuración):"], \
+        {"presupuesto": {}, "claude_ship": {}, "a_mano": {}}
+    for repo in repos:
+        lines, j["presupuesto"][repo] = budget(repo, by_repo.get(str(repo).lower()))
+        L += lines
+    for repo in repos:
+        lines, j["claude_ship"][repo] = claude_ship(repo, by_repo.get(str(repo).lower()), declared, why_not)
+        L += lines
+    lines, j["a_mano"] = by_hand(sec, texts, repos)
+    return L + lines, j
+
+
 def proposal_text(rows, where, reason, missing_keys, written, write_, warnings):
     L = ["Auditoría de la configuración: lo que GitHub deja ver, con su evidencia y el estado que tiene ahora cada fila.", ""]
     for k, (_, _, state, ev) in rows.items():
@@ -429,11 +774,15 @@ def main(argv=None):
         texts, bad = read_config(root, sec)
         warnings = [f"La sección dice «{k}: {sec.paths.get(k) or 'nada'}»: la propuesta no enseña el estado de ahora de esas filas."
                   for k in missing_lines] + [f"{rel}: {why}." for rel, why in bad]
+        gaps = invalid_gaps(texts)
+        warnings += [f"{rel}: el identificador del hueco «{g}» de «Huecos aceptados» no es válido: un hueco se llama H1, "
+                     "H2…, nunca como una fila de arriba; no se lee como esa fila." for rel, g in gaps]
         if a.escribir and (missing_lines or bad):
             raise S.Failure("--escribir needs the configuration: " + " ".join(warnings))
         where, reason = locate(sec, texts, rows, repos)
         written = write(root, rows, where, S.today(root)) if a.escribir else []
         missing_keys = without_api(texts, PLATFORM_ROWS + REPOSITORY_ROWS)
+        new_lines, new_json = blocking(sec, texts, data, repos)
     except S.Failure as e:
         sys.stderr.write(f"audit.py: {e}\n")
         return 2
@@ -442,9 +791,11 @@ def main(argv=None):
                                                for k, v in rows.items()},
                                      "sin_api": missing_keys, "escrita": bool(written),
                                      "sin_tocar": [k for k in rows if k in where and untouchable(where[k][3])],
-                                     "no_escritas": {k: reason[k] for k in rows if k not in where}}, ensure_ascii=False) + "\n")
+                                     "no_escritas": {k: reason[k] for k in rows if k not in where},
+                                     "huecos_no_validos": [g for _, g in gaps], **new_json}, ensure_ascii=False) + "\n")
     else:
-        sys.stdout.write(proposal_text(rows, where, reason, missing_keys, written, a.escribir, warnings))
+        sys.stdout.write(proposal_text(rows, where, reason, missing_keys, written, a.escribir, warnings)
+                         + "\n".join(new_lines) + "\n")
     return 3 if any(v[2] == UNCHECKED for v in rows.values()) else 0
 
 
