@@ -25,7 +25,7 @@ import hashlib, subprocess  # noqa: E402
 STEP5 = ("En el paso 5, «Cómo se hace» lleva dos valores fijos, separados por «; »: «Revisa: el kit» o «Revisa: Claude "
          "Ship» (nunca los dos), y «Approve: no se usa» o «Approve: solo comenta» (decisionbits-product/method#2026-12-08-6).")
 NEW = (" Un producto construido sobre un modelo puede añadir después un tercer valor, «Evals: <cuándo corren y si "
-       "bloquean>» (decisionbits-product/plugin#2026-12-09-3).")
+       "bloquean>» (decisionbits-product/method#2026-12-09).")
 BEFORE = "83c883df34f97a1aaf66f5bdeeb2c7622a4f1fb16eb682b09bcb77bcc2691766"   # the template at 68768de (2.3.0)
 P62 = pathlib.Path(__file__).resolve().parent / "P62_root_keeps_its_names.py"
 

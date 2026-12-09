@@ -55,6 +55,11 @@ SCRIPT_RENAMES = {
 # else of the template may change. Juanjo Jiménez-Alfaro approved this exception to scenario 3 on 2026-12-06.
 APPROVED_CHANGES = {
     "skills/development/plantillas/configuracion.md": [
+        # 2.3.1 (P112, scenario 5, approved by Juanjo Jiménez-Alfaro on 2026-12-09): step 5 names an optional third value
+        # «Evals:». Appended to the sentence, so the old text stays in the new one. First in the list: P106's change below
+        # brings the sentence it extends
+        ('En el paso 5, «Cómo se hace» lleva dos valores fijos, separados por «; »: «Revisa: el kit» o «Revisa: Claude Ship» (nunca los dos), y «Approve: no se usa» o «Approve: solo comenta» (decisionbits-product/method#2026-12-08-6).',
+         'En el paso 5, «Cómo se hace» lleva dos valores fijos, separados por «; »: «Revisa: el kit» o «Revisa: Claude Ship» (nunca los dos), y «Approve: no se usa» o «Approve: solo comenta» (decisionbits-product/method#2026-12-08-6). Un producto construido sobre un modelo puede añadir después un tercer valor, «Evals: <cuándo corren y si bloquean>» (decisionbits-product/method#2026-12-09).'),
         # 2.3.0 (P110, scenario 11, approved by Juanjo Jiménez-Alfaro on 2026-12-08): the board shows the two first rows in
         # steps 5 and 6 of «Cómo se trabaja». First in the list: P93's change below brings the sentence it replaces
         ("El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».",
