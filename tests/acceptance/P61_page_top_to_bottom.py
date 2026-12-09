@@ -28,6 +28,8 @@ be set up).
 Changed in 2.3.0 with Juanjo Jiménez-Alfaro's yes of 2026-12-08 (P110, scenario 8): the sections of «Base del
 desarrollo» carry their step's number («3 · Plan»); a heading of the base is read with that number or without it
 (P59.unnumbered), and the rest is checked as before.
+Changed in 2.3.3 (P111, scenario 10, approved by Juanjo Jiménez-Alfaro on 2026-12-09): «2 · Prototipos» and «2 · Diseño
+técnico» are one section, «2 · Diseño»; what this file read in either is read there, the same checks.
 """
 import pathlib, sys
 
@@ -46,7 +48,8 @@ DELIVERABLES = "ventas/portal/entregables"
 DATA_PAGE = DELIVERABLES + "/modelo-de-datos.html"
 ARCH_PAGE = DELIVERABLES + "/arquitectura.html"
 ARCHITECTURE = DELIVERABLES + "/arquitectura.md"
-H_DEVELOPMENT = ["Qué es", "Cómo funciona y reglas", "Alcance", "Prototipos", "Diseño técnico", "Plan"]   # 2.0.1; F14B: Qué es, Alcance, Cómo funciona, Reglas, Prototipos, Plan; before: Qué es, Prototipos, Fases y piezas
+H_DEVELOPMENT = ["Qué es", "Cómo funciona y reglas", "Alcance", "Diseño", "Plan"]   # 2.3.3 (P111)
+# before 2.3.3: ["Qué es", "Cómo funciona y reglas", "Alcance", "Prototipos", "Diseño técnico", "Plan"]   # 2.0.1; F14B: Qué es, Alcance, Cómo funciona, Reglas, Prototipos, Plan; before: Qué es, Prototipos, Fases y piezas
 HOW = "Cómo funciona y reglas"
 DRAWING_KEYS = ("entidades", "conceptos", "componentes", "infraestructura", "grupos", "datos_disposicion",
                 "componentes_flujo", "infraestructura_contenedores", "sistema")
@@ -325,7 +328,7 @@ def check_page(h, problems, what, full=True):
         if not any(t in i for i in items):
             problems.append(f"«Alcance» does not bring the scope's point «{t}» as an <li>")
     # «Prototipos»: one per prototype; the one with a url, a link that opens outside
-    protos = {a.get("data-proto"): (tag, a) for tag, a, _ in with_tag(P59.section(h, "Prototipos"), "data-proto")}
+    protos = {a.get("data-proto"): (tag, a) for tag, a, _ in with_tag(P59.section(h, "Diseño"), "data-proto")}
     for p in (PROTO_URL, PROTO_PATH):
         if p["nombre"] not in protos:
             problems.append(f"«Prototipos» has no element data-proto=\"{p['nombre']}\" (it has {sorted(protos)})")

@@ -17,16 +17,19 @@
 :root{
   --paper:#F4F5F5; --card:#FFFFFF; --ink:#17191A; --ink-soft:#40474A; --soft:#666D70; --line:#DCDFE0;
   --accent:#0F6B4F; --accent-soft:#E3F1EA; --amber:#D29922; --warn:#8A5A00; --warn-soft:#FBF0D6; --late:#B3261E; --late-soft:#FBE6E3;
+  --f-ob:#0F6B4F; --f-gu:#4E9C7D; --f-de:#CFE6DA; --f-de-ink:#0F4D39; --f-cl:#F1EFE8; --f-cl-line:#B9B4A6;
   --display:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --code:#EEF0F1;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
   --paper:#0E1112; --card:#171A1B; --ink:#E8EAEB; --ink-soft:#B0B6B8; --soft:#868D90; --line:#272C2E;
   --accent:#5FC49F; --accent-soft:#1D3A2F; --amber:#D29922; --warn:#E3B65A; --warn-soft:#3A2F14; --late:#F08A80; --late-soft:#3D1E1B;
+  --f-ob:#5FC49F; --f-gu:#3A8A6B; --f-de:#1D3A2F; --f-de-ink:#A9DDC7; --f-cl:#24262A; --f-cl-line:#55585E;
   --code:#1F2425}}
 :root[data-theme="dark"]{color-scheme:dark;
   --paper:#0E1112; --card:#171A1B; --ink:#E8EAEB; --ink-soft:#B0B6B8; --soft:#868D90; --line:#272C2E;
   --accent:#5FC49F; --accent-soft:#1D3A2F; --amber:#D29922; --warn:#E3B65A; --warn-soft:#3A2F14; --late:#F08A80; --late-soft:#3D1E1B;
+  --f-ob:#5FC49F; --f-gu:#3A8A6B; --f-de:#1D3A2F; --f-de-ink:#A9DDC7; --f-cl:#24262A; --f-cl-line:#55585E;
   --code:#1F2425}
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -228,23 +231,39 @@ section.kit-inc h3{color:var(--warn)} section.kit-inc h3::before{content:"⚠\FE
    quién responde, con qué fuerza y cómo se hace; lo que no está declarado, en el color del aviso */
 .pasos .roles{margin:8px 0 0;font-weight:600}
 ol.pasos-l{list-style:none;margin:10px 0 0;padding:0}
-.pasos-l > li{display:grid;grid-template-columns:26px 1fr auto;gap:2px 12px;align-items:baseline;margin:0;padding:10px 0 10px 10px;border-top:1px solid var(--line);border-left:3px solid transparent;font-size:14px}
+.pasos-l > li{display:grid;grid-template-columns:26px 1fr auto;gap:4px 12px;align-items:baseline;margin:0;padding:10px 0 10px 10px;border-top:1px solid var(--line);border-left:3px solid transparent;font-size:14px}
 .pasos-l > li[data-aviso]{border-left-color:var(--warn);background:var(--warn-soft)}
 .pasos-l .pc-numero{grid-column:1;grid-row:1;color:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
 .pasos-l .pc-nombre{grid-column:2;grid-row:1;font-weight:600}
-.pasos-l .pc-estado{grid-column:3;grid-row:1;color:var(--ink-soft);font-size:13px;white-space:nowrap}
+.pasos-l .pc-estado{grid-column:2;grid-row:2;color:var(--ink-soft);font-size:13px}
 .pasos-l > li[data-aviso="sin declarar"] .pc-estado{color:var(--warn);font-weight:600}
-.pasos-l .pc-responde,.pasos-l .pc-fuerza,.pasos-l .pc-como{grid-column:2 / -1;color:var(--ink-soft);font-size:13px}
-.pasos-l .pc-responde::before{content:"Responde: ";color:var(--soft)} .pasos-l .pc-fuerza::before{content:"Fuerza: ";color:var(--soft)}
+.pasos-l .pc-quien,.pasos-l .pc-como,.pasos-l .asegura{grid-column:2 / -1;color:var(--ink-soft);font-size:13px}
 .pasos-l .pc-como::before{content:"Cómo se hace: ";color:var(--soft)} .pasos-l .pc-como:empty{display:none}
+.pasos-l .asegura{margin:0;color:var(--soft)}
 .pasos-l > li > .aviso-pl,.pasos-l > li > .mec{grid-column:2 / -1;margin:6px 0 0}
+/* la fuerza, en escala (2.3.3, P111): tres niveles seguidos, el que aplica en su tono de verde, de claro a oscuro */
+.pasos-l .pc-fuerza{grid-column:3;grid-row:1 / span 2;align-self:start;display:inline-grid;grid-template-columns:repeat(3,auto);border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:12px;white-space:nowrap}
+.pasos-l .nv{padding:3px 9px;color:var(--soft);opacity:.55;cursor:help} .pasos-l .nv + .nv{border-left:1px solid var(--line)}
+.pasos-l .nv[aria-current]{opacity:1;font-weight:600} .pasos-l .nv:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pasos-l .nv-obligatorio[aria-current]{background:var(--f-ob);color:#fff} .pasos-l .nv-guiado[aria-current]{background:var(--f-gu);color:#fff}
+.pasos-l .nv-decides[aria-current]{background:var(--f-de);color:var(--f-de-ink)}
+/* quién: la persona, Claude o la organización, en etiquetas */
+.pasos-l .pc-quien{display:flex;flex-wrap:wrap;gap:6px}
+.pasos-l .tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:1px 10px 1px 7px;font-size:12.5px;line-height:20px;border:1px solid}
+.pasos-l .tag .qi{display:inline-block;width:11px;height:11px;flex:none;background:currentColor}
+.pasos-l .tag[data-quien="persona"]{background:var(--accent-soft);border-color:var(--f-gu);color:var(--accent)}
+.pasos-l .tag[data-quien="persona"] .qi{border-radius:50% 50% 45% 45%/60% 60% 40% 40%}
+.pasos-l .tag[data-quien="claude"]{background:var(--f-cl);border-color:var(--f-cl-line);color:var(--ink)}
+.pasos-l .tag[data-quien="claude"] .qi{clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);color:#C15F3C}
+.pasos-l .tag[data-quien="organizacion"]{background:transparent;border-color:var(--line);color:var(--ink-soft)}
+.pasos-l .tag[data-quien="organizacion"] .qi{clip-path:polygon(50% 0,100% 30%,100% 100%,0 100%,0 30%)}
 .pasos-l .mec .repo{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)} .pasos-l .mec .rn{margin:0 0 4px;font-weight:600}
 .pasos-l .mec ul.plain{padding-left:0;list-style:none}
 .pasos-l .mec li{display:grid;grid-template-columns:1fr 150px 190px;gap:4px 14px;align-items:baseline;margin:2px 0;font-size:13px}
 .pasos-l .mec .pq{color:var(--soft)} .pasos-l .mec .pe{color:var(--ink-soft)} .pasos-l .mec li[data-aviso] .pe{color:var(--warn);font-weight:600}
 .pasos ul.huecos li[data-aviso]{color:var(--warn)} .pasos ul.huecos li[data-aviso] b{color:var(--warn)}
 .pasos code.pedir{white-space:normal;user-select:all}
-@media (max-width:760px){.pasos-l > li{grid-template-columns:22px 1fr} .pasos-l .pc-estado{grid-column:2;grid-row:auto;white-space:normal} .pasos-l .mec li{grid-template-columns:1fr;gap:0} .pasos-l .mec .pq::before{content:"Quién: "}}
+@media (max-width:760px){.pasos-l > li{grid-template-columns:22px 1fr} .pasos-l .pc-estado{grid-column:2;grid-row:auto;white-space:normal} .pasos-l .pc-fuerza{grid-column:2;grid-row:auto;justify-self:start} .pasos-l .mec li{grid-template-columns:1fr;gap:0} .pasos-l .mec .pq::before{content:"Quién: "}}
 /* la ventana */
 body.con-modal{overflow:hidden}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,14,12,.45);display:grid;place-items:center;padding:24px}
@@ -300,7 +319,7 @@ body.con-modal{overflow:hidden}
 const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
-  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio", escenarios: "Escenarios de prueba", verResumen: "Ver el resumen ↗",
+  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", diseno2: "Diseño", diseno2Sub: "Lo que aprueba quien acepta, y lo que Claude genera de ello.", disenoAprobado: "Diseño", protoSub: "se aprueban con el diseño", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio", escenarios: "Escenarios de prueba", verResumen: "Ver el resumen ↗",
   escRepite: "Todas las pruebas corren solas en cada cambio que se propone. Las esenciales se vuelven a comprobar, aparte, en la verificación de cada fase posterior.",
   evals: "Evals", evalsSinContar: "Sin contar: el último seguimiento no cuenta los evals; el próximo los contará. Pídelo a Claude:",
   escSinComprobar: "Sin comprobar: el último seguimiento no dice cuántos escenarios hay aprobados. Pídelo a Claude:",
@@ -313,8 +332,8 @@ const TX = {
   sinComprobarReglas: "Las reglas se leen en el seguimiento. Pídeselo a Claude:",
   sinComprobarBots: "Los pull requests de bots y las alertas se leen en el seguimiento. Pídeselo a Claude:", abrirPagina: "Abrir en página nueva",
   cerrar: "Cerrar", sinDibujo: "No se pudo traer este dibujo: sincroniza el tablero.", suelta: z => `${z} no tiene fase en el plan: no sale en ninguna`,
-  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", verMenos: "Ver menos", archivado: "Archivado",
-  pasos: "Cómo se trabaja", pasosSub: "Los ocho pasos del método: quién responde de cada uno y con qué fuerza lo sostiene el kit.",
+  pulsa: "pulsa una fase o una pieza para ver su tarjeta", verTodo: "Ver todo", archivado: "Archivado",
+  declara: "Faltan pasos por declarar. Pídeselo a Claude:", pasos: "Cómo se trabaja", pasosSub: "Los ocho pasos del método: quién hace cada uno y con qué fuerza lo sostiene el kit de desarrollo de Decisionbits. Pasa el ratón por la escala, o tócala, para ver qué significa cada nivel.",
   sinDeclarar: "sin declarar", pl2: "En GitHub administra una sola persona, que puede saltar la protección de la rama.",
   huecos: "Huecos aceptados", huecosSub: "Lo que el proyecto no puede verificar y acepta por un tiempo.",
   base: "Base del desarrollo", baseSub: "Contra esto se construye, se sigue y se revisa.", sinAlcance: "Ni el diseño ni el proyecto dicen su alcance todavía.",
@@ -623,10 +642,10 @@ function paginaProyecto(D, id, ver){
   if(p.desarrollo){
     const dev = ver.tab === "desarrollo", pid = esc(p.id);
     h += `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${!dev}" data-go="p-${pid}">${TX.tabProyecto}</button><button type="button" role="tab" aria-selected="${dev}" data-go="p-${pid}-t-desarrollo">${TX.tabDesarrollo}</button></div>`;
-    if(dev) return h + seccionDesarrollo(p, (D.desarrollo || {})[p.id], ver, D.hoy);
+    if(dev) return h + seccionDesarrollo(p, (D.desarrollo || {})[p.id], ver, D.hoy, (D.meta || {}).organizacion);
     // 2.2.0 (P91): en «Proyecto», cuántos huecos tiene el kit, con la misma cuenta que el aviso de «Desarrollo», que abre
     const nKit = kitIncompleto(p, (D.desarrollo || {})[p.id], D.hoy).length;
-    if(nKit) h += `<p class="kit-l"><button type="button" class="more" data-kit="${nKit}" data-go="p-${pid}-t-desarrollo">Kit incompleto · revísalo en Desarrollo</button></p>`;
+    if(nKit) h += `<p class="kit-l"><button type="button" class="more" data-kit="${nKit}" data-go="p-${pid}-t-desarrollo">Kit incompleto · revísalo en Desarrollo · ${nKit} ${nKit === 1 ? "pendiente" : "pendientes"}</button></p>`;
   }
   const e = estatus(p.en_corto);
   if(!e.tit && !e.puntos.length) e.tit = p.estado_resumen || primeraFrase(p.estado_actual) || "";   // sin «En corto», el primer párrafo de su estado
@@ -722,6 +741,49 @@ function kitIncompleto(p, dv, hoy){
     if(w !== null) pon(`Un pull request de bot espera desde hace ${w} días en ${repo}: entra en la próxima versión`, `trae a la próxima versión los pull requests de bots de ${n}`);
     if(alertaGrave(r)) pon(`${+r.alertas === 1 ? "Una alerta de seguridad abierta" : `${+r.alertas} alertas de seguridad abiertas`} en ${repo}, la más grave ${r.grave}`, `revisa las alertas de seguridad de ${n}`);
   });
+  // 2.3.3 (P111): todo lo que avisa en la pestaña cuenta aquí, con la frase para pedírselo a Claude si puede resolverlo
+  const nSin = pasosSinDeclarar(dv, f);
+  if(nSin) pon(nSin === 1 ? "Falta 1 paso de «Cómo se trabaja»" : `Faltan ${nSin} pasos de «Cómo se trabaja»`, `declara cómo se trabaja en ${n}`);
+  const t = v => String(v == null ? "" : v).trim(), conf = dv.configuracion_repos && typeof dv.configuracion_repos === "object" ? dv.configuracion_repos : null;
+  const reglas = Array.isArray(dv.kit_repositorios) ? dv.kit_repositorios : null;
+  const repos = Array.isArray(dv.repositorios) ? dv.repositorios.map(String) : (reglas || []).map(k => String(k.repo || ""));
+  if(f.configuracion && conf){
+    let noCumple = 0, sinComprobar = 0;
+    repos.forEach(repo => ["R1", "R2", "R3", "R5"].forEach(c => { const e = estadoProteccion((conf[repo] || {})[c]); if(e.aviso) noCumple++; else if(e.sin) sinComprobar++; }));
+    if(noCumple) pon(noCumple === 1 ? "Una protección del repositorio no se cumple" : `${noCumple} protecciones del repositorio no se cumplen`, "");
+    if(sinComprobar) pon(sinComprobar === 1 ? "Una protección del repositorio sin comprobar" : `${sinComprobar} protecciones del repositorio sin comprobar`, `audita la configuración de ${n}`);
+  }
+  repos.forEach(repo => { const k = (reglas || []).find(y => String(y.repo || "") === repo), r = k ? t(k.reglas) : "";
+    if(REGLAS_AVISO[r]) pon(`${repo}: ${REGLAS_AVISO[r]}`, `pon al día las reglas del kit en ${repo}`); });
+  if(/^no cumple\s*·\s*\d{4}-\d{2}-\d{2}/i.test(t(((dv.plataforma && typeof dv.plataforma === "object") ? dv.plataforma : {}).PL2))) pon("En GitHub administra una sola persona", "");
+  (Array.isArray(dv.huecos) ? dv.huecos : []).forEach(x => { if(!x || typeof x !== "object") return; const v = t(x.vence);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v) && hoy && v < hoy) pon(`El hueco ${t(x.id)} venció el ${fmtL(v)}`, ""); });
+  ((dv.plan || {}).piezas || []).forEach(z => { const a = verificacionAvisa(z, dv, hoy);
+    if(a) pon(`La verificación de ${z.id} ${a === "no pasa" ? "no pasa" : "no se pudo hacer"}`, `verifica la pieza ${z.id} de ${n}`); });
+  piezasSueltas(dv).forEach(z => pon(`${z} es de una fase que no está en el plan`, `pon ${z} en el plan de ${n}`));
+  const sec = seccionesQueFaltan(p, dv);
+  if(sec.length) pon(`El diseño no tiene ${sec.map(x => `«${x}»`).join(" ni ")}`, `completa el diseño de ${n}`);
+  return out;
+}
+// la verificación de una pieza que avisa: «no pasa», o «no se pudo verificar» sin un hueco vigente que la cubra; "" si no
+function verificacionAvisa(z, dv, hoy){
+  const vz = String(z && z.verificacion != null ? z.verificacion : "").trim();
+  if(!vz || vz === "—" || vz === "-") return "";
+  if(/^no pasa\b/i.test(vz)) return "no pasa";
+  if(!/^no se pudo verificar\b/i.test(vz)) return "";
+  hoy = hoy || (dv && dv.hoy) || new Date().toISOString().slice(0, 10);
+  const m = vz.match(/^no se pudo verificar · (H\d+)\b/i), g = m && Array.isArray(dv.huecos) ? dv.huecos.find(x => x && String(x.id || "").toUpperCase() === m[1].toUpperCase()) : null;
+  const cubierto = !!(g && /^\d{4}-\d{2}-\d{2}$/.test(String(g.vence || "").trim()) && String(g.vence).trim() >= hoy);
+  return cubierto ? "" : "no se pudo verificar";
+}
+// las piezas de una fase que no está en «Fases», como las dice el plan
+const piezasSueltas = dv => ((dv && dv.avisos) || []).map(a => String(a.texto || "").match(/^(\S+) es de la fase «[^»]*», que no está en «Fases»/)).filter(Boolean).map(m => m[1]);
+// las secciones que le faltan al diseño: el alcance (sin el suyo ni el del proyecto) y las que dice el lector
+function seccionesQueFaltan(p, dv){
+  if(!dv || !dv.diseno) return [];
+  const d = dv.diseno, out = [];
+  if(!(d.alcance || []).length && !alcanceDeProyecto((p || {}).alcance)) out.push("Alcance");
+  (d.faltan || []).forEach(x => { if(!/^alcance$/i.test(x) && !out.includes(x)) out.push(String(x)); });
   return out;
 }
 // 2.3.2 (P114): los pull requests de bots y las alertas de Dependabot de cada repositorio, como los leyó el seguimiento
@@ -734,7 +796,7 @@ function esperaBot(r, seg, hoy){
   return w > BOT_DIAS ? w : null;
 }
 const alertaGrave = r => +r.alertas > 0 && /^(alta|cr[ií]tica)$/i.test(String(r.grave || ""));
-const avisoKit = (p, dv, hoy) => { const falta = kitIncompleto(p, dv, hoy); return falta.length ? `<section class="kit-inc" data-kit-incompleto="${falta.length}" role="note"><div class="sh"><h3>Kit incompleto</h3><small>${falta.length} ${falta.length === 1 ? "hueco" : "huecos"}</small></div><ul class="plain">${falta.map(x => `<li><b>${esc(x.falta)}</b>. ${TX.pideloA} <code class="pedir">${esc(x.frase)}</code></li>`).join("")}</ul></section>` : ""; };
+const avisoKit = (p, dv, hoy) => { const falta = kitIncompleto(p, dv, hoy); return falta.length ? `<section class="kit-inc" data-kit-incompleto="${falta.length}" role="note"><div class="sh"><h3>Kit incompleto</h3><small>${falta.length} ${falta.length === 1 ? "pendiente" : "pendientes"}</small></div><ul class="plain">${falta.map(x => `<li><b>${esc(x.falta)}</b>.${x.frase ? ` ${TX.pideloA} <code class="pedir">${esc(x.frase)}</code>` : ""}</li>`).join("")}</ul></section>` : ""; };
 // 2.2.2 (P81, decisionbits-product/plugin#2026-12-06-2): una tarea sin nadie presente no lee GitHub, así que el botón no
 // lanza nada: da a cualquiera la frase para pedir el seguimiento en una conversación de Claude, y recuerda sincronizar
 // el tablero cuando termine. x = {proyecto}
@@ -748,7 +810,7 @@ function botonDesarrolloHtml(p){
   const b = botonDesarrollo({proyecto: proyectoDe(p)});
   return `<button type="button" class="chip" data-copia="${esc(b.frase)}" data-copy-msg="Copiado.">${esc(b.etiqueta)}</button><code class="pedir">${esc(b.frase)}</code><span class="w boton-linea" data-boton-linea>${esc(b.linea)}</span>`;
 }
-function seccionDesarrollo(p, dv, ver, hoy){
+function seccionDesarrollo(p, dv, ver, hoy, org){
   ver = ver || {};
   if(!dv) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">Cargando…</p></section>`;
   if(dv.falta) return `<section><div class="sh"><h3>Qué es</h3></div><p class="vacio">No se pudo traer el detalle de este proyecto: sincroniza el tablero.</p></section>`;
@@ -779,7 +841,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
     h += `</section>`;
   }
   // «Cómo se trabaja» (2.3.0, P110): los ocho pasos, entre «Cómo funciona y reglas» y la base
-  h += seccionPasos(p, dv, ver, hoy);
+  h += seccionPasos(p, dv, ver, hoy, org);
   // «Base del desarrollo» (2.0.1): Alcance, Prototipos, Diseño técnico, Protecciones del repositorio (2.2.4), Escenarios de prueba (2.2.5) y Plan, juntos y siempre; contra ellos se construye,
   // se sigue y se revisa. Un grupo con su rótulo, no un <h3>, para que cada caja siga siendo una sección
   h += `<div class="base" role="group" aria-labelledby="base-t"><div class="base-h"><p class="base-t" id="base-t">${TX.base}</p><p class="w">${TX.baseSub}</p></div>`;
@@ -788,28 +850,27 @@ function seccionDesarrollo(p, dv, ver, hoy){
   if((d.alcance || []).length) h += `<section class="alcance" data-alcance="diseno"><div class="sh"><h3>1 · ${TX.alcance}</h3></div><p class="sub-h0">${TX.entra}</p>${lista(d.alcance)}${d.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(d.no_entra)}</p>` : ""}</section>`;
   else if(ap) h += `<section class="alcance" data-alcance="proyecto"><div class="sh"><h3>1 · ${TX.alcance}</h3></div>${ap.intro ? `<p class="pq">${inline(ap.intro)}</p>` : ""}<p class="sub-h0">${TX.entra}</p>${lista(ap.entra)}${ap.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(ap.no_entra)}</p>` : ""}</section>`;
   else h += `<section class="alcance"><div class="sh"><h3>1 · ${TX.alcance}</h3></div><p class="vacio">${TX.sinAlcance}</p></section>`;
-  // «Prototipos»: siempre; en el método, un prototipo es lo que se discute antes de construir, y que falte se ve
-  const pr = dv.prototipos || [];
-  h += `<section><div class="sh"><h3>2 · ${TX.prototipos}</h3><small>${pr.length || ""}</small></div>`;
-  h += pr.length ? pr.map(x => x.url ? `<div class="doc"><a data-proto="${esc(x.nombre)}" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.nombre)}</b> ↗</a></div>`
+  // «2 · Diseño» (2.3.3, P111): un solo bloque, en este orden: el diseño aprobado, sus prototipos (que se aprueban con él) y
+  // el diseño técnico que se genera de él, con sus dos dibujos debajo; lo que falta lo dice, con la frase para pedírselo
+  const pr = dv.prototipos || [], dib = dv.dibujos || [], pedir = `genera la arquitectura de ${p.nombre || p.id}`;
+  h += `<section class="dtec"><div class="sh"><h3>2 · ${TX.diseno2}</h3></div><p class="w">${TX.diseno2Sub}</p>`;
+  h += `<div class="bloque" data-bloque="diseno"><p class="sub-h0">${TX.disenoAprobado}</p>`;
+  if(fd.ruta) h += `<div class="doc-dev" data-doc-dev="diseno"><span><b>Diseño</b>${fd.actualizado ? " del " + fmtD(fd.actualizado) : ""}</span>${dv.diseno_texto ? `<button type="button" class="chip" data-abrir="diseno" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fd.ruta)}</code></span>`}</div>`;
+  else h += `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`;
+  h += `</div><div class="bloque" data-bloque="prototipos"><p class="sub-h0">${TX.prototipos} <span class="w">· ${TX.protoSub}</span></p>`;
+  h += pr.length ? pr.map(x => x.url ? `<div class="doc"><a data-proto="${esc(x.nombre)}" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.nombre)}</b> · ${TX.abrir} ↗</a></div>`
     : x.pagina ? `<div class="doc"><button type="button" class="pl" data-proto="${esc(x.nombre)}" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog"><b>${esc(x.nombre)}</b> · ${TX.abrir}</button></div>`
     : `<div class="doc" data-proto="${esc(x.nombre)}"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("") : `<p class="vacio">${TX.sinPrototipos}</p>`;
-  h += `</section>`;
-  // «Diseño técnico»: siempre, como cadena: el diseño, la arquitectura que se genera de él y los dibujos que salen de ella; lo
-  // que falta lo dice, con la frase para pedírselo a Claude (2.0.1, Juanjo, 2026-12-05)
-  const dib = dv.dibujos || [], pedir = `genera la arquitectura de ${p.nombre || p.id}`;
-  h += `<section class="dtec"><div class="sh"><h3>2 · ${TX.disenoTecnico}</h3></div>`;
-  if(fd.ruta) h += `<div class="doc-dev" data-doc-dev="diseno"><span><b>Diseño</b>${fd.actualizado ? " del " + fmtD(fd.actualizado) : ""}</span>${dv.diseno_texto ? `<button type="button" class="chip" data-abrir="diseno" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fd.ruta)}</code></span>`}</div>`;
-  if(fa) h += `<div class="doc-dev de" data-doc-dev="arquitectura"><span><b>Arquitectura</b> <span class="w">· generada del diseño${fa.actualizado ? ", del " + fmtD(fa.actualizado) : ""}</span></span>${dv.arquitectura_texto ? `<button type="button" class="chip" data-abrir="arquitectura" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fa.ruta)}</code></span>`}</div>`;
+  h += `</div><div class="bloque" data-bloque="tecnico"><p class="sub-h0">${TX.disenoTecnico}</p>`;
+  if(fa) h += `<div class="doc-dev de" data-doc-dev="arquitectura"><span><b>Arquitectura</b> <span class="w">· generada del diseño${fa.actualizado ? ", del " + fmtD(fa.actualizado) : ""}</span></span>${dv.arquitectura_texto ? `<button type="button" class="chip" data-abrir="arquitectura" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fa.ruta || "")}</code></span>`}</div>`;
   if(dib.length) h += `<p class="sub-h de">${TX.dibujosDe}</p><div class="dibs de">${dib.map(x => x.html || x.pagina
     ? `<button type="button" class="dib" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog"><b>${esc(x.nombre)}</b><span>${TX.abrir}</span></button>`
     : `<div class="doc"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("")}</div>`;
   // un diagrama de los dos que falta también se dice, por su nombre
   const sinDiag = dib.length ? DIAGRAMAS.filter(n => !dib.some(x => x.nombre === n)) : [];
-  const falta = !dv.diseno && !fd.ruta ? "diseno" : !fa ? "arquitectura" : !dib.length || sinDiag.length ? "dibujos" : "";
-  if(falta === "diseno") h += `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`;
-  else if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
-  h += `</section>`;
+  const falta = !dv.diseno && !fd.ruta ? "" : !fa ? "arquitectura" : !dib.length || sinDiag.length ? "dibujos" : "";
+  if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
+  h += `</div></section>`;
   // «Protecciones del repositorio» (P93) ya no es una sección: sus líneas son el mecanismo de los pasos 4, 5 y 6 (P110)
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
@@ -835,7 +896,7 @@ function seccionDesarrollo(p, dv, ver, hoy){
       + `<div class="pz">${zs.map(chipPieza).join("")}</div>`
       + (x.horas_cierre ? `<p class="w cierre">Cierre de fase · ${horasTxt(x.horas_cierre)}</p>` : "") + `</div>`; };
   h += `<section><div class="sh"><h3>3 · ${TX.plan}</h3><small>${seg ? `estado del último seguimiento, del <time datetime="${esc(seg)}">${fmtL(seg)}</time>` : "sin seguimiento todavía"}</small><div class="acts">${botonDesarrolloHtml(p)}</div></div>`;
-  const sueltas = (dv.avisos || []).map(a => String(a.texto || "").match(/^(\S+) es de la fase «[^»]*», que no está en «Fases»/)).filter(Boolean).map(m => m[1]);
+  const sueltas = piezasSueltas(dv);
   h += sueltas.map(z => `<p class="aviso-pl" data-suelta="${esc(z)}">${esc(TX.suelta(z))}</p>`).join("");
   if(cerradas.length){ const abiertas = !!(ver && ver.fases), nP = cerradas.reduce((n, x) => n + (x.piezas || []).length, 0);
     h += `<button type="button" class="fase fases-pl" data-fases-cerradas="${cerradas.length}" data-ver="fases" aria-expanded="${abiertas}"><span class="fl" aria-hidden="true">${abiertas ? "▾" : "▸"}</span> <b>${cerradas.length} ${cerradas.length === 1 ? "fase terminada" : "fases terminadas"}</b> <span class="w">· ${nP} ${nP === 1 ? "pieza" : "piezas"}</span></button>`;
@@ -900,6 +961,53 @@ const PASOS_KIT = {
   "7": ["Operación, monitoreo y mantenimiento", "La organización", "La declara la organización"],
   "8": ["Validación", "Acepta", "La declara la organización; el kit pide la nota en el pull request"]};
 const MECANISMOS = {"4": ["R1", "R2", "pruebas", "R3"], "5": ["reglas"], "6": ["R5"], "7": ["bots", "alertas"]};
+// 2.3.3 (P111): la fuerza en una escala de tres niveles, de menos a más; la configuración sigue diciendo «Bloquea», «Guía» y
+// «La declara la organización»: solo cambia cómo lo muestra el tablero. El paso 6 depende de cuántas personas hay
+const NIVELES = [
+  ["decides", "Tú decides", "Tú decides: el kit de desarrollo de Decisionbits no lo puede ver; el proyecto escribe cómo lo hace."],
+  ["guiado", "Guiado", "Guiado: el kit de desarrollo de Decisionbits lo pide y quien revisa lo comprueba, pero no impide seguir."],
+  ["obligatorio", "Obligatorio", "Obligatorio: si no se cumple, GitHub no deja seguir."]];
+const NIVEL_PASO = {"1": "guiado", "2": "guiado", "3": "guiado", "4": "obligatorio", "5": "obligatorio", "7": "decides", "8": "decides"};
+// qué lo asegura, en una frase llana, en los pasos cuya fuerza lleva más que el nivel
+const ASEGURA = {"3": "Antes de empezar, Claude revisa que el plan y lo que pide estén montados.",
+  "4": "GitHub no deja unir si fallan las pruebas de aceptación.",
+  "5": "GitHub no deja unir sin la revisión anotada; lo demás lo compruebas tú al aceptar.",
+  "6": ["Como eres la única persona, depende de que solo unas lo que aceptaste; con dos o más, GitHub lo exigiría.", "GitHub no deja unir sin el sí de quien acepta."],
+  "8": "Antes de tu sí, el pull request te pide anotar lo que faltó al usarlo."};
+const nombresDe = xs => (Array.isArray(xs) ? xs : []).map(x => String(x == null ? "" : x).trim()).filter(Boolean);
+const personasDe = r => { r = r && typeof r === "object" ? r : {}; return [...new Set([...nombresDe(r.acepta), ...nombresDe(r.construye), ...nombresDe(r.administra)])]; };
+const nivelPaso = (n, roles) => n === "6" ? (personasDe(roles).length >= 2 ? "obligatorio" : "guiado") : NIVEL_PASO[n];
+function escalaPaso(nivel){
+  return `<span class="pc-fuerza" data-col="fuerza" data-fuerza="${nivel}">${NIVELES.map(([k, t, tip]) =>
+    `<span class="nv nv-${k}" data-nivel="${k}" data-tip="${esc(tip)}" tabindex="0"${k === nivel ? ` aria-current="true"` : ""}>${t}</span>`).join("")}</span>`;
+}
+// quién hace cada paso: las personas (una vez cada una, con lo que hace), Claude y la organización
+const PASO_PERSONAS = {"1": [["acepta", "acepta"]], "2": [["acepta", "aprueba"]], "3": [["construye", "lo hace"], ["acepta", "lo aprueba"]],
+  "4": [["acepta", "aprueba los escenarios"], ["construye", "construye"]], "6": [["acepta", "acepta"], ["administra", "despliega"]], "8": [["acepta", "acepta"]]};
+const PASO_CLAUDE = {"3": ["Claude · lo propone"], "4": ["Claude · los propone y escribe el código"],
+  "5": ["Claude Opus · revisa", "Claude Sonnet · verifica, si construyó Opus; si no, Opus"]};
+function quienPaso(n, roles, org){
+  roles = roles && typeof roles === "object" ? roles : {};
+  const hace = new Map();
+  (PASO_PERSONAS[n] || []).forEach(([rol, que]) => nombresDe(roles[rol]).forEach(x => { if(!hace.has(x)) hace.set(x, []); if(!hace.get(x).includes(que)) hace.get(x).push(que); }));
+  const tag = (k, t) => `<span class="tag" data-quien="${k}"><i class="qi" aria-hidden="true"></i>${t}</span>`;
+  let h = [...hace].map(([x, qs]) => tag("persona", `${esc(x)} · ${esc(qs.join(" y "))}`)).join("");
+  h += (PASO_CLAUDE[n] || []).map(t => tag("claude", esc(t))).join("");
+  if(n === "7"){ const o = String(org || "").trim(); h += tag("organizacion", o ? `${esc(o)} · la organización` : "La organización"); }
+  return `<span class="pc-quien" data-col="quien">${h}</span>`;
+}
+// los pasos sin declarar, como los cuenta la fila de cada paso: su estado, y en 5 y 6 también su fila de «Verificación»
+const estadoDeclarado = e => /^declarado\s*·\s*\d{4}-\d{2}-\d{2}/i.test(e) || /^no aplica\b/i.test(e);
+function pasoDeclarado(n, dv){
+  const cst = dv && dv.como_se_trabaja && typeof dv.como_se_trabaja === "object" ? dv.como_se_trabaja : null;
+  const pasos = cst && cst.pasos && typeof cst.pasos === "object" ? cst.pasos : {}, x = pasos[n] || pasos[+n] || null;
+  const vr = dv && dv.verificacion && typeof dv.verificacion === "object" ? dv.verificacion : {};
+  const t = v => String(v == null ? "" : v).trim();
+  if(!estadoDeclarado(x ? t(x.estado) : "")) return false;
+  return !(n === "5" || n === "6") || !!t(n === "5" ? vr.donde_corre : vr.al_unir);
+}
+// cuántos faltan; 0 sin la configuración leída (un tablero de antes de 2.3.0 no trae «Cómo se trabaja»)
+const pasosSinDeclarar = (dv, f) => f && f.configuracion && dv && dv.como_se_trabaja && typeof dv.como_se_trabaja === "object" ? Object.keys(PASOS_KIT).filter(n => !pasoDeclarado(n, dv)).length : 0;
 // el paso 7 (2.3.2, P114): lo que el seguimiento leyó de los bots y de las alertas; «Sin comprobar» aquí no avisa
 const MANTENIMIENTO = [
   ["bots", "", "Pull requests de bots que esperan", "La próxima versión los trae"],
@@ -928,13 +1036,7 @@ function fraseRoles(r){
   if(c.length && a.length && c.length === a.length && c.every(x => a.includes(x))) return `${unirNombres(c)} construye y acepta`;
   return [c.length ? `${unirNombres(c)} construye` : "", a.length ? `${unirNombres(a)} acepta` : ""].filter(Boolean).join("; ");
 }
-function respondeCon(txt, r){
-  r = r && typeof r === "object" ? r : {};
-  const a = unirNombres(r.acepta), c = unirNombres(r.construye);
-  return String(txt || "").replace(/\bAcepta\b/g, m => a || m).replace(/\bConstruye\b/g, m => c || m);
-}
-const estadoDeclarado = e => /^declarado\s*·\s*\d{4}-\d{2}-\d{2}/i.test(e) || /^no aplica\b/i.test(e);
-function seccionPasos(p, dv, ver, hoy){
+function seccionPasos(p, dv, ver, hoy, org){
   ver = ver || {};
   const f = dv.fuentes || {}, seg = (f.seguimiento || {}).fecha || "", cst = dv.como_se_trabaja && typeof dv.como_se_trabaja === "object" ? dv.como_se_trabaja : null;
   const pasos = cst && cst.pasos && typeof cst.pasos === "object" ? cst.pasos : {};
@@ -942,18 +1044,17 @@ function seccionPasos(p, dv, ver, hoy){
   const reglas = Array.isArray(dv.kit_repositorios) ? dv.kit_repositorios : null;
   const conf = dv.configuracion_repos && typeof dv.configuracion_repos === "object" ? dv.configuracion_repos : {};
   const repos = Array.isArray(dv.repositorios) ? dv.repositorios.map(String) : (reglas || []).map(k => String(k.repo || ""));
-  const abierto = !!ver.pasos, sin = new Set();
+  const sin = new Set();
   // un repositorio sin las reglas lo dice la fila del paso 5, con «Ver todo» cerrado también (P93, escenario 17, tras P110)
   const sinReglasEn = repos.filter(r => (reglas || []).some(k => String(k.repo || "") === r && String(k.reglas || "").trim() === "sin reglas"));
   const txt = v => String(v == null ? "" : v).trim();
   const filas = Object.keys(PASOS_KIT).map(n => {
     const kit = PASOS_KIT[n], x = pasos[n] || pasos[+n] || null;
-    let como = x ? txt(x.como) : "", estado = x ? txt(x.estado) : "", declarado = estadoDeclarado(estado);
+    let como = x ? txt(x.como) : "", estado = x ? txt(x.estado) : "", declarado = pasoDeclarado(n, dv);
     // los pasos 5 y 6 llevan lo que hoy decía «Antes de tu sí se prueba en» y «Cuando aceptas»; sin esa fila, sin declarar
     if(n === "5" || n === "6"){
       const v = txt(n === "5" ? vr.donde_corre : vr.al_unir);
-      if(!v) declarado = false;
-      else como = [como, `${n === "5" ? TX.sePrueba : TX.alAceptar} ${v}`].filter(Boolean).join(" · ");
+      if(v) como = [como, `${n === "5" ? TX.sePrueba : TX.alAceptar} ${v}`].filter(Boolean).join(" · ");
     }
     // el mecanismo de los pasos que bloquean, por repositorio
     let avisoMec = false, mec = "";
@@ -972,11 +1073,14 @@ function seccionPasos(p, dv, ver, hoy){
     }
     const aviso = !declarado ? TX.sinDeclarar : avisoMec ? "mecanismo" : "";
     const cel = (k, v) => `<span class="pc-${k}" data-col="${k}">${v}</span>`;
+    // el paso 4 enlaza la ficha de los escenarios de la base (2.3.3, P111, escenario 12)
+    const enlace = n === "4" ? `${como ? " · " : ""}los escenarios de cada pieza, en <a href="#base-escenarios">4 · ${TX.escenarios}</a>` : "";
+    const asegura = ASEGURA[n] ? (Array.isArray(ASEGURA[n]) ? ASEGURA[n][personasDe(dv.roles).length >= 2 ? 1 : 0] : ASEGURA[n]) : "";
     const html = `<li data-paso="${n}"${aviso ? ` data-aviso="${esc(aviso)}"` : ""}>`
-      + cel("numero", n) + cel("nombre", esc(kit[0])) + cel("responde", esc(respondeCon(kit[1], dv.roles))) + cel("fuerza", esc(kit[2]))
-      + cel("como", esc(como)) + cel("estado", declarado ? esc(estado) : TX.sinDeclarar)
+      + cel("numero", n) + cel("nombre", esc(kit[0])) + escalaPaso(nivelPaso(n, dv.roles)) + quienPaso(n, dv.roles, org)
+      + cel("como", esc(como) + enlace) + (asegura ? `<p class="asegura" data-asegura>${esc(asegura)}</p>` : "") + cel("estado", declarado ? esc(estado) : TX.sinDeclarar)
       + (n === "5" ? sinReglasEn.map(r => `<p class="aviso-pl" data-aviso="sin reglas">${TX.sinReglas.replace(/\.$/, "")}: <code>${esc(r)}</code></p>`).join("") : "")
-      + (abierto && mec ? `<div class="mec">${mec}</div>` : "") + `</li>`;
+      + (mec ? `<div class="mec">${mec}</div>` : "") + `</li>`;
     return {n: +n, sinDeclarar: !declarado, html};
   });
   filas.sort((a, b) => (b.sinDeclarar - a.sinDeclarar) || (a.n - b.n));
@@ -984,9 +1088,11 @@ function seccionPasos(p, dv, ver, hoy){
   let h = `<section class="pasos"><div class="sh"><h3>${TX.pasos}</h3></div><p class="w">${TX.pasosSub}</p>`;
   if(roles) h += `<p class="roles" data-roles>${esc(roles)}.</p>`;
   h += `<ol class="plain pasos-l">${filas.map(x => x.html).join("")}</ol>`;
-  // «Ver todo» abre el mecanismo y, abierto, lo vuelve a cerrar
-  h += `<button type="button" class="more" data-ver="pasos" aria-expanded="${abierto}">${abierto ? TX.verMenos : TX.verTodo}</button>`;
-  if(abierto && !repos.length) h += `<p class="vacio">${TX.sinRepos}</p>`;
+  // el mecanismo, siempre a la vista (2.3.3, P111): sin «Ver todo»
+  if(!repos.length) h += `<p class="vacio">${TX.sinRepos}</p>`;
+  // los pasos sin declarar, con la frase para pedírselos a Claude (la misma del aviso de arriba)
+  const nSin = pasosSinDeclarar(dv, f);
+  if(nSin) h += `<p class="w pide" data-declara>${TX.declara} <code class="pedir">${esc(`declara cómo se trabaja en ${p.nombre || p.id}`)}</code></p>`;
   // una sola persona administra GitHub (PL2 «no cumple»)
   const pl2 = txt(((dv.plataforma && typeof dv.plataforma === "object") ? dv.plataforma : {}).PL2);
   if(/^no cumple\s*·\s*\d{4}-\d{2}-\d{2}/i.test(pl2)) h += `<p class="aviso-pl" data-pl2>${TX.pl2}</p>`;
@@ -1016,7 +1122,7 @@ const REPO_SIMPLE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const RUTA_SIMPLE = p => /^[A-Za-z0-9_.\-\/]+$/.test(p) && !p.startsWith("/") && !p.split("/").some(x => x === "" || x === "." || x === "..");
 function seccionEscenarios(p, dv, seg){
   const e = dv.escenarios && typeof dv.escenarios === "object" && Array.isArray(dv.escenarios.repos) ? dv.escenarios : null;
-  let h = `<section class="escen"><div class="sh"><h3>4 · ${TX.escenarios}</h3>${e && seg ? `<small>seguimiento del ${fechaT(seg)}</small>` : ""}</div>`;
+  let h = `<section class="escen" id="base-escenarios"><div class="sh"><h3>4 · ${TX.escenarios}</h3>${e && seg ? `<small>seguimiento del ${fechaT(seg)}</small>` : ""}</div>`;
   if(!e) return h + `<p class="w pide">${TX.escSinComprobar} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p></section>`;
   const num = v => /^\d+$/.test(String(v)) ? String(v) : "";
   h += `<ul class="plain">` + e.repos.map(r => {
@@ -1152,10 +1258,7 @@ function tarjetaPieza(dv, pid, hoy){
   // su verificación, como la leyó el seguimiento (2.3.0, P110): «no pasa» y «no se pudo verificar» sin un hueco vigente, en el aviso
   const vz = String(z.verificacion == null ? "" : z.verificacion).trim();
   if(vz && vz !== "—" && vz !== "-"){
-    hoy = hoy || (dv && dv.hoy) || new Date().toISOString().slice(0, 10);
-    const m = vz.match(/^no se pudo verificar · (H\d+)\b/i), g = m && Array.isArray(dv.huecos) ? dv.huecos.find(x => x && String(x.id || "").toUpperCase() === m[1].toUpperCase()) : null;
-    const cubierto = !!(g && /^\d{4}-\d{2}-\d{2}$/.test(String(g.vence || "").trim()) && String(g.vence).trim() >= hoy);
-    const aviso = /^no pasa\b/i.test(vz) || (/^no se pudo verificar\b/i.test(vz) && !cubierto);
+    const aviso = !!verificacionAvisa(z, dv, hoy);
     b += `<dt>Verificación</dt><dd data-verificacion${aviso ? ` data-aviso="${esc(vz.split("·")[0].trim())}"` : ""}>${esc(vz)}</dd>`;
   }
   if(pr) b += `<dt>Pull request</dt><dd>${pr}</dd>`;
@@ -1334,7 +1437,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.3.2"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.3.3"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}
@@ -1502,7 +1605,6 @@ document.addEventListener("click", e => {
   if((b.getAttribute("role") === "tab" || b.dataset.kit !== undefined) && b.dataset.go !== undefined) PESTANA = /-t-desarrollo$/.test(b.dataset.go) ? "desarrollo" : "proyecto";
   if(b.dataset.go !== undefined){ if(b.closest("#idx")) menuIdx(false); VER = {todo: false, docs: "vigentes"}; FECHA_ABIERTA = ""; if(location.hash.slice(1) === b.dataset.go) render(); else location.hash = b.dataset.go; if(b.closest("#idx") || b.closest(".crumb") || b.classList.contains("card-a")) window.scrollTo(0, 0); return; }
   if(b.dataset.todo){ VER = {...VER, todo: true}; render(); return; }
-  if(b.dataset.ver === "pasos" && b.closest("section.pasos")){ VER = {...VER, pasos: !VER.pasos}; render(); return; }   // 2.3.0 (P110): abre y cierra el mecanismo
   if(b.dataset.ver === "fases"){ VER = {...VER, fases: !VER.fases}; render(); return; }   // 2.2.5 (P98): se despliega y se vuelve a plegar
   if(b.dataset.ver){ VER = {...VER, [b.dataset.ver === "docs-lista" ? "docs_todos" : b.dataset.ver]: true}; render(); return; }
   if(b.dataset.docs){ VER = {...VER, docs: b.dataset.docs, docs_todos: false}; render(); return; }

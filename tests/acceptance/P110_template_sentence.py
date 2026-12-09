@@ -51,6 +51,8 @@ def scenarios(inf):
     # 2.3.1 (P112, scenario 5, approved by Juanjo Jiménez-Alfaro on 2026-12-09): step 5's sentence on «Evals:» is the one
     # other change the template carries since; it is taken out too, and P112_template_names_evals checks it alone
     back = t.replace(NEW, OLD).replace(P112_SENTENCE, "")
+    # 2.3.3 (P111, scenario 11, approved by Juanjo Jiménez-Alfaro on 2026-12-09): step 1's example names the root too
+    back = back.replace(W.P111_STEP_1, W.P111_STEP_1_BEFORE)
     if hashlib.sha256(back.encode("utf-8")).hexdigest() != BEFORE:
         problems.append("with the new sentence put back as the old one, the template is not the one of 2.3.0 before P110 "
                         f"(sha256 {BEFORE[:12]}…): something else of it changed")

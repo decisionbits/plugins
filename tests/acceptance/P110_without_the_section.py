@@ -23,6 +23,8 @@ How, from three places:
   the section, «seccion» true and exactly the steps 1 and 2;
 - «no migra nada»: the board's generator (build_view.py) over P61's sample root with a configuracion.md without the
   section leaves that file byte for byte as it was.
+Changed in 2.3.3 (P111, scenario 1, approved by Juanjo Jiménez-Alfaro on 2026-12-09): the kit's strength of an
+undeclared step is checked by the level its scale marks (W.LEVEL), no longer by the kit's text.
 Usage, from the repository root: python3 -I tests/acceptance/P110_without_the_section.py (0 passes, 1 fails, 2 could not
 be set up).
 """
@@ -45,10 +47,12 @@ def undeclared(a, steps, problems, what):
         st = W.step(a, n, problems, what + ": ")
         if st is None:
             continue
-        for c in ("nombre", "fuerza"):
-            got = W.col(st, c)
-            if got is None or kit[n][c] not in got:
-                problems.append(f"{what}: step {n}'s «{c}» is «{got}», not the kit's «{kit[n][c]}»")
+        got = W.col(st, "nombre")
+        if got is None or kit[n]["nombre"] not in got:
+            problems.append(f"{what}: step {n}'s «nombre» is «{got}», not the kit's «{kit[n]['nombre']}»")
+        # 2.3.3 (P111): the kit's strength is the scale's level
+        if W.level(st) != W.LEVEL[n]:
+            problems.append(f"{what}: step {n}'s scale marks «{W.level(st)}», not the kit's «{W.LEVEL[n]}»")
         e = W.col(st, "estado")
         if e is None or W.NOT_DECLARED not in e:
             problems.append(f"{what}: step {n}'s «estado» is «{e}», not «{W.NOT_DECLARED}»")

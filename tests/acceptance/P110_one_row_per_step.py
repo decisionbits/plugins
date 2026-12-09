@@ -28,6 +28,10 @@ How, from two places:
   hace» and «declarado · 2026-11-20») and the rest as the template leaves them: {"seccion": true, "pasos": {"1": {…},
   …}} with step 1's five cells as written and step 3's «como» and «estado» "" (still in brackets).
 Added, beyond the scenario: what the project writes in a step is data: a «<script>» in «Cómo se hace» comes out escaped.
+Changed in 2.3.3 (P111, scenarios 1, 2 and 4, approved by Juanjo Jiménez-Alfaro on 2026-12-09): «responde» is «quien»,
+tags of persons, Claude and the organization, and «fuerza» is a scale. Each step still has its six columns; «fuerza» is
+checked by the level its scale marks (W.LEVEL) instead of the kit's text, and «quien» by the persons' names in place of
+the roles, as «responde» was; what each tag says is P111's.
 Usage, from the repository root: python3 -I tests/acceptance/P110_one_row_per_step.py (0 passes, 1 fails, 2 could not be
 set up).
 """
@@ -75,15 +79,18 @@ def rows(problems):
             problems.append(f"step {n} has no data-col {missing}")
         if got["numero"] is not None and got["numero"] != n:
             problems.append(f"step {n}'s «numero» is «{got['numero']}»")
-        for c in ("nombre", "fuerza"):
-            if got[c] is not None and kit[n][c] not in got[c]:
-                problems.append(f"step {n}'s «{c}» is «{got[c]}», without the kit's «{kit[n][c]}»")
-        r = got["responde"]
-        if r is not None:
-            if RESPONDS[n] not in r:
-                problems.append(f"step {n}'s «responde» is «{r}», not «{RESPONDS[n]}»")
-            if n in REPLACED and re.search(r"\b(Acepta|Construye)\b", r):
-                problems.append(f"step {n}'s «responde» still says the role («{r}»), not the person's name")
+        if got["nombre"] is not None and kit[n]["nombre"] not in got["nombre"]:
+            problems.append(f"step {n}'s «nombre» is «{got['nombre']}», without the kit's «{kit[n]['nombre']}»")
+        # 2.3.3 (P111): the strength is the scale's level, no longer the kit's text
+        if W.level(st) != W.LEVEL[n]:
+            problems.append(f"step {n}'s scale marks «{W.level(st)}», not «{W.LEVEL[n]}»")
+        r = got["quien"]
+        if r is not None and n in REPLACED:
+            for who in re.findall(r"Luis Gómez|Ana Pérez", RESPONDS[n]):
+                if who not in r:
+                    problems.append(f"step {n}'s «quien» is «{r}», without «{who}»")
+            if re.search(r"\b(Acepta|Construye)\b", r):
+                problems.append(f"step {n}'s «quien» still says the role («{r}»), not the person's name")
         e = got["estado"]
         if e is not None:
             if n in ("3", "7"):

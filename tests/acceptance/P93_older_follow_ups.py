@@ -29,6 +29,7 @@ import P61_page_top_to_bottom as P61  # noqa: E402  (the generator over the samp
 import P91_kit_notice as P91  # noqa: E402  (the complete kit, its gaps, kitIncompleto)
 import P92_follow_up_writes_version as V  # noqa: E402  (dev_view inside the test, a follow-up entry)
 import P93_board_shows_protections as S  # noqa: E402  (what the board receives, the section, a line)
+import copy  # noqa: E402
 import json  # noqa: E402
 
 ROWS = [("P01 · Lista de productos", "entregada", "muestra/portal#12", "2.2.0"),
@@ -66,8 +67,14 @@ def scenarios(inf):
             if el is not None and "Comprobado" not in P59.text_of(el):
                 problems.append(f"{what}, R1 lost its state: «{P59.text_of(el)[:160]}»")
         k = P91.kit(dv, problems)
-        if k is not None and k != []:
-            problems.append(f"{what}, kitIncompleto over a complete kit gives {k}, not []")
+        # 2.3.3 (P111, scenario 7, approved by Juanjo Jiménez-Alfaro on 2026-12-09): every warning of the tab counts, so
+        # what P93's configuration does not meet is there too; the rules the follow-up did not read still add nothing:
+        # the list is the same as with the rules «al día» (before 2.3.3: kitIncompleto gave [])
+        al_dia = copy.deepcopy(dv)
+        al_dia["kit_repositorios"] = [{"repo": "muestra/portal", "reglas": "al día"}]
+        k_al_dia = P91.kit(al_dia, problems)
+        if k is not None and k_al_dia is not None and k != k_al_dia:
+            problems.append(f"{what}, kitIncompleto gives {k}, not what it gives with the rules «al día»: {k_al_dia}")
     gaps = P91.with_gaps("arquitectura", follow_up_days=20)
     base = P91.kit(gaps, problems)
     gaps["kit_repositorios"] = None

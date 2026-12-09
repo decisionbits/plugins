@@ -11,6 +11,9 @@ are exactly «1 · Alcance», «2 · Prototipos», «2 · Diseño técnico», «
 order (the <h3> texts, spaces collapsed), with everything declared; with a design without «Alcance» and no plan; and
 without configuracion.md. None of «Alcance», «Prototipos», «Diseño técnico», «Plan», «Escenarios de prueba» or
 «Protecciones del repositorio» is left as an <h3> of its own.
+Changed in 2.3.3 (P111, scenario 10, approved by Juanjo Jiménez-Alfaro on 2026-12-09): «2 · Prototipos» and «2 · Diseño
+técnico» are one section, «2 · Diseño», so the sections are «1 · Alcance», «2 · Diseño», «3 · Plan», «4 · Escenarios de
+prueba» (W.BASE); the old names stay forbidden as sections of their own.
 Usage, from the repository root: python3 -I tests/acceptance/P110_base_numbered_by_step.py (0 passes, 1 fails, 2 could
 not be set up).
 """

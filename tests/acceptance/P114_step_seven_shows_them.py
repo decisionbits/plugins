@@ -16,8 +16,9 @@ for api); over an entry without the block, None. Then the page as P110 runs it, 
 and «bots» that reader's answer: step 7 holds, for each repository (data-repo), one data-mecanismo="bots" that says
 «Pull requests de bots que esperan» and one data-mecanismo="alertas" that says «Alertas de seguridad abiertas», each with
 the follow-up's date and a link (href) to https://github.com/<repo>/pulls… and https://github.com/<repo>/security/dependabot
-respectively; portal's say «#21» and «alta», api's «ninguno» and «Sin comprobar». With «Ver todo» closed, no
-data-mecanismo. With «bots» None, both lines of each repository say «Sin comprobar», «Cómo se trabaja» gives the
+respectively; portal's say «#21» and «alta», api's «ninguno» and «Sin comprobar». With nothing open
+(2.3.3, P111, scenario 5, approved by Juanjo Jiménez-Alfaro on 2026-12-09: «Ver todo» is gone), the same
+data-mecanismo="bots" is there; before 2.3.3, none. With «bots» None, both lines of each repository say «Sin comprobar», «Cómo se trabaja» gives the
 sentence «haz el seguimiento de ventas/portal», and step 7 carries no data-aviso.
 Usage, from the repository root: python3 -I tests/acceptance/P114_step_seven_shows_them.py (0 passes, 1 fails, 2 could
 not be set up).
@@ -85,8 +86,9 @@ def scenarios(rep):
         d = M.dv()
         d["bots"] = bots
         (hc, ac), (ho, ao) = M.both(d, problems, "with the block")
-        if hc is not None and re.search(r"\sdata-mecanismo\b", hc):
-            problems.append("with «Ver todo» closed the tab has elements data-mecanismo")
+        # 2.3.3 (P111, scenario 5): the mechanism is always in sight, with nothing open too
+        if hc is not None and not re.search(r"\sdata-mecanismo\s*=\s*[\"']bots[\"']", hc):
+            problems.append("with nothing open step 7 has no data-mecanismo=\"bots\"")
         if ao is not None:
             for repo, says in (("muestra/portal", ("#21", "alta")), ("muestra/api", ("ninguno", "Sin comprobar"))):
                 for key, title, link, word in (("bots", "Pull requests de bots que esperan", f"https://github.com/{repo}/pulls", says[0]),

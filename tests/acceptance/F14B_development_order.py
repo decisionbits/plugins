@@ -27,6 +27,8 @@ Changed in 2.3.0 with Juanjo Jiménez-Alfaro's yes of 2026-12-08 (P110, scenario
 group holds five again, numbered by their step: «1 · Alcance», «2 · Prototipos», «2 · Diseño técnico», «3 · Plan» and
 «4 · Escenarios de prueba»; «Protecciones del repositorio» leaves the group (its lines go to «Cómo se trabaja»). A
 heading of the group is read with its step's number or without it (P59.unnumbered); the rest is checked as before.
+Changed in 2.3.3 (P111, scenario 10, approved by Juanjo Jiménez-Alfaro on 2026-12-09): «2 · Prototipos» and «2 · Diseño
+técnico» are one section, «2 · Diseño»; what this file read in either is read there, the same checks.
 """
 import pathlib, sys
 
@@ -36,9 +38,9 @@ from P61_page_top_to_bottom import *  # noqa: E402,F401,F403  (what P61 shares: 
 from F14B_area_status import inner  # noqa: E402
 import copy, json, re  # noqa: E402
 
-H_DEV_F14B = ["Qué es", "Cómo funciona y reglas", "Alcance", "Prototipos", "Diseño técnico", "Plan"]   # 2.0.1
+H_DEV_F14B = ["Qué es", "Cómo funciona y reglas", "Alcance", "Diseño", "Plan"]   # 2.3.3 (P111); 2.0.1: … "Alcance", "Prototipos", "Diseño técnico", "Plan"
 H_DEV_NO_DRAWINGS = H_DEV_F14B   # 2.0.1: «Diseño técnico» is always there
-TECH = "Diseño técnico"
+TECH = "Diseño"   # 2.3.3 (P111): «2 · Diseño» holds the design, the prototypes and the technical design
 ARCH_TEXT = "## Componentes\n| Componente | Qué hace |\n|---|---|\n| Tienda web | Muestra el catálogo |\n"
 ASK = "genera la arquitectura de"
 DRAWING_NAMES = ["Modelo de datos", "Arquitectura"]
@@ -142,8 +144,8 @@ def scenarios(inf):
         g = re.search(r"""<div\b[^>]*\bclass\s*=\s*["']base["'][^>]*>""", h)
         if not g or "Base del desarrollo" not in h[g.end():g.end() + 200]:
             problems.append("the page has no group «Base del desarrollo» (div.base with its label)")
-        elif [P59.unnumbered(t) for t, s0, _ in P59.headings(h) if s0 > g.end()][:5] != ["Alcance", "Prototipos", TECH, "Plan", "Escenarios de prueba"]:
-            problems.append(f"«Base del desarrollo» does not hold «Alcance», «Prototipos», «{TECH}», «Plan» and «Escenarios de prueba» in that order")
+        elif [P59.unnumbered(t) for t, s0, _ in P59.headings(h) if s0 > g.end()][:4] != ["Alcance", TECH, "Plan", "Escenarios de prueba"]:
+            problems.append(f"«Base del desarrollo» does not hold «Alcance», «{TECH}», «Plan» and «Escenarios de prueba» in that order")
         # «Diseño técnico»: the design's line and the architecture's, with «Abrir», and the drawings; nothing missing
         q = P59.section(h, TECH)
         for key, words in (("diseno", ("Diseño", "Abrir")), ("arquitectura", ("Arquitectura", "generada del diseño", "Abrir"))):
@@ -218,10 +220,10 @@ def scenarios(inf):
     dv["prototipos"] = []
     h = page(dv, problems)
     if h is not None:
-        if "Prototipos" not in [P59.unnumbered(t) for t, _, _ in P59.headings(h)]:
-            problems.append("with no prototypes, the page has no <h3> «Prototipos»")
-        elif "Sin prototipos todavía" not in P59.text_of(P59.section(h, "Prototipos")):
-            problems.append(f"with no prototypes, «Prototipos» does not say «Sin prototipos todavía»: «{P59.text_of(P59.section(h, 'Prototipos'))[:120]}»")
+        if TECH not in [P59.unnumbered(t) for t, _, _ in P59.headings(h)]:
+            problems.append("with no prototypes, the page has no <h3> «2 · Diseño»")
+        elif "Sin prototipos todavía" not in P59.text_of(P59.section(h, TECH)):
+            problems.append(f"with no prototypes, «Prototipos» does not say «Sin prototipos todavía»: «{P59.text_of(P59.section(h, TECH))[:120]}»")
     # what the generator really leaves: the same order, and the drawings are not prototypes
     _, d = real_data(problems)
     if d is not None:
@@ -229,7 +231,7 @@ def scenarios(inf):
         if h is not None:
             P59.check_order(problems, "the page of ventas--portal (from the generator)", h, H_DEV_F14B)
             no_drawings_as_prototypes(problems, h, "the page of ventas--portal (from the generator)")
-            protos = [a.get("data-proto") for _, a, _ in with_tag(P59.section(h, "Prototipos"), "data-proto")]
+            protos = [a.get("data-proto") for _, a, _ in with_tag(P59.section(h, TECH), "data-proto")]
             for p in (PROTO_URL, PROTO_PATH):
                 if p["nombre"] not in protos:
                     problems.append(f"(from the generator) «Prototipos» does not list «{p['nombre']}»: {protos}")

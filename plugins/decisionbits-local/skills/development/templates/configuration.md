@@ -70,7 +70,7 @@ El kit pone las cuatro primeras columnas, que no se cambian; el proyecto llena �
 
 | # | Paso | Responde | Fuerza | Cómo se hace | Estado |
 |---|---|---|---|---|---|
-| 1 | Contexto y alcance | Acepta | Guía | [dónde están el alcance y las personas: el `proyecto.md`] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
+| 1 | Contexto y alcance | Acepta | Guía | [la raíz de la organización, que abre cada sesión, y dónde están el alcance y las personas: el `proyecto.md`] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
 | 2 | Diseño aprobado, con cómo se probará | Acepta | Guía | [el diseño y sus prototipos, con cómo se probará el producto] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
 | 3 | Plan por fases y piezas | Construye; aprueba Acepta | Guía; la auditoría comprueba la puesta en marcha | [el plan y quién lo aprueba] | [declarado · AAAA-MM-DD, o no aplica · motivo] |
 | 4 | Construcción con pruebas automáticas | Construye | Bloquea: el check obligatorio «pruebas de aceptación» | [la suite, el control y la regla de la rama principal] | [declarado · AAAA-MM-DD, o no aplica · motivo] |

@@ -24,6 +24,9 @@ and, by case, what the configuration and the follow-up's rules say:
   comprobar»;
 - no rules read by the follow-up (`kit_repositorios` None): step 5 carries data-aviso, closed and open; open, «reglas»
   says «Sin comprobar».
+Changed in 2.3.3 (P111, scenario 5, approved by Juanjo Jiménez-Alfaro on 2026-12-09): «Ver todo» is gone and the mechanism is
+always in sight. «Closed» is the page with nothing open (ver {}), which must now hold the elements data-mecanismo and no
+button data-ver="pasos"; «open» (ver.pasos) is the same page, and every other check stays as it was.
 The mechanisms' sentences and who does each are today's (P93's) and are not checked again here.
 Usage, from the repository root: python3 -I tests/acceptance/P110_mechanism_behind_see_all.py (0 passes, 1 fails, 2
 could not be set up).
@@ -93,10 +96,11 @@ def scenarios(inf):
     what = "all in order"
     (hc, ac), (ho, ao) = both(dv(), problems, what)
     if ac is not None:
-        if not re.search(r"\sdata-ver\s*=\s*[\"']pasos[\"']", ac):
-            problems.append(f"{what}: «{W.TITLE}» has no button data-ver=\"pasos\" («Ver todo»)")
-        if re.search(r"\sdata-mecanismo\b", hc):
-            problems.append(f"{what}: with «Ver todo» closed the tab has elements data-mecanismo")
+        # 2.3.3 (P111, scenario 5): no «Ver todo», and the mechanism in sight with nothing open
+        if re.search(r"\sdata-ver\s*=\s*[\"']pasos[\"']", ac):
+            problems.append(f"{what}: «{W.TITLE}» still has the button data-ver=\"pasos\" («Ver todo»)")
+        if not re.search(r"\sdata-mecanismo\b", hc):
+            problems.append(f"{what}: with nothing open the tab has no elements data-mecanismo")
         warnings(ac, (), problems, what + ", closed")
     if ao is not None:
         warnings(ao, (), problems, what + ", open")
@@ -129,8 +133,8 @@ def scenarios(inf):
         (hc, ac), (ho, ao) = both(d, problems, what)
         if ac is not None:
             warnings(ac, (n,), problems, what + ", «Ver todo» closed")
-            if re.search(r"\sdata-mecanismo\b", hc):
-                problems.append(f"{what}: with «Ver todo» closed the tab has elements data-mecanismo")
+            if not re.search(r"\sdata-mecanismo\b", hc):
+                problems.append(f"{what}: with nothing open the tab has no elements data-mecanismo")
         if ao is not None:
             warnings(ao, (n,), problems, what + ", «Ver todo» open")
             el = mechanism(ao, n, repo, key, problems, what)
