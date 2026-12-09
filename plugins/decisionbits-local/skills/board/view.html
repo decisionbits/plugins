@@ -832,9 +832,10 @@ const REGLAS_AVISO = {"anteriores": "Las reglas del repositorio son de una versi
 const fechaT = f => `<time datetime="${esc(f)}">${fmtL(f)}</time>`;
 function estadoProteccion(celda){
   const c = String(celda == null ? "" : celda).trim();
-  let m = c.match(/^cumple\s*·\s*(\d{4}-\d{2}-\d{2})$/i);
+  // con el nombre de quien lo comprobó a mano detrás de la fecha (2.3.0, P107: «cumple · 2026-12-01 · Ana Pérez»)
+  let m = c.match(/^cumple\s*·\s*(\d{4}-\d{2}-\d{2})(?:\s*·\s*[^·|]+)?$/i);
   if(m) return {html: `Comprobado · ${fechaT(m[1])}`};
-  m = c.match(/^no cumple\s*·\s*(\d{4}-\d{2}-\d{2})$/i);
+  m = c.match(/^no cumple\s*·\s*(\d{4}-\d{2}-\d{2})(?:\s*·\s*[^·|]+)?$/i);
   if(m) return {html: `No se cumple · ${fechaT(m[1])}`, aviso: "no cumple"};
   // como la auditoría (audit.py, untouchable: el comienzo de la celda, sin acentos ni mayúsculas), que no toca una celda
   // así («no aplica: sin base de datos», «excepción (ver nota)»)

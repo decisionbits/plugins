@@ -26,7 +26,10 @@ Shape: {"repo", "rama", "ultimo_commit", "desde", "acceso", "motivo", "control":
 "revisiones", "quien_motivo", "activas_quitadas", "activas_puestas"}], "abiertos": [{"number", "title", "user"}],
 "completo": {"prs", "abiertos"}, "completo_motivo": {...}, "reglas": [...] | null, "reglas_motivo", "clasica", "clasica_motivo",
 "activas": [...] | null, "con_pruebas": [...] | null, "activas_motivo"}; with --auditoria, also "ajustes", "bypass",
-"bypass_motivo", "como_se_prueba", "como_se_prueba_motivo", "organizacion" and "organizacion_motivo". A list that was not
+"bypass_motivo", "como_se_prueba", "como_se_prueba_motivo", "organizacion" and "organizacion_motivo"; and (P107) in each
+pull request "head_sha", "checks" ([{"name", "app", "suite", "started_at", "completed_at"}] of its head commit, for the ten
+newest by merge date) or null with "checks_motivo", and "politicas" ([{"path", "texto"}] of Claude Approvals' policy
+files of the branch, or null), "politicas_completo" and "politicas_motivo". A list that was not
 read whole gives its «completo» false and in «completo_motivo» why: something may be missing. «quien_motivo» says why who
 merged or who approved a pull
 request could not be read. «clasica» is "leida", "no hay", "solo checks" or "sin leer": classic protection requires being
@@ -259,7 +262,8 @@ def read_pulls(repo, branch, since, limit, c):
         if day(merged) < since:
             continue
         o = {"number": n, "title": p.get("title") or "", "state": p.get("state"), "merged_at": merged,
-             "merge_commit_sha": p.get("merge_commit_sha"), "user": login(p.get("user")),
+             "merge_commit_sha": p.get("merge_commit_sha"),
+             "head_sha": (p.get("head") or {}).get("sha") if isinstance(p.get("head"), dict) else None, "user": login(p.get("user")),
              "aprobo": approval_lines(p.get("body")), "files": [], "merged_by": None, "revisiones": None,
              "quien_motivo": "", "activas_quitadas": [], "activas_puestas": [], "updated_at": p.get("updated_at")}
         files, m = pages(f"repos/{repo}/pulls/{n}/files", 30)
@@ -283,6 +287,76 @@ def read_pulls(repo, branch, since, limit, c):
                 o["quien_motivo"] = f"no se pudo leer quién lo aprobó ({e.reason()})"
         out.append(o)
     return out, reason
+
+
+SAMPLE = 10   # P107: the merged pull requests whose checks the audit measures, the newest by merge date
+POLICY = re.compile(r"(?:^|/)\.claude/approvals\.(yml|yaml)$")
+
+
+def read_checks(repo, sha):
+    """The check runs of a commit (P107): [{"name", "app", "suite", "started_at", "completed_at"}]."""
+    out = []
+    for n in range(1, 4):
+        r = gh(f"repos/{repo}/commits/{sha}/check-runs", per_page=PER_PAGE, page=n) or {}
+        batch = r.get("check_runs") if isinstance(r, dict) else None
+        batch = batch if isinstance(batch, list) else []
+        for c in batch:
+            if not isinstance(c, dict):
+                continue
+            app, suite = c.get("app"), c.get("check_suite")
+            out.append({"name": c.get("name") or "", "app": app.get("slug") if isinstance(app, dict) else None,
+                        "suite": suite.get("id") if isinstance(suite, dict) else None,
+                        "started_at": c.get("started_at"), "completed_at": c.get("completed_at")})
+        if len(batch) < PER_PAGE:
+            break
+    return out
+
+
+def measure_checks(repo, prs):
+    """Puts in each merged pull request its head commit's checks: the ten newest by merge date are read, the rest
+    carry «fuera de la muestra» (P107)."""
+    newest = sorted(prs, key=lambda p: p.get("merged_at") or "", reverse=True)[:SAMPLE]
+    sample = {id(p) for p in newest}
+    for p in prs:
+        p["checks"], p["checks_motivo"] = None, ""
+        if id(p) not in sample:
+            p["checks_motivo"] = "fuera de la muestra"
+        elif not p.get("head_sha"):
+            p["checks_motivo"] = "GitHub no dio el último commit de su rama"
+        else:
+            try:
+                p["checks"] = read_checks(repo, p["head_sha"])
+            except GHError as e:
+                p["checks_motivo"] = f"no se pudo leer ({e.reason()})"
+
+
+def read_policies(repo, branch):
+    """Claude Approvals' policies of the branch (P107): every `.claude/approvals.yml`, and `.claude/approvals.yaml`
+    where no `.yml` is beside it, at any depth. (list or None, complete, reason)"""
+    try:
+        t = gh(f"repos/{repo}/git/trees/{branch}", recursive=1) or {}
+    except GHError as e:
+        return None, False, f"no se pudo leer la lista de archivos de {branch} ({e.reason()})"
+    paths = [x.get("path") or "" for x in (t.get("tree") or []) if isinstance(x, dict) and x.get("type") == "blob"]
+    found = [x for x in paths if POLICY.search(x)]
+    found = [x for x in found if x.endswith(".yml") or x[:-len("yaml")] + "yml" not in found]
+    complete, reasons, out = True, [], []
+    if t.get("truncated"):
+        complete = False
+        reasons.append(f"GitHub dio la lista de archivos de {branch} cortada: puede faltar alguna política")
+    for x in sorted(found):
+        try:
+            text = content(repo, x, branch)
+        except GHError as e:
+            complete = False
+            reasons.append(f"no se pudo leer {x} ({e.reason()})")
+            continue
+        if text is None:
+            complete = False
+            reasons.append(f"{x} está en la lista de archivos pero GitHub no lo dio")
+            continue
+        out.append({"path": x, "texto": text})
+    return out, complete, "; ".join(reasons)
 
 
 def read_open(repo, branch, limit):
@@ -412,6 +486,8 @@ def collect(repo, since, audit, limit):
             d["activas"], d["con_pruebas"] = None, None
             d["activas_motivo"] = f"no se pudo leer la lista de piezas activas ni la carpeta de aceptación de {branch} ({e.reason()})"
         return d
+    measure_checks(repo, d["prs"])
+    d["politicas"], d["politicas_completo"], d["politicas_motivo"] = read_policies(repo, branch)
     d["ajustes"] = {k: info.get(k) for k in ("allow_squash_merge", "allow_merge_commit", "allow_rebase_merge")}
     try:
         t = content(repo, "CLAUDE.md", branch)
