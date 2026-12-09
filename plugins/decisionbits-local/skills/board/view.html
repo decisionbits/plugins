@@ -999,7 +999,8 @@ function escalaPaso(nivel){
 // quién hace cada paso: las personas (una vez cada una, con lo que hace), Claude y la organización
 const PASO_PERSONAS = {"1": [["acepta", "acepta"]], "2": [["acepta", "aprueba"]], "3": [["construye", "lo hace"], ["acepta", "lo aprueba"]],
   "4": [["acepta", "aprueba los escenarios"], ["construye", "construye"]], "6": [["acepta", "acepta"], ["administra", "despliega"]], "8": [["acepta", "acepta"]]};
-const PASO_CLAUDE = {"3": ["Claude · lo propone"], "4": ["Claude · los propone y escribe el código"],
+// 2.3.4: Claude también en los pasos 1 (abre la memoria) y 2 (redacta el diseño), como pidió Juanjo Jiménez-Alfaro
+const PASO_CLAUDE = {"1": ["Claude · abre la memoria de Decisionbits en cada sesión"], "2": ["Claude · redacta el diseño y los prototipos"], "3": ["Claude · lo propone"], "4": ["Claude · los propone y escribe el código"],
   "5": ["Claude Opus · revisa", "Claude Sonnet · verifica, si construyó Opus; si no, Opus"]};
 function quienPaso(n, roles, org){
   roles = roles && typeof roles === "object" ? roles : {};

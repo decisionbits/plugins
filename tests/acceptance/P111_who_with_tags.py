@@ -45,8 +45,10 @@ import json, re  # noqa: E402
 ORG = P59.sample()["meta"]["organizacion"]
 L, A, M = W.ACCEPTS, W.BUILDS, S.ADMIN
 CLAUDE_5 = [("claude", "Claude Opus · revisa"), ("claude", "Claude Sonnet · verifica, si construyó Opus; si no, Opus")]
-THREE = {"1": [("persona", f"{L} · acepta")],
-         "2": [("persona", f"{L} · aprueba")],
+# 2.3.4 (narrowed, yes of Juanjo Jiménez-Alfaro, 2026-12-09, «Claude en ambos, en la 2.3.4»): steps 1 and 2 also carry Claude's
+# tag; before, only the person's
+THREE = {"1": [("persona", f"{L} · acepta"), ("claude", "Claude · abre la memoria de Decisionbits en cada sesión")],
+         "2": [("persona", f"{L} · aprueba"), ("claude", "Claude · redacta el diseño y los prototipos")],
          "3": [("persona", f"{A} · lo hace"), ("persona", f"{L} · lo aprueba"), ("claude", "Claude · lo propone")],
          "5": CLAUDE_5,
          "6": [("persona", f"{L} · acepta"), ("persona", f"{M} · despliega")],
