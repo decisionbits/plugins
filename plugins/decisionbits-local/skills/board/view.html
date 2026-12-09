@@ -302,6 +302,7 @@ const TX = {
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
   sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio", escenarios: "Escenarios de prueba", verResumen: "Ver el resumen ↗",
   escRepite: "Todas las pruebas corren solas en cada cambio que se propone. Las esenciales se vuelven a comprobar, aparte, en la verificación de cada fase posterior.",
+  evals: "Evals", evalsSinContar: "Sin contar: el último seguimiento no cuenta los evals; el próximo los contará. Pídelo a Claude:",
   escSinComprobar: "Sin comprobar: el último seguimiento no dice cuántos escenarios hay aprobados. Pídelo a Claude:",
   proteccionesSub: "Lo que impide que un cambio llegue a tus usuarios sin pasar por ti.", sinRepos: "La sección «Desarrollo» del proyecto no nombra ningún repositorio.",
   sePrueba: "Antes de tu sí se prueba en:", alAceptar: "Cuando aceptas:", sinEscribir: fila => `Sin escribir: falta «${fila}» en la configuración del proyecto`,
@@ -826,7 +827,8 @@ function seccionDesarrollo(p, dv, ver, hoy){
   if(!fases.length) h += `<p class="vacio">${dv.plan ? "El plan no tiene fases." : "Sin plan todavía."}</p>`;
   else h += `<p class="w ley">${[["hecha", "", "unida o entregada"], ["curso", "", "en curso"], ["pendiente", "", "pendiente"]].map(([c, i, x]) => `<em><span class="pz-${c}">P${i}</span> ${x}</em>`).join("")} <em>· ${TX.pulsa}</em></p>`;
   // «4 · Escenarios de prueba» (2.2.5, P97; 2.3.0, P110): después del plan
-  return h + `</section>` + seccionEscenarios(p, dv, seg) + `</div>`;
+  // «5 · Evals» (2.3.1, P113): solo si el paso 5 declara «Evals:»
+  return h + `</section>` + seccionEscenarios(p, dv, seg) + seccionEvals(p, dv, seg) + `</div>`;
 }
 // «Protecciones del repositorio» (2.2.4, P93, #2026-12-06-7): lo que impide que un cambio llegue a los usuarios sin pasar
 // por quien acepta, por repositorio. Cinco líneas salen de lo que comprobó la auditoría en configuracion.md (R1, R2, R3, R5)
@@ -986,6 +988,27 @@ function seccionEscenarios(p, dv, seg){
     const pl = (k, uno, varios) => `${k} ${k === "1" ? uno : varios}`;
     return `<li data-escenarios="${esc(repo)}"><b>${pl(n, "escenario aprobado", "escenarios aprobados")} en ${pl(z, "pieza", "piezas")} · ${pl(s, "esencial", "esenciales")}</b> <span class="w">· <code>${esc(repo)}</code></span>${enlace}</li>`; }).join("") + `</ul>`;
   return h + `<p class="w">${TX.escRepite}</p></section>`;
+}
+
+// «5 · Evals» (2.3.1, P113, #2026-12-09-3): cuántos evals tiene cada repositorio, como los contó el seguimiento en el
+// resumen de la carpeta que nombra el valor «Evals:» del paso 5, y debajo, en palabras, cuándo corren y si bloquean. Sin
+// «Evals:» en el paso 5 no hay ficha ni aviso: los evals son opcionales. Nunca «0»
+function seccionEvals(p, dv, seg){
+  const d = dv.evals_paso5 && typeof dv.evals_paso5 === "object" ? dv.evals_paso5 : null;
+  if(!d) return "";
+  const e = dv.evals && typeof dv.evals === "object" && Array.isArray(dv.evals.repos) ? dv.evals : null;
+  let h = `<section class="escen" data-evals><div class="sh"><h3>5 · ${TX.evals}</h3>${e && seg ? `<small>seguimiento del ${fechaT(seg)}</small>` : ""}</div>`;
+  if(!e) h += `<p class="w pide">${TX.evalsSinContar} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
+  else h += `<ul class="plain">` + e.repos.map(r => {
+    const repo = String(r.repo == null ? "" : r.repo), ruta = String(r.ruta == null ? "" : r.ruta);
+    const n = /^\d+$/.test(String(r.evals)) ? String(r.evals) : "";
+    const enlace = REPO_SIMPLE.test(repo) && RUTA_SIMPLE(ruta) ? ` <a href="${esc(`https://github.com/${repo}/blob/HEAD/${ruta}`)}" target="_blank" rel="noopener">${TX.verResumen}</a>` : "";
+    if(r.sin_forma) return `<li data-evals-repo="${esc(repo)}" data-sin-forma>Resumen de evals de <code>${esc(repo)}</code> sin la forma del kit: no se pudieron contar.${enlace}</li>`;
+    if(r.sin || !n || n === "0") return `<li data-evals-repo="${esc(repo)}" data-sin>Sin resumen de evals en <code>${esc(repo)}</code></li>`;
+    return `<li data-evals-repo="${esc(repo)}"><b>${n} ${n === "1" ? "eval" : "evals"}</b> <span class="w">· <code>${esc(repo)}</code> ·</span>${enlace}</li>`; }).join("") + `</ul>`;
+  const texto = String(d.texto == null ? "" : d.texto).trim();
+  if(texto) h += `<p class="w" data-evals-cuando>${esc(texto.charAt(0).toUpperCase() + texto.slice(1))}</p>`;
+  return h + `</section>`;
 }
 
 // lo que se abre en la ventana (F14B, puntos 5 y 5e): el marco, el diseño, un dibujo y las tarjetas de fase y de pieza.
@@ -1270,7 +1293,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.3.0"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.3.1"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}
