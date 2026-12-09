@@ -898,18 +898,24 @@ def step_five_evals(text: str):
         r = next((r for r in rows if r and _clean(r[0]) == "5"), None)
         if r:
             how = _unbracketed(r[4] if len(r) > 4 else "")
+            if _fold(_clean(r[5]) if len(r) > 5 else "").startswith("no aplica"):   # the audit does not judge it either
+                how = ""
             break
     parts = [x.strip() for x in how.split(";") if x.strip()]
     if len(parts) < 3 or not _fold(parts[2]).startswith("evals:"):
         return None
+    if not (_fold(parts[0]).startswith("revisa:") and _fold(parts[1]).startswith("approve:")):
+        return None   # the same order audit.py asks for
     if any(_fold(x).startswith(("evals:", "revisa:", "approve:")) for x in parts[3:]):
         return None
     value = "; ".join(parts[2:]).split(":", 1)[1].strip()
-    m = re.search(r"`([^`]*)`", value)
+    spans = list(re.finditer(r"`([^`]*)`", value))   # the folder: the first span that looks like a path, else the first
+    m = next((s for s in spans if "/" in s.group(1)), spans[0] if spans else None)
     folder = ""
     if m:
-        raw = [x for x in m.group(1).strip().split("/") if x and x != "."]
-        folder = "/".join(raw) if raw and ".." not in raw and not m.group(1).strip().startswith("/") else ""
+        f = m.group(1).strip()
+        raw = [x for x in f.split("/") if x and x != "."]
+        folder = "/".join(raw) if raw and ".." not in raw and not f.startswith("/") and not re.search(r"\s", f) else ""
         value = (value[:m.start()] + " " + value[m.end():])
     texto = re.sub(r"\s+", " ", value).strip(" ·,:-—")
     if not texto and not folder:
