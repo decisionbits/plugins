@@ -20,6 +20,16 @@ next <h3>) says the subtitle; one element data-repo="<owner/repo>" per repositor
 data-proteccion, in this order: "R1", "R2", "pruebas", "R3", "reglas", "R5", each with its sentence and who does it in its
 text, and a state.
 
+Changed in 2.3.0 (P110, approved by Juanjo Jiménez-Alfaro on 2026-12-08, «Sí, todo», with the table of changes to P93
+and P97): there is no section «Protecciones del repositorio». The six lines of each repository are the mechanism of the
+blocking steps of «Cómo se trabaja», behind its «Ver todo»: R1, R2, «pruebas» and R3 in step 4, «reglas» in step 5 and
+R5 in step 6, each an element data-mecanismo inside an element data-repo of its step. Before: one <h3> «Protecciones del
+repositorio» after «Diseño técnico» and before «Plan», with its subtitle, and one data-repo per repository holding its six
+data-proteccion in order. After: the tab has one <h3> «Cómo se trabaja» and none «Protecciones del repositorio»; read
+with «Ver todo» open, the elements data-repo of each repository, in the order of the steps, hold its six data-mecanismo
+in that order, each with its sentence, who does it and its state. The subtitle is no longer looked for: P110's
+scenarios do not keep it.
+
 This file also keeps what P93's board-side tests share (what the board receives, how the section, a repository and a line
 are read): the other P93_* import it. How the section looks and the warning's colour are left to the verification on
 screen.
@@ -33,9 +43,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import flow  # noqa: E402
 import P59_home_without_tabs as P59  # noqa: E402  (how the HTML is read)
 import P91_kit_notice as P91  # noqa: E402  (the complete kit, the «Desarrollo» tab)
+import P61_page_top_to_bottom as P61  # noqa: E402  (the «D» with the project, the tab)
 import copy, html, re  # noqa: E402
 
-TITLE = "Protecciones del repositorio"
+TITLE = "Protecciones del repositorio"   # the old section, which must not be there (P110)
+STEPS = "Cómo se trabaja"                 # where its lines are now: the mechanism of steps 4, 5 and 6
 SUBTITLE = "Lo que impide que un cambio llegue a tus usuarios sin pasar por ti"
 LINES = [("R1", "Ningún cambio entra directo: todos pasan por una propuesta que se puede revisar", "GitHub"),
          ("R2", "Las pruebas corren solas en cada cambio y, si fallan, no se puede publicar", "GitHub"),
@@ -64,17 +76,18 @@ def dv_with(repos=REPOS, rules=RULES, config=CONFIG, keys=True):
 
 
 def section(dv, problems):
-    """(the «Desarrollo» tab, its section «Protecciones del repositorio»), or (h, None) / (None, None) with the reason."""
-    h = P91.development_tab(dv, problems)
+    """(the «Desarrollo» tab with «Ver todo» of the steps open, its section «Cómo se trabaja»), or (h, None) / (None,
+    None) with the reason (P110: the protections are the mechanism of steps 4, 5 and 6, and have no section)."""
+    h = P59.html_of("paginaProyecto", [P61.d_with_development(dv), P91.ID, dict(P61.DEV_TAB, pasos=True)], problems)
     if h is None:
         return None, None
     hs = [t for t, _, _ in P59.headings(h)]
-    if hs.count(TITLE) != 1:
-        problems.append(f"the «Desarrollo» tab has {hs.count(TITLE)} <h3> «{TITLE}» (it must have one): {hs}")
+    if TITLE in hs:
+        problems.append(f"«{TITLE}» still comes out as a section of its own: {hs}")
+    if hs.count(STEPS) != 1:
+        problems.append(f"the «Desarrollo» tab has {hs.count(STEPS)} <h3> «{STEPS}» (it must have one): {hs}")
         return h, None
-    if "Diseño técnico" in hs and "Plan" in hs and not hs.index("Diseño técnico") < hs.index(TITLE) < hs.index("Plan"):
-        problems.append(f"«{TITLE}» is not after «Diseño técnico» and before «Plan»: {hs}")
-    return h, P59.section(h, TITLE)
+    return h, P59.section(h, STEPS)
 
 
 def element(h, attribute, value):
@@ -98,35 +111,50 @@ def warned(el):
     return bool(re.search(r"\bdata-aviso\b", el))
 
 
+def repo_blocks(sec, repo):
+    """Every element data-repo=repo of the section, in order (one per blocking step since P110)."""
+    out, rest = [], sec or ""
+    while True:
+        el, at = element(rest, "data-repo", repo)
+        if at < 0:
+            return out
+        out.append(el)
+        rest = rest[at + len(el):]
+
+
+def keys_of(sec, repo):
+    """The lines of a repository, in the order they come out."""
+    return [k for b in repo_blocks(sec, repo) for k in re.findall(r"\bdata-mecanismo\s*=\s*[\"']([^\"']+)[\"']", b)]
+
+
 def line(sec, repo, key, problems):
-    """The HTML of the line `key` of `repo` in the section, or None with the reason."""
-    r, at = element(sec, "data-repo", repo)
-    if at < 0:
-        problems.append(f"«{TITLE}» has no element data-repo=\"{repo}\"")
+    """The HTML of the line `key` of `repo` in the section (an element data-mecanismo inside one of its data-repo), or
+    None with the reason."""
+    blocks = repo_blocks(sec, repo)
+    if not blocks:
+        problems.append(f"«{STEPS}» has no element data-repo=\"{repo}\"")
         return None
-    el, at = element(r, "data-proteccion", key)
-    if at < 0:
-        problems.append(f"the repository {repo} has no line data-proteccion=\"{key}\"")
-        return None
-    return el
+    for b in blocks:
+        el, at = element(b, "data-mecanismo", key)
+        if at >= 0:
+            return el
+    problems.append(f"the repository {repo} has no line data-mecanismo=\"{key}\"")
+    return None
 
 
 def scenarios(inf):
     problems = []
     h, sec = section(dv_with(), problems)
     if sec is not None:
-        if SUBTITLE not in P59.text_of(sec):
-            problems.append(f"«{TITLE}» does not say «{SUBTITLE}»: «{P59.text_of(sec)[:200]}»")
         starts = [element(sec, "data-repo", r)[1] for r in REPOS]
         if any(s < 0 for s in starts):
-            problems.append(f"«{TITLE}» does not have one element data-repo per repository {REPOS}")
+            problems.append(f"«{STEPS}» does not have one element data-repo per repository {REPOS}")
         elif starts != sorted(starts):
-            problems.append(f"«{TITLE}» does not list the repositories in their order {REPOS}")
+            problems.append(f"«{STEPS}» does not list the repositories in their order {REPOS}")
         for repo in REPOS:
-            r, at = element(sec, "data-repo", repo)
-            if at < 0:
+            if not repo_blocks(sec, repo):
                 continue
-            got = re.findall(r"\bdata-proteccion\s*=\s*[\"']([^\"']+)[\"']", r)
+            got = keys_of(sec, repo)
             if got != KEYS:
                 problems.append(f"the repository {repo} has the lines {got}, not {KEYS}")
             for key, sentence, who in LINES:

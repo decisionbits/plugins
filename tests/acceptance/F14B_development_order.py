@@ -23,6 +23,10 @@ Changed in 2.2.4 with Juanjo Jiménez-Alfaro's yes of 2026-12-06 (P93, decisionb
 holds five, «Protecciones del repositorio» between «Diseño técnico» and «Plan»; the rest of the order is the same.
 Changed in 2.2.5 with Juanjo Jiménez-Alfaro's yes of 2026-12-07 (P97, scenario 8, «Sí, los 12»): the group holds six,
 «Escenarios de prueba» between «Protecciones del repositorio» and «Plan»; the rest of the order is the same.
+Changed in 2.3.0 with Juanjo Jiménez-Alfaro's yes of 2026-12-08 (P110, scenario 8, and the changes to P93 and P97): the
+group holds five again, numbered by their step: «1 · Alcance», «2 · Prototipos», «2 · Diseño técnico», «3 · Plan» and
+«4 · Escenarios de prueba»; «Protecciones del repositorio» leaves the group (its lines go to «Cómo se trabaja»). A
+heading of the group is read with its step's number or without it (P59.unnumbered); the rest is checked as before.
 """
 import pathlib, sys
 
@@ -138,8 +142,8 @@ def scenarios(inf):
         g = re.search(r"""<div\b[^>]*\bclass\s*=\s*["']base["'][^>]*>""", h)
         if not g or "Base del desarrollo" not in h[g.end():g.end() + 200]:
             problems.append("the page has no group «Base del desarrollo» (div.base with its label)")
-        elif [t for t, s0, _ in P59.headings(h) if s0 > g.end()][:6] != ["Alcance", "Prototipos", TECH, "Protecciones del repositorio", "Escenarios de prueba", "Plan"]:
-            problems.append(f"«Base del desarrollo» does not hold «Alcance», «Prototipos», «{TECH}», «Protecciones del repositorio», «Escenarios de prueba» and «Plan» in that order")
+        elif [P59.unnumbered(t) for t, s0, _ in P59.headings(h) if s0 > g.end()][:5] != ["Alcance", "Prototipos", TECH, "Plan", "Escenarios de prueba"]:
+            problems.append(f"«Base del desarrollo» does not hold «Alcance», «Prototipos», «{TECH}», «Plan» and «Escenarios de prueba» in that order")
         # «Diseño técnico»: the design's line and the architecture's, with «Abrir», and the drawings; nothing missing
         q = P59.section(h, TECH)
         for key, words in (("diseno", ("Diseño", "Abrir")), ("arquitectura", ("Arquitectura", "generada del diseño", "Abrir"))):
@@ -214,7 +218,7 @@ def scenarios(inf):
     dv["prototipos"] = []
     h = page(dv, problems)
     if h is not None:
-        if "Prototipos" not in [t for t, _, _ in P59.headings(h)]:
+        if "Prototipos" not in [P59.unnumbered(t) for t, _, _ in P59.headings(h)]:
             problems.append("with no prototypes, the page has no <h3> «Prototipos»")
         elif "Sin prototipos todavía" not in P59.text_of(P59.section(h, "Prototipos")):
             problems.append(f"with no prototypes, «Prototipos» does not say «Sin prototipos todavía»: «{P59.text_of(P59.section(h, 'Prototipos'))[:120]}»")

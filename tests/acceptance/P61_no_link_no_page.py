@@ -9,6 +9,9 @@ tables) and without the two HTML pages, and through paginaProyecto(D, "ventas--p
 view.html, run with node over P59's «D» with the development data that generator left.
 Usage, from the repository root: python3 -I tests/acceptance/P61_no_link_no_page.py (0 passes, 1 fails, 2 could not be
 set up).
+Changed in 2.3.0 with Juanjo Jiménez-Alfaro's yes of 2026-12-08 (P110, scenario 8): the sections of «Base del
+desarrollo» carry their step's number («3 · Plan»); a heading of the base is read with that number or without it
+(P59.unnumbered), and the rest is checked as before.
 """
 import pathlib, sys
 
@@ -37,7 +40,7 @@ def scenarios(inf):
                 problems.append(f"the generator wrote {path}: only the skill development writes the pages")
         h = P59.html_of("paginaProyecto", [d_with_development(d), PORTAL_ID, DEV_TAB], problems)
         if h is not None:
-            if "Prototipos" not in [t for t, _, _ in P59.headings(h)]:
+            if "Prototipos" not in [P59.unnumbered(t) for t, _, _ in P59.headings(h)]:
                 problems.append("the page of ventas--portal has no <h3> «Prototipos»: it is not a development project's page")
             for _, a, _ in with_tag(h, "data-proto"):
                 if a.get("data-proto") in FROM_DRAWING:

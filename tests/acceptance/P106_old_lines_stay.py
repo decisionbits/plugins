@@ -14,6 +14,11 @@ new template must start with its bytes; what follows is, first, one line «| Tip
 with the row «Datos de prueba», the last of «Verificación»), then only blank lines up to «## Cómo se trabaja», and the
 only «## » headings after it are «## Cómo se trabaja» and «## Huecos aceptados», in that order.
 
+Changed in 2.3.0 by P110 (its scenario 11, approved by Juanjo Jiménez-Alfaro on 2026-12-08, «Sí, todo»), as this
+scenario foresaw («hasta P110, que la cambia con su propio escenario»): the comparison is made with P110's sentence put
+back as the old one, once, and the sentence of «Verificación» counts as there in either form. Before: the template had to
+start with 2.2.9's bytes as it was, and the sentence had to say «arriba de «Protecciones del repositorio»». Everything
+else is checked as before, byte for byte.
 This file also holds what the other P106_* files share: where the templates are, and how a section and its table are
 read as text.
 Usage, from the repository root: python3 -I tests/acceptance/P106_old_lines_stay.py (0 passes, 1 fails, 2 could not be
@@ -34,6 +39,9 @@ CLAUDE_MD = TEMPLATES / "claude-md.md"
 OLD_COMMIT = "164b6f4"   # 2.2.9 on main (P103 + P104 + P105 · 2.2.9, #195)
 OLD_PATH = "plugins/decisionbits-local/skills/development/templates/configuration.md"
 THE_SENTENCE = "arriba de «Protecciones del repositorio»"
+# P110 (scenario 11): the only approved change to the lines of 2.2.9, undone before comparing
+P110_OLD = "El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio»."
+P110_NEW = "El tablero muestra las dos primeras filas en los pasos 5 y 6 de «Cómo se trabaja»."
 NEW_SECTIONS = ["## Cómo se trabaja", "## Huecos aceptados"]
 
 
@@ -99,6 +107,8 @@ def scenarios(rep):
     old, new = old_template(), CONFIGURATION.read_bytes() if CONFIGURATION.is_file() else None
     if new is None:
         raise flow.Montaje(f"there is no {CONFIGURATION.relative_to(REPO)}")
+    if new.decode("utf-8").count(P110_NEW) == 1:   # P110's approved change, undone once
+        new = new.decode("utf-8").replace(P110_NEW, P110_OLD).encode("utf-8")
     old_lines, new_lines = old.decode("utf-8").split("\n"), new.decode("utf-8").split("\n")
     if old_lines and old_lines[-1] == "":
         old_lines = old_lines[:-1]
@@ -126,7 +136,7 @@ def scenarios(rep):
     if text.count("| Tipo de producto |") != 1:
         problems.append(f"the row «Tipo de producto» is there {text.count('| Tipo de producto |')} times, not once")
     if THE_SENTENCE not in text:
-        problems.append(f"the sentence of «Verificación» with «{THE_SENTENCE}» is gone")
+        problems.append(f"the sentence of «Verificación» with «{THE_SENTENCE}» (or P110's) is gone")
     rep.escenario("Lo de antes no se mueve (esencial)", problems)
 
 

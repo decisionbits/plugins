@@ -55,6 +55,10 @@ SCRIPT_RENAMES = {
 # else of the template may change. Juanjo Jiménez-Alfaro approved this exception to scenario 3 on 2026-12-06.
 APPROVED_CHANGES = {
     "skills/development/plantillas/configuracion.md": [
+        # 2.3.0 (P110, scenario 11, approved by Juanjo Jiménez-Alfaro on 2026-12-08): the board shows the two first rows in
+        # steps 5 and 6 of «Cómo se trabaja». First in the list: P93's change below brings the sentence it replaces
+        ("El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».",
+         "El tablero muestra las dos primeras filas en los pasos 5 y 6 de «Cómo se trabaja»."),
         ("Dónde encuentra la verificación la aplicación antes del sí (decisión tecnologia/metodologia-desarrollo#2026-11-19-8).",
          'Dónde se prueba la aplicación antes del sí, y qué pasa al darlo (decisiones tecnologia/metodologia-desarrollo#2026-11-19-8 y decisionbits-product/plugin#2026-12-06-8). El tablero muestra las dos primeras filas arriba de «Protecciones del repositorio».'),
         ("entorno de prueba] |\n| Cuentas de prueba |", "entorno de prueba] |\n" + '| Al unir | [Qué pasa cuando quien acepta une: «se publica sola»; «la despliega después [quién]»; o «pasa por la revisión de la tienda, y la envía [quién]». Con varios repositorios que publican distinto, uno por uno: «web: …; app: …»] |' + "\n| Cuentas de prueba |"),

@@ -25,6 +25,9 @@ three steps in view and «Ver todo»; the rules and the open items with ver.func
 with «Alcance», «Prototipos», «Diseño técnico» and «Plan»; the design's line goes down to «Diseño técnico».
 Usage, from the repository root: python3 -I tests/acceptance/P61_page_top_to_bottom.py (0 passes, 1 fails, 2 could not
 be set up).
+Changed in 2.3.0 with Juanjo Jiménez-Alfaro's yes of 2026-12-08 (P110, scenario 8): the sections of «Base del
+desarrollo» carry their step's number («3 · Plan»); a heading of the base is read with that number or without it
+(P59.unnumbered), and the rest is checked as before.
 """
 import pathlib, sys
 
@@ -298,7 +301,7 @@ def check_page(h, problems, what, full=True):
     reglas» shows its first steps and «Ver todo»; with ver.funciona, everything)."""
     P59.check_order(problems, what, h, H_DEVELOPMENT)   # the tab «Desarrollo» (F14B: the seven, from the top)
     no_drawing_or_tabs(problems, what, h)
-    if any(t not in [x for x, _, _ in P59.headings(h)] for t in H_DEVELOPMENT):
+    if any(t not in [P59.unnumbered(x) for x, _, _ in P59.headings(h)] for t in H_DEVELOPMENT):
         return   # without its sections there is nothing to look at inside: check_order() already said it
     # «Qué es» and, since F14B, «Alcance», «Cómo funciona» and «Reglas» in their own sections
     dev = h[[s for x, s, _ in P59.headings(h) if x == "Qué es"][0]:]
@@ -386,7 +389,7 @@ def scenarios(inf):
     if h is not None:
         q = P59.section(h, "Qué es")
         tq = P59.text_of(q)
-        if "Qué es" not in [t for t, _, _ in P59.headings(h)]:
+        if "Qué es" not in [P59.unnumbered(t) for t, _, _ in P59.headings(h)]:
             problems.append("with a design from before, the page of ventas--portal has no <h3> «Qué es»")
         else:
             if P05.OBJETIVO not in tq:
@@ -410,7 +413,7 @@ def scenarios(inf):
     h = P59.html_of("paginaProyecto", [d_with_development(dev_by_hand()), PORTAL_ID], problems)
     if h is not None:
         P59.check_order(problems, "the tab «Proyecto» of ventas--portal", h, P59.H_PROJECT)
-        ts = [t for t, _, _ in P59.headings(h)]
+        ts = [P59.unnumbered(t) for t, _, _ in P59.headings(h)]
         if any(t in ts for t in H_DEVELOPMENT):
             problems.append(f"the tab «Proyecto» of ventas--portal brings the development part: {ts}")
         tabs = [P59.text_of(m.group(1)) for m in re.finditer(r"""role\s*=\s*["']tab["'][^>]*>(.*?)</""", h, re.S | re.I)]
@@ -419,7 +422,7 @@ def scenarios(inf):
     # a project without «Desarrollo»: none of this
     h = P59.html_of("paginaProyecto", [d_with_development(dev_by_hand()), "ventas--cuentas"], problems)
     if h is not None:
-        ts = [t for t, _, _ in P59.headings(h)]
+        ts = [P59.unnumbered(t) for t, _, _ in P59.headings(h)]
         for t in H_DEVELOPMENT:
             if t in ts:
                 problems.append(f"the page of ventas--cuentas, without «Desarrollo», brings the <h3> «{t}»")

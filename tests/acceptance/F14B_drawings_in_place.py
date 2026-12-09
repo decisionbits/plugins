@@ -19,6 +19,9 @@ be set up).
 
 Changed in 2.0.1 with Juanjo Jiménez-Alfaro's yes of 2026-12-05: the drawings go in «Diseño técnico», under the design
 and the architecture they come from, and that section is always there.
+Changed in 2.3.0 with Juanjo Jiménez-Alfaro's yes of 2026-12-08 (P110, scenario 8): the sections of «Base del
+desarrollo» carry their step's number («3 · Plan»); a heading of the base is read with that number or without it
+(P59.unnumbered), and the rest is checked as before.
 """
 import pathlib, sys
 
@@ -106,7 +109,7 @@ def scenarios(inf):
         # the page: one button per drawing, and their modals
         h = page(d, problems)
         if h is not None:
-            if H_DRAWINGS not in [t for t, _, _ in P59.headings(h)]:
+            if H_DRAWINGS not in [P59.unnumbered(t) for t, _, _ in P59.headings(h)]:
                 problems.append(f"with the two pages, the page has no <h3> «{H_DRAWINGS}»")
             else:
                 s = P59.section(h, H_DRAWINGS)

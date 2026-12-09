@@ -279,9 +279,23 @@ def headings(h):
     return [(text_of(m.group(1)), m.start(), m.end()) for m in re.finditer(r"<h3\b[^>]*>(.*?)</h3\s*>", h, re.S | re.I)]
 
 
+# 2.3.0 (P110, scenario 8, approved by Juanjo Jiménez-Alfaro on 2026-12-08 with the changes to P93 and P97): the
+# sections of «Base del desarrollo» carry the number of their step («1 · Alcance»). Where a test names a section of the
+# base, it is found with exactly that number in front, or without it; no other prefix is admitted.
+BASE_STEPS = {"Alcance": "1", "Prototipos": "2", "Diseño técnico": "2", "Plan": "3", "Escenarios de prueba": "4"}
+
+
+def unnumbered(t):
+    """A heading of the base without its step's number («3 · Plan» -> «Plan»); any other heading as it is."""
+    for title, n in BASE_STEPS.items():
+        if t == f"{n} · {title}":
+            return title
+    return t
+
+
 def check_order(problems, what, h, expected_all):
     """That each expected heading is there once as an <h3>, in that order."""
-    ts = [t for t, _, _ in headings(h)]
+    ts = [unnumbered(t) for t, _, _ in headings(h)]
     for e in expected_all:
         n = ts.count(e)
         if n != 1:
@@ -295,7 +309,7 @@ def section(h, title):
     """The HTML between the <h3> «title» and the next <h3> (or the end); '' if it is not there."""
     ts = headings(h)
     for i, (t, _, end) in enumerate(ts):
-        if t == title:
+        if t == title or unnumbered(t) == title:
             return h[end:ts[i + 1][1]] if i + 1 < len(ts) else h[end:]
     return ""
 

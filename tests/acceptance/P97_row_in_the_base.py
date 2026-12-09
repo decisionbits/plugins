@@ -25,6 +25,11 @@ From the three places the counts go through (decided in the scenarios' brief):
   SUMMARY.md and https://github.com/muestra/api/blob/HEAD/tests/aceptacion/RESUMEN.md, the follow-up's date (as
   `datetime="2026-12-01"`, «2026-12-01», or as the page writes dates, «1 dic 2026» or «1 dic»), and the two sentences.
 
+Changed in 2.3.0 (P110, scenario 8, approved by Juanjo Jiménez-Alfaro on 2026-12-08 with the table of changes to
+P97, «P97 · 8»): before, the section sat between «Protecciones del repositorio» and «Plan»; after, it is «4 · Escenarios
+de prueba», right after «3 · Plan», and «Protecciones del repositorio» is no longer a section of the base. The heading is
+read with its step's number or without it (P59.unnumbered); the rest is checked as before.
+
 This file also keeps what P97's board-side tests share (the follow-up with the block, what the board receives, the
 section, its links): the other P97_* import it. How the section looks and where it sits is left to the verification on
 screen.
@@ -44,7 +49,7 @@ import P92_follow_up_writes_version as V  # noqa: E402  (dev_view inside the tes
 import copy, html, json, re  # noqa: E402
 
 TITLE = "Escenarios de prueba"
-BEFORE, AFTER = "Protecciones del repositorio", "Plan"
+BEFORE = "Plan"   # 2.3.0 (P110): before, between «Protecciones del repositorio» and «Plan»
 SENTENCES = ("Todas las pruebas corren solas en cada cambio que se propone.",
              "Las esenciales se vuelven a comprobar, aparte, en la verificación de cada fase posterior.")
 LINK_TEXT = "Ver el resumen ↗"
@@ -155,12 +160,12 @@ def section(dv, problems):
     h = P91.development_tab(dv, problems)
     if h is None:
         return None, None
-    hs = [t for t, _, _ in P59.headings(h)]
+    hs = [P59.unnumbered(t) for t, _, _ in P59.headings(h)]
     if hs.count(TITLE) != 1:
         problems.append(f"the «Desarrollo» tab has {hs.count(TITLE)} <h3> «{TITLE}» (it must have one): {hs}")
         return h, None
-    if BEFORE not in hs or AFTER not in hs or not hs.index(BEFORE) < hs.index(TITLE) < hs.index(AFTER):
-        problems.append(f"«{TITLE}» is not after «{BEFORE}» and before «{AFTER}»: {hs}")
+    if BEFORE not in hs or hs.index(TITLE) != hs.index(BEFORE) + 1:
+        problems.append(f"«{TITLE}» is not right after «{BEFORE}»: {hs}")
     return h, P59.section(h, TITLE)
 
 

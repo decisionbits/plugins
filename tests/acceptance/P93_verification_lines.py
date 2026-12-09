@@ -15,6 +15,10 @@ From three places:
 - the page, as P93_board_shows_protections.py runs it, with «verificacion» given: the section has an element
   data-linea="prueba" and one data-linea="al-unir", both before the first data-repo, which say «Antes de tu sí se prueba
   en: <the cell>» and «Cuando aceptas: <the cell>», without data-aviso; a cell with «<script>» or a link is escaped.
+Changed in 2.3.0 (P110, approved by Juanjo Jiménez-Alfaro on 2026-12-08 with the table of changes to P93): before, the
+two lines opened «Protecciones del repositorio», before the repositories, as data-linea="prueba" and "al-unir"; after,
+they come out in «Cómo se hace» (data-col="como") of step 5 and step 6 of «Cómo se trabaja», each with its label and
+the cell as written, without data-aviso and escaped. The reader and the generator are checked as before.
 Usage, from the repository root: python3 -I tests/acceptance/P93_verification_lines.py (0 passes, 1 fails, 2 could not
 be set up).
 """
@@ -64,15 +68,19 @@ def dv_with_verification(v):
     return dv
 
 
+STEP_OF = {"prueba": "5", "al-unir": "6"}   # 2.3.0 (P110): each line is in «Cómo se hace» of its step
+
+
 def lines_of(sec, problems):
     """{key: (the element's HTML, where it starts)} of the two lines, with what is missing in problems."""
     out = {}
     for key, _ in LINES:
-        el, at = S.element(sec, "data-linea", key)
-        if at < 0:
-            problems.append(f"«{S.TITLE}» has no element data-linea=\"{key}\"")
+        row, at = S.element(sec, "data-paso", STEP_OF[key])
+        el, at2 = S.element(row, "data-col", "como") if at >= 0 else ("", -1)
+        if at2 < 0:
+            problems.append(f"«{S.STEPS}» has no «Cómo se hace» (data-col=\"como\") in step {STEP_OF[key]}")
         else:
-            out[key] = (el, at)
+            out[key] = (el, at + at2)
     return out
 
 
@@ -94,7 +102,6 @@ def scenarios(inf):
         problems.append(f"the generator's verificacion is {json.dumps(d.get('verificacion'), ensure_ascii=False)[:240]}, not {json.dumps(WANT, ensure_ascii=False)}")
     h, sec = S.section(dv_with_verification(dict(WANT)), problems)
     if sec is not None:
-        first = S.element(sec, "data-repo", "muestra/portal")[1]
         got = lines_of(sec, problems)
         for (key, label), value in zip(LINES, (WHERE, ON_MERGE)):
             if key not in got:
@@ -105,14 +112,12 @@ def scenarios(inf):
                 problems.append(f"the line {key} does not say «{label} {value}»: «{t[:200]}»")
             if S.warned(el):
                 problems.append(f"the line {key}, written, is marked as a warning")
-            if first >= 0 and at > first:
-                problems.append(f"the line {key} comes after the repositories")
     bad = {"donde_corre": "<script>alert(1)</script>", "al_unir": '<a href="https://malo.test/">se publica</a>'}
     h, sec = S.section(dv_with_verification(bad), problems)
     if sec is not None:
         for b, what in (("<script", "a <script>"), ('<a href="https://malo.test', "a link")):
             if b in sec:
-                problems.append(f"«{S.TITLE}» carries {what} from «Verificación», not escaped")
+                problems.append(f"«{S.STEPS}» carries {what} from «Verificación», not escaped")
     inf.escenario("The two lines (esencial)", problems)
 
 

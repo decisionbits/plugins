@@ -70,7 +70,7 @@ from context_core.minimum import puerta_de_escritura  # noqa: E402
 # entregables/_ARCHIVO/ never counts as in force
 from context_core.archive import resolver as _resolver, tipo_de_cierre, fila_archivada, ARCHIVO  # noqa: E402
 from context_core.development import seccion_desarrollo, DESIGN, PLAN, FOLLOW_UP, ARCHITECTURE, REPOSITORY_CONFIG, PLATFORM  # noqa: E402
-from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of, configuration_states, configuration_verification, _header as _dv_header  # noqa: E402
+from context_core.dev_view import vista_desarrollo, drawing_pages, prototypes_of, configuration_states, configuration_verification, configuration_steps, configuration_platform, configuration_gaps, _header as _dv_header  # noqa: E402
 # --- fin de quién escribe ---
 ROOT = pathlib.Path(sys.argv[1])
 # 1.25.3: the folder hangs from $HOME/mnt with the last segment of its path as its name, or with «<parent>--<segment>» if another
@@ -1676,6 +1676,10 @@ for a in guide_areas:
             pdoc["_desarrollo"]["configuracion_repos"] = configuration_states(_cfg_txt or "", sec_.repositories) if _cfg else None
             # and where the version is tried before the yes and what happens on giving it (scenarios 21 to 23)
             pdoc["_desarrollo"]["verificacion"] = configuration_verification(_cfg_txt or "") if _cfg else None
+            # 2.3.0 (P110): «Cómo se trabaja», the platform (PL2) and the accepted gaps, as written; nothing is migrated
+            pdoc["_desarrollo"]["como_se_trabaja"] = configuration_steps(_cfg_txt or "") if _cfg else None
+            pdoc["_desarrollo"]["plataforma"] = configuration_platform(_cfg_txt or "") if _cfg else None
+            pdoc["_desarrollo"]["huecos"] = configuration_gaps(_cfg_txt or "") if _cfg else None
             plan_by_state(pdoc["_desarrollo"], read_development(sec_.paths.get(PLAN, "")))
             # 2.0.0 (F14B, Juanjo's comment of 2026-12-04): the design, the plan and the architecture stay in «Documentos», but
             # their rows link to the Desarrollo tab; the board knows them by their file in this project's entregables/

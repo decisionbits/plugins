@@ -12,6 +12,9 @@ From two places:
 - the page, as P93_board_shows_protections.py runs it: with «verificacion» None (no file), without the key, and with
   both values "", each line (data-linea «prueba» and «al-unir») says «Sin escribir: falta «Dónde corre» en la
   configuración del proyecto» or «… «Al unir» …», with data-aviso.
+Changed in 2.3.0 (P110, approved by Juanjo Jiménez-Alfaro on 2026-12-08 with the table of changes to P93): before, each
+line said «Sin escribir: falta …», with data-aviso; after, the step it belongs to (5 for «Dónde corre», 6 for «Al unir»)
+comes out «sin declarar» in its «Estado» (data-col="estado"), with data-aviso on its row. The reader is checked as before.
 Usage, from the repository root: python3 -I tests/acceptance/P93_verification_missing.py (0 passes, 1 fails, 2 could
 not be set up).
 """
@@ -54,12 +57,16 @@ def scenarios(inf):
         h, sec = S.section(dv, problems)
         if sec is None:
             continue
-        for key, (el, _) in L.lines_of(sec, problems).items():
-            t = re.sub(r"\s+", " ", P59.text_of(el))
-            if SAYS[key] not in t:
-                problems.append(f"{what}, the line {key} does not say «{SAYS[key]}»: «{t[:200]}»")
-            if not S.warned(el):
-                problems.append(f"{what}, the line {key} is not marked as a warning (data-aviso)")
+        for key, n in L.STEP_OF.items():
+            row, at = S.element(sec, "data-paso", n)
+            if at < 0:
+                problems.append(f"{what}: «{S.STEPS}» has no row data-paso=\"{n}\"")
+                continue
+            st, _ = S.element(row, "data-col", "estado")
+            if "sin declarar" not in P59.text_of(st):
+                problems.append(f"{what}, step {n} ({key}) does not say «sin declarar»: «{P59.text_of(st)[:120]}»")
+            if not re.match(r"<[^>]*\bdata-aviso\b", row):
+                problems.append(f"{what}, step {n} ({key}) is not marked as a warning (data-aviso)")
     inf.escenario("What is missing", problems)
 
 
