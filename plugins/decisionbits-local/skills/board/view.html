@@ -201,17 +201,21 @@ ul.est-proy .pl{border:0;background:none;padding:0;color:var(--accent);font-weig
 .base{border-left:3px solid var(--accent);padding-left:14px;margin:26px 0 0}
 .base-h{margin:0 0 12px} .base-t{margin:0;font:700 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .base-h .w{margin:2px 0 0}
-.dtec .de{margin-left:18px;position:relative} .dtec .doc-dev.de{border-top:0;margin-top:4px;padding-top:2px}
-.dtec .de::before{content:"↳";position:absolute;left:-18px;color:var(--soft)}
-.dtec .dibs.de::before{content:none} .dtec .sub-h.de{margin-top:12px;padding-top:0;border-top:0}
+.dtec .bloque{display:grid;grid-template-columns:190px 1fr;gap:6px 18px;padding:14px 0;border-top:1px solid var(--line)}
+.dtec .bloque:first-of-type{border-top:0;padding-top:6px} .dtec .bloque-h .w{margin:2px 0 0;font-size:13px}
+.dtec .bloque-c .vacio{margin:0} .dtec .bloque-c .dibs + .vacio{margin-top:10px}
+.dib .f{color:var(--soft);font-size:13px} .dib .ab{color:var(--accent);font-size:13px;margin-top:4px} .dib code{white-space:normal;word-break:break-all}
+a.dib{text-decoration:none;color:inherit} .dib-w{display:flex} .dib-w > .dib{flex:1}
+@media (max-width:760px){.dtec .bloque{grid-template-columns:1fr}}
 .dtec code.pedir{white-space:normal;user-select:all}
+.ir-esc{display:block;margin-top:4px} .como-l{display:block} .como-l + .como-l{margin-top:2px} .como-l b{font-weight:600}
 section.funciona .more{margin-top:6px}
 @media (max-width:760px){.base{padding-left:8px}}
 .sub-h0{font-weight:600;margin:4px 0 0}
 .doc-dev{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:14px}
 .dibs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .dib{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:12px 14px}
-.dib span{font-size:13px;color:var(--accent)} .dib:hover{border-color:var(--accent)}
+.dib b{font-weight:600;color:var(--ink)} .dib:hover{border-color:var(--accent)} div.dib:hover{border-color:var(--line)}
 /* F14B (punto 5e): fases y piezas que abren su tarjeta; las fases terminadas, plegadas al principio (P98); las horas */
 .fase-b{all:unset;cursor:pointer;border-radius:4px} .fase-b:hover b{color:var(--accent)} .fase-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pz button{font:500 12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--card);color:var(--ink);position:relative}
@@ -319,12 +323,12 @@ body.con-modal{overflow:hidden}
 const TX = {
   estatus: "Estatus", sinEstatus: "Sin estatus todavía.", alcance: "Alcance",
   entra: "Entra", noEntra: "No entra", comoFunciona: "Cómo funciona y reglas", reglas: "Reglas", abierto: "Lo que está abierto", prototipos: "Prototipos",
-  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", diseno2: "Diseño", diseno2Sub: "Lo que aprueba quien acepta, y lo que Claude genera de ello.", disenoAprobado: "Diseño", protoSub: "se aprueban con el diseño", dibujosDe: "Diagramas", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio", escenarios: "Escenarios de prueba", verResumen: "Ver el resumen ↗",
+  sinPrototipos: "Sin prototipos todavía.", disenoTecnico: "Diseño técnico", diseno2: "Diseño", diseno2Sub: "Lo que aprueba quien acepta, y lo que Claude genera de ello.", disenoAprobado: "Diseño", disenoSub: "Lo aprueba quien acepta.", protoSub: "Se aprueban con el diseño.", tecnicoSub: "Lo genera Claude del diseño.", protoEnlace: "Prototipo, en otra página", protoPagina: "Prototipo", diagrama: "Diagrama", plan: "Plan", abrir: "Abrir", protecciones: "Protecciones del repositorio", escenarios: "Escenarios de prueba", escenariosPaso4: "Quien acepta aprueba los escenarios de cada pieza antes de construirla; están más abajo, en", verResumen: "Ver el resumen ↗",
   escRepite: "Todas las pruebas corren solas en cada cambio que se propone. Las esenciales se vuelven a comprobar, aparte, en la verificación de cada fase posterior.",
   evals: "Evals", evalsSinContar: "Sin contar: el último seguimiento no cuenta los evals; el próximo los contará. Pídelo a Claude:",
   escSinComprobar: "Sin comprobar: el último seguimiento no dice cuántos escenarios hay aprobados. Pídelo a Claude:",
   proteccionesSub: "Lo que impide que un cambio llegue a tus usuarios sin pasar por ti.", sinRepos: "La sección «Desarrollo» del proyecto no nombra ningún repositorio.",
-  sePrueba: "Antes de tu sí se prueba en:", alAceptar: "Cuando aceptas:", sinEscribir: fila => `Sin escribir: falta «${fila}» en la configuración del proyecto`,
+  sePrueba: "Antes de tu sí se prueba en:", loCubre: "lo cubre:", quienRevisa: "Quién revisa:", revisaKit: "el kit de Decisionbits, con revisores de Claude que no vieron cómo se construyó", revisaShip: "Claude Ship, en GitHub", approveNombre: "Aprobación automática (Claude Approvals):", approveNo: "no se usa: nada se aprueba solo", approveComenta: "solo comenta; no aprueba", alAceptar: "Cuando aceptas:", sinEscribir: fila => `Sin escribir: falta «${fila}» en la configuración del proyecto`,
   protQue: "Qué protege", protQuien: "Quién", protEstado: "Estado", sinReglas: "Este repositorio aún no tiene las reglas.", sinComprobarConf: "Lo que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
   sinConfiguracion: "El proyecto aún no tiene la configuración de los repositorios, donde se anota lo que se comprueba. Pídesela a Claude:",
   sinComprobarResto: "Lo demás que dice «Sin comprobar» se comprueba con la auditoría. Pídesela a Claude:",
@@ -850,27 +854,38 @@ function seccionDesarrollo(p, dv, ver, hoy, org){
   if((d.alcance || []).length) h += `<section class="alcance" data-alcance="diseno"><div class="sh"><h3>1 · ${TX.alcance}</h3></div><p class="sub-h0">${TX.entra}</p>${lista(d.alcance)}${d.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(d.no_entra)}</p>` : ""}</section>`;
   else if(ap) h += `<section class="alcance" data-alcance="proyecto"><div class="sh"><h3>1 · ${TX.alcance}</h3></div>${ap.intro ? `<p class="pq">${inline(ap.intro)}</p>` : ""}<p class="sub-h0">${TX.entra}</p>${lista(ap.entra)}${ap.no_entra ? `<p class="sub-h0">${TX.noEntra}</p><p class="pq">${inline(ap.no_entra)}</p>` : ""}</section>`;
   else h += `<section class="alcance"><div class="sh"><h3>1 · ${TX.alcance}</h3></div><p class="vacio">${TX.sinAlcance}</p></section>`;
-  // «2 · Diseño» (2.3.3, P111): un solo bloque, en este orden: el diseño aprobado, sus prototipos (que se aprueban con él) y
-  // el diseño técnico que se genera de él, con sus dos dibujos debajo; lo que falta lo dice, con la frase para pedírselo
+  // «2 · Diseño» (2.3.3, P111; recompuesto en 2.3.4): tres bloques en filas, cada uno con su rótulo a la izquierda y sus
+  // documentos como tarjetas iguales (nombre, fecha o qué es, «Abrir»): el diseño aprobado, sus prototipos (que se aprueban
+  // con él) y el diseño técnico que se genera de él, con sus dos diagramas al lado; lo que falta lo dice, con la frase para pedírselo
   const pr = dv.prototipos || [], dib = dv.dibujos || [], pedir = `genera la arquitectura de ${p.nombre || p.id}`;
+  const tarjeta = (nombre, que, abre) => `<b>${nombre}</b>${que ? `<span class="f">${que}</span>` : ""}${abre ? `<span class="ab">${abre}</span>` : ""}`;
+  const enCarpeta = r => `<span class="f">en la carpeta: <code>${esc(r || "")}</code></span>`;
+  const bloque = (k, titulo, sub, cuerpo) => `<div class="bloque" data-bloque="${k}"><div class="bloque-h"><p class="sub-h0">${titulo}</p>${sub ? `<p class="w">${sub}</p>` : ""}</div><div class="bloque-c">${cuerpo}</div></div>`;
   h += `<section class="dtec"><div class="sh"><h3>2 · ${TX.diseno2}</h3></div><p class="w">${TX.diseno2Sub}</p>`;
-  h += `<div class="bloque" data-bloque="diseno"><p class="sub-h0">${TX.disenoAprobado}</p>`;
-  if(fd.ruta) h += `<div class="doc-dev" data-doc-dev="diseno"><span><b>Diseño</b>${fd.actualizado ? " del " + fmtD(fd.actualizado) : ""}</span>${dv.diseno_texto ? `<button type="button" class="chip" data-abrir="diseno" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fd.ruta)}</code></span>`}</div>`;
-  else h += `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`;
-  h += `</div><div class="bloque" data-bloque="prototipos"><p class="sub-h0">${TX.prototipos} <span class="w">· ${TX.protoSub}</span></p>`;
-  h += pr.length ? pr.map(x => x.url ? `<div class="doc"><a data-proto="${esc(x.nombre)}" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.nombre)}</b> · ${TX.abrir} ↗</a></div>`
-    : x.pagina ? `<div class="doc"><button type="button" class="pl" data-proto="${esc(x.nombre)}" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog"><b>${esc(x.nombre)}</b> · ${TX.abrir}</button></div>`
-    : `<div class="doc" data-proto="${esc(x.nombre)}"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("") : `<p class="vacio">${TX.sinPrototipos}</p>`;
-  h += `</div><div class="bloque" data-bloque="tecnico"><p class="sub-h0">${TX.disenoTecnico}</p>`;
-  if(fa) h += `<div class="doc-dev de" data-doc-dev="arquitectura"><span><b>Arquitectura</b> <span class="w">· generada del diseño${fa.actualizado ? ", del " + fmtD(fa.actualizado) : ""}</span></span>${dv.arquitectura_texto ? `<button type="button" class="chip" data-abrir="arquitectura" aria-haspopup="dialog">${TX.abrir}</button>` : `<span class="w">en la carpeta: <code>${esc(fa.ruta || "")}</code></span>`}</div>`;
-  if(dib.length) h += `<p class="sub-h de">${TX.dibujosDe}</p><div class="dibs de">${dib.map(x => x.html || x.pagina
-    ? `<button type="button" class="dib" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog"><b>${esc(x.nombre)}</b><span>${TX.abrir}</span></button>`
-    : `<div class="doc"><b>${esc(x.nombre)}</b><span>en la carpeta: <code>${esc(x.ruta || "")}</code></span></div>`).join("")}</div>`;
+  const fdQue = fd.actualizado ? "del " + fmtD(fd.actualizado) : "";
+  h += bloque("diseno", TX.disenoAprobado, TX.disenoSub, fd.ruta
+    ? `<div class="dibs">${dv.diseno_texto
+      ? `<div class="dib-w" data-doc-dev="diseno"><button type="button" class="dib" data-abrir="diseno" aria-haspopup="dialog">${tarjeta("Diseño", fdQue, TX.abrir)}</button></div>`
+      : `<div class="dib" data-doc-dev="diseno">${tarjeta("Diseño", fdQue, "")}${enCarpeta(fd.ruta)}</div>`}</div>`
+    : `<p class="vacio" data-dtec-falta="diseno">${TX.dtecSinDiseno}</p>`);
+  h += bloque("prototipos", TX.prototipos, TX.protoSub, pr.length ? `<div class="dibs">${pr.map(x => x.url
+      ? `<a class="dib" data-proto="${esc(x.nombre)}" href="${esc(x.url)}" target="_blank" rel="noopener">${tarjeta(esc(x.nombre), TX.protoEnlace, TX.abrir + " ↗")}</a>`
+      : x.pagina ? `<button type="button" class="dib" data-proto="${esc(x.nombre)}" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog">${tarjeta(esc(x.nombre), TX.protoPagina, TX.abrir)}</button>`
+      : `<div class="dib" data-proto="${esc(x.nombre)}">${tarjeta(esc(x.nombre), "", "")}${enCarpeta(x.ruta)}</div>`).join("")}</div>` : `<p class="vacio">${TX.sinPrototipos}</p>`);
+  let tec = "";
+  const faQue = `generada del diseño${fa && fa.actualizado ? ", del " + fmtD(fa.actualizado) : ""}`;
+  if(fa) tec += dv.arquitectura_texto
+    ? `<div class="dib-w" data-doc-dev="arquitectura"><button type="button" class="dib" data-abrir="arquitectura" aria-haspopup="dialog">${tarjeta("Arquitectura", faQue, TX.abrir)}</button></div>`
+    : `<div class="dib" data-doc-dev="arquitectura">${tarjeta("Arquitectura", faQue, "")}${enCarpeta(fa.ruta)}</div>`;
+  tec += dib.map(x => x.html || x.pagina
+    ? `<button type="button" class="dib" data-dibujo="${esc(x.nombre)}" aria-haspopup="dialog">${tarjeta(esc(x.nombre), TX.diagrama, TX.abrir)}</button>`
+    : `<div class="dib">${tarjeta(esc(x.nombre), TX.diagrama, "")}${enCarpeta(x.ruta)}</div>`).join("");
   // un diagrama de los dos que falta también se dice, por su nombre
   const sinDiag = dib.length ? DIAGRAMAS.filter(n => !dib.some(x => x.nombre === n)) : [];
   const falta = !dv.diseno && !fd.ruta ? "" : !fa ? "arquitectura" : !dib.length || sinDiag.length ? "dibujos" : "";
-  if(falta) h += `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>`;
-  h += `</div></section>`;
+  h += bloque("tecnico", TX.disenoTecnico, TX.tecnicoSub, (tec ? `<div class="dibs">${tec}</div>` : "")
+    + (falta ? `<p class="vacio" data-dtec-falta="${falta}">${falta === "arquitectura" ? TX.dtecSinArq : sinDiag.length ? TX.dtecSinDiagrama(sinDiag[0]) : TX.dtecSinDibujos} ${TX.pideloA} <code class="pedir">${esc(pedir)}</code></p>` : ""));
+  h += `</section>`;
   // «Protecciones del repositorio» (P93) ya no es una sección: sus líneas son el mecanismo de los pasos 4, 5 y 6 (P110)
   // «Plan»: cada fase y cada pieza abren su tarjeta; lo hecho, plegado; las piezas sin fase, dichas para una persona
   const pl = dv.plan || {}, porId = {}; (pl.piezas || []).forEach(z => { porId[z.id] = z; });
@@ -1036,6 +1051,17 @@ function fraseRoles(r){
   if(c.length && a.length && c.length === a.length && c.every(x => a.includes(x))) return `${unirNombres(c)} construye y acepta`;
   return [c.length ? `${unirNombres(c)} construye` : "", a.length ? `${unirNombres(a)} acepta` : ""].filter(Boolean).join("; ");
 }
+// una parte de «Cómo se hace» del paso 5, con su nombre para una persona: «Revisa: el kit» es «Quién revisa: el kit de
+// Decisionbits», «Approve: …» es la aprobación automática de Claude Approvals; lo que va entre comillas invertidas, como código
+const lineaPaso5 = t => {
+  const m = String(t || "").trim().match(/^(Revisa|Approve|Evals)\s*:\s*(.*)$/i);
+  const cod = x => esc(x).replace(/`([^`]+)`/g, "<code>$1</code>");
+  if(!m) return `<span class="como-l">${cod(t)}</span>`;
+  const k = m[1].toLowerCase(), v = m[2].trim().replace(/[.;]\s*$/, "");
+  const valor = k === "revisa" ? (/^el kit$/i.test(v) ? TX.revisaKit : /^claude ship$/i.test(v) ? TX.revisaShip : cod(v))
+    : k === "approve" ? (/^no se usa$/i.test(v) ? TX.approveNo : /^solo comenta$/i.test(v) ? TX.approveComenta : cod(v)) : cod(v);
+  return `<span class="como-l"><b>${k === "revisa" ? TX.quienRevisa : k === "approve" ? TX.approveNombre : "Evals:"}</b> ${valor}</span>`;
+};
 function seccionPasos(p, dv, ver, hoy, org){
   ver = ver || {};
   const f = dv.fuentes || {}, seg = (f.seguimiento || {}).fecha || "", cst = dv.como_se_trabaja && typeof dv.como_se_trabaja === "object" ? dv.como_se_trabaja : null;
@@ -1052,8 +1078,12 @@ function seccionPasos(p, dv, ver, hoy, org){
     const kit = PASOS_KIT[n], x = pasos[n] || pasos[+n] || null;
     let como = x ? txt(x.como) : "", estado = x ? txt(x.estado) : "", declarado = pasoDeclarado(n, dv);
     // los pasos 5 y 6 llevan lo que hoy decía «Antes de tu sí se prueba en» y «Cuando aceptas»; sin esa fila, sin declarar
+    // el paso 5, una línea por parte y con nombres claros (2.3.4): «Revisa:», «Approve:» y «Evals:» siguen en la configuración,
+    // que la auditoría lee (P107), y aquí se dicen para una persona
+    let comoHtml = "";
     if(n === "5" || n === "6"){
       const v = txt(n === "5" ? vr.donde_corre : vr.al_unir);
+      if(n === "5") comoHtml = [...(como ? como.split(/;\s*(?=(?:Revisa|Approve|Evals)\s*:)/i) : []).map(lineaPaso5), v ? `<span class="como-l"><b>${TX.sePrueba}</b> ${esc(v)}</span>` : ""].join("");
       if(v) como = [como, `${n === "5" ? TX.sePrueba : TX.alAceptar} ${v}`].filter(Boolean).join(" · ");
     }
     // el mecanismo de los pasos que bloquean, por repositorio
@@ -1073,12 +1103,13 @@ function seccionPasos(p, dv, ver, hoy, org){
     }
     const aviso = !declarado ? TX.sinDeclarar : avisoMec ? "mecanismo" : "";
     const cel = (k, v) => `<span class="pc-${k}" data-col="${k}">${v}</span>`;
-    // el paso 4 enlaza la ficha de los escenarios de la base (2.3.3, P111, escenario 12)
-    const enlace = n === "4" ? `${como ? " · " : ""}los escenarios de cada pieza, en <a href="#base-escenarios">4 · ${TX.escenarios}</a>` : "";
+    // el paso 4 enlaza la ficha de los escenarios de la base (2.3.3, P111, escenario 12); el enlace baja a ella en la misma
+    // página, sin cambiar de dirección (2.3.4: antes llevaba al inicio)
+    const enlace = n === "4" ? `<span class="ir-esc">${TX.escenariosPaso4} <a href="#base-escenarios" data-ir-seccion="base-escenarios">4 · ${TX.escenarios} ↓</a>.</span>` : "";
     const asegura = ASEGURA[n] ? (Array.isArray(ASEGURA[n]) ? ASEGURA[n][personasDe(dv.roles).length >= 2 ? 1 : 0] : ASEGURA[n]) : "";
     const html = `<li data-paso="${n}"${aviso ? ` data-aviso="${esc(aviso)}"` : ""}>`
       + cel("numero", n) + cel("nombre", esc(kit[0])) + escalaPaso(nivelPaso(n, dv.roles)) + quienPaso(n, dv.roles, org)
-      + cel("como", esc(como) + enlace) + (asegura ? `<p class="asegura" data-asegura>${esc(asegura)}</p>` : "") + cel("estado", declarado ? esc(estado) : TX.sinDeclarar)
+      + cel("como", (comoHtml || esc(como)) + enlace) + (asegura ? `<p class="asegura" data-asegura>${esc(asegura)}</p>` : "") + cel("estado", declarado ? esc(estado) : TX.sinDeclarar)
       + (n === "5" ? sinReglasEn.map(r => `<p class="aviso-pl" data-aviso="sin reglas">${TX.sinReglas.replace(/\.$/, "")}: <code>${esc(r)}</code></p>`).join("") : "")
       + (mec ? `<div class="mec">${mec}</div>` : "") + `</li>`;
     return {n: +n, sinDeclarar: !declarado, html};
@@ -1101,7 +1132,7 @@ function seccionPasos(p, dv, ver, hoy, org){
   const citas = dv.huecos_citas && typeof dv.huecos_citas === "object" ? dv.huecos_citas : null;
   if(hs.length) h += `<p class="sub-h">${TX.huecos}</p><ul class="plain huecos" data-huecos>${hs.map(x => {
     const id = txt(x.id), v = txt(x.vence), vencido = /^\d{4}-\d{2}-\d{2}$/.test(v) && hoy && v < hoy, n = citas && /^\d+$/.test(String(citas[id])) ? +citas[id] : null;
-    return `<li data-hueco="${esc(id)}"${vencido ? ` data-aviso="vencido"` : ""}><b>${esc(id)}</b> · ${esc(txt(x.cubre))} · vence ${/^\d{4}-\d{2}-\d{2}$/.test(v) ? fechaT(v) : esc(v)}${vencido ? " · vencido" : ""}${n === null ? "" : ` · citado por ${n} ${n === 1 ? "pull request unido" : "pull requests unidos"}`}</li>`; }).join("")}</ul>`;
+    return `<li data-hueco="${esc(id)}"${vencido ? ` data-aviso="vencido"` : ""}><b>${esc(id)}</b> · ${txt(x.hueco) ? `${esc(txt(x.hueco))} · ${TX.loCubre} ` : ""}${esc(txt(x.cubre))} · vence ${/^\d{4}-\d{2}-\d{2}$/.test(v) ? fechaT(v) : esc(v)}${vencido ? " · vencido" : ""}${n === null ? "" : ` · citado por ${n} ${n === 1 ? "pull request unido" : "pull requests unidos"}`}</li>`; }).join("")}</ul>`;
   // lo que dice «Sin comprobar», con la frase para pedirlo; sin configuración, que se prepare
   if(!f.configuracion) h += `<p class="w pide" data-sin-configuracion>${TX.sinConfiguracion} <code class="pedir">${esc(`prepara la configuración de ${p.nombre || p.id}`)}</code></p>`;
   else {
@@ -1583,6 +1614,14 @@ function abrirEnPagina(nombre){
   try{ const u = URL.createObjectURL(new Blob([html], {type: "text/html"})); const w = window.open(u, "_blank"); if(w) w.opener = null; else flash("El navegador no dejó abrir otra pestaña aquí."); setTimeout(() => URL.revokeObjectURL(u), 60000); }
   catch(err){ flash("No se pudo abrir en otra pestaña."); }
 }
+// un enlace a una sección de la misma página (el del paso 4) baja a ella sin tocar la dirección, que es la del proyecto
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("a[data-ir-seccion]");
+  if(!a) return;
+  e.preventDefault();
+  const t = document.getElementById(a.dataset.irSeccion);
+  if(t){ t.scrollIntoView({behavior: "smooth", block: "start"}); const h = t.querySelector("h3"); if(h){ h.tabIndex = -1; h.focus({preventScroll: true}); } }
+});
 document.addEventListener("click", e => {
   const m = $("#modal");
   if(!m.hidden){
