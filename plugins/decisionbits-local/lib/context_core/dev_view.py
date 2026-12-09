@@ -885,7 +885,7 @@ def follow_up_evals(text: str):
 _BOTS_HEAD = re.compile(r"^\s*\*\*Bots y alertas:\*\*\s*$")
 _BOTS_OPEN = re.compile(r"^(\d+)\s+pull requests?\s+de\s+bots?\s+abiertos?,\s+(?:el más antiguo\s+)?#(\d+)"
                         r"(?:\s+de\s+(?:(hoy)|hace\s+(\d+)\s+días?))?$")
-_BOTS_ALERTS = re.compile(r"^(\d+)(?:\s+o\s+más)?\s+abiertas?(?:,\s+la más grave\s+(\S+))?$")
+_BOTS_ALERTS = re.compile(r"^(\d+)(\s+o\s+más)?\s+abiertas?(?:,\s+la más grave\s+(\S+))?$")
 
 
 def follow_up_bots(text: str):
@@ -931,7 +931,7 @@ def follow_up_bots(text: str):
         else:
             a = _BOTS_ALERTS.match(alerts)
             if a:
-                r.update(alertas=int(a.group(1)), grave=a.group(2))
+                r.update(alertas=int(a.group(1)), grave=a.group(3), alertas_mas=bool(a.group(2)))
         repos.append(r)
     return {"repos": repos}
 

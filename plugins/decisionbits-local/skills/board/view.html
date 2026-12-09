@@ -918,7 +918,7 @@ function estadoBots(clave, repo, dv, seg, hoy){
   }
   const a = num(r.alertas);
   if(a === null) return {html: `Sin comprobar${r.alertas_motivo ? ` (${esc(r.alertas_motivo)})` : ""} · ${fechaT(seg)}${ver}`, callado: true};
-  const txt = a === 0 ? "ninguna abierta" : `${a} ${a === 1 ? "abierta" : "abiertas"}${r.grave ? `, la más grave ${r.grave}` : ""}`;
+  const txt = a === 0 ? "ninguna abierta" : `${a}${r.alertas_mas ? " o más" : ""} ${a === 1 ? "abierta" : "abiertas"}${r.grave ? `, la más grave ${r.grave}` : ""}`;
   return {html: `${esc(txt)} · ${fechaT(seg)}${ver}`, aviso: alertaGrave(r) ? "grave" : ""};
 }
 const unirNombres = xs => { xs = (xs || []).map(x => String(x == null ? "" : x).trim()).filter(Boolean); return xs.length <= 1 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`; };
