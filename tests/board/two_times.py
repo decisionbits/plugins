@@ -102,7 +102,10 @@ ok(bool(r_a.get("huella_raiz")) and r_a["huella_raiz"] == r_b["huella_raiz"], "r
 _al = subprocess.run([sys.executable, GEN, ROOT2, "--inventario", "--lineas", "--si-cambia", r_a["huella_raiz"]], capture_output=True, text=True).stdout.strip().split("\n")
 ok(_al[0] == "UP TO DATE" and len(_al) == 2 and re.fullmatch(r"20\d\d-\d\d-\d\dT\d\d:\d\d[+-]\d\d:\d\d", _al[1]), f"with the saved fingerprint equal, the inventory says «UP TO DATE» and the instant in the organization's zone ({_al})")
 _ln = subprocess.run([sys.executable, GEN, ROOT2, "--inventario", "--lineas", "--si-cambia", "otra"], capture_output=True, text=True).stdout.split("\n")
-ok(json.loads(_ln[0]).get("sello") == r_a["sello"] and int(_ln[1]) == len(_to_read) and _ln[2] == _to_read[0], "with another fingerprint, the inventory comes out in lines: inventory, how many files and their paths")
+# 2.3.3: compared without «instante» and «sello», which carry the minute: two runs either side of a minute's turn
+# gave two seals and failed in CI (board job of bd979e9, 2026-12-09 20:19 UTC) with the same inventory
+_sin_hora = lambda d: {k: v for k, v in d.items() if k not in ("instante", "sello")}
+ok(_sin_hora(json.loads(_ln[0])) == _sin_hora(r_a) and int(_ln[1]) == len(_to_read) and _ln[2] == _to_read[0], "with another fingerprint, the inventory comes out in lines: inventory, how many files and their paths")
 touched = ROOT2 / _to_read[1]
 _st = touched.stat()
 os.utime(touched, (_st.st_atime, _st.st_mtime + 120))
