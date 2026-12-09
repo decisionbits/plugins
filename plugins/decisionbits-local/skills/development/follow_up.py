@@ -25,6 +25,11 @@ writes one entry with five things:
    releases if the repository uses them;
 4. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
    plan does not have. «Escenarios · », «Kit · », reverts of planned pieces and bots' pull requests are not outside.
+5. (2.3.0, P109) each piece's verification, the last column «Verificación», from the line «Verificación:» of its newest
+   merged pull request (only that line is kept, cut at 200 characters): «verificada», «verificada en otro commit»,
+   «no pasa · …», «no se pudo verificar · …», «sin verificación», «no se entiende», or «—» without a merged pull request
+   or for a technical piece; and the block «Huecos aceptados» of the project's configuration, each gap with how many
+   merged pull requests cited it, what expired, and last the merged «no se pudo verificar» no gap covers.
 
 Only the newest entry is kept: `--save` replaces the follow-up file (the project's `entregables/seguimiento.md`, or the
 path of its old «Seguimiento:» line) with the new entry, and only when everything was read. Nothing is read from GitHub
@@ -32,14 +37,19 @@ unless someone asks, and nothing is written to GitHub. Python 3.9, no dependenci
 
 Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [--json] [--pages N]
       follow_up.py <root> <area/project> --essentials <phase>
+      follow_up.py <root> <area/project> --hueco H2
 
   --json        instead of the text: {"fecha", "desde", "piezas": {id: state}, "publicado": [...], "fuera_del_plan":
                 [...], "sin_leer": [...], "completa", "guardada", "ruta", "pull_requests",
-                "versiones": {id: version}, "kit": {repo: the state of its rules}, "escenarios": {repo: its counts or None}}
+                "versiones": {id: version}, "kit": {repo: the state of its rules}, "escenarios": {repo: its counts or None},
+                "verificaciones": {id: its cell}, "huecos": [the block's lines]}
   --essentials  the scenarios of a phase and, apart, the essential ones of the earlier phases, as JSON, for the
                 verification's brief (P36)
   --repositorios  only the repositories of «Repositorios:», one «owner/name» per line (the session attaches those it lacks
                 before reading; 2.2.0)
+  --hueco       (P108) one line from the configuration alone, without reading GitHub: «vale hasta AAAA-MM-DD» («Vence»
+                includes that day), «vencido el AAAA-MM-DD» or «no está en la configuración»; exits with 0 only with
+                «vale hasta»
   --cuenta      with --save, the account that saves: if it neither answers for the project nor collaborates in it, nothing
                 is read or saved and it exits with 4
 
@@ -567,24 +577,196 @@ def outside_plan(repos, since, plan_ids):
 
 
 # ---------- the entry ----------
+# ---------- the verification of each piece and the accepted gaps (2.3.0, P109) ----------
+VERIFICATION = re.compile(r"^[ \t>*_-]*\**\s*Verificaci[oó]n\s*:\s*\**\s*(.*?)\s*$", re.M)
+CELL_MAX = 200
+GAPS_HEAD = "**Huecos aceptados:**"
+GAP_ID = re.compile(r"^[Hh](\d+)$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+NOT_THERE = "no está en la configuración"
+
+
+def verification_lines(body):
+    """The distinct «Verificación:» lines of a pull request's body (also «**Verificación:**»): only their text after
+    the label, never the rest of the body."""
+    out = []
+    for v in VERIFICATION.findall((body or "").replace("\r\n", "\n")):
+        v = v.strip().strip("*").strip()
+        if v not in out:
+            out.append(v)
+    return out
+
+
+def short(text):
+    """A cell from a line of a body: «|» as «/», at most CELL_MAX characters."""
+    t = re.sub(r"\s+", " ", (text or "").replace("|", "/")).strip()
+    return t if len(t) <= CELL_MAX else t[:CELL_MAX - 1].rstrip() + "…"
+
+
+def verification_of(pull):
+    """(kind, cell) of one merged pull request's line «Verificación:», kind being verificada, otro_commit, no_pasa,
+    no_se_pudo, sin or no_se_entiende. The seven characters of «verificada · <commit>» are compared with its branch's
+    last commit."""
+    lines = verification_lines(pull.get("body"))
+    if not lines:
+        return "sin", "sin verificación"
+    if len(lines) > 1:
+        return "no_se_entiende", "no se entiende"
+    v = lines[0]
+    m = re.fullmatch(r"verificada\s*·\s*([0-9a-fA-F]{7,40})", v)
+    if m:
+        head = ((pull.get("head") or {}).get("sha") or "").lower()
+        return ("verificada", "verificada") if head.startswith(m.group(1).lower()) else ("otro_commit", "verificada en otro commit")
+    for kind, start in (("no_pasa", "no pasa"), ("no_se_pudo", "no se pudo verificar")):
+        m = re.fullmatch(re.escape(start) + r"\s*·\s*(\S.*)", v)
+        if m:
+            return kind, short(f"{start} · {m.group(1)}")
+    return "no_se_entiende", "no se entiende"
+
+
+def verifications(plan_ids, repos, scen):
+    """{piece: its «Verificación» cell}: from its newest merged pull request; «—» without one, or for a technical
+    piece (one the repositories' summaries, read in the kit's form, give no approved scenario)."""
+    counted = [s for _, s in scen if s and not s.get("sin_forma")]
+    with_scenarios = {pid for s in counted for pid, n in s.get("piezas", {}).items() if n}
+    best = {}
+    for d in repos:
+        for p in d["pulls"]:
+            if not p.get("merged_at"):
+                continue
+            ids, kind = pieces_in(p.get("title"))
+            if kind == "reversion":
+                continue
+            for pid in (norm(i, plan_ids) for i in ids):
+                if pid in plan_ids and (pid not in best or p["merged_at"] > best[pid]["merged_at"]):
+                    best[pid] = p
+    out = {}
+    for pid in plan_ids:
+        technical = bool(counted) and pid not in with_scenarios
+        out[pid] = "—" if pid not in best or technical else verification_of(best[pid])[1]
+    return out
+
+
+def read_gaps(root, sec):
+    """{id: {"hueco", "cubre", "vence", "acepto"}} of «## Huecos aceptados» of the project's configuration (P106's
+    template); None when the file or the section is not there. The template's example row, in brackets, is no gap."""
+    rel = section_path(sec, REPOSITORY_CONFIG) or section_path(sec, PLATFORM)
+    if not rel:
+        return None
+    check_in_copy(root, rel)
+    text = read(in_root(root, rel))
+    if text is None:
+        return None
+    out, inside, found = {}, False, False
+    for line in text.split("\n"):
+        if line.startswith("## "):
+            inside = fold(line[3:]) == "huecos aceptados"
+            found = found or inside
+            continue
+        if not inside or not line.strip().startswith("|"):
+            continue
+        c = _row_cells(line)
+        m = GAP_ID.match(c[0]) if c else None
+        if m and len(c) >= 4:
+            out["H" + m.group(1)] = {"hueco": c[1], "cubre": c[2], "vence": c[3], "acepto": c[4] if len(c) > 4 else ""}
+    return out if found else None
+
+
+def gap_state(gap, today_):
+    """One line for a cited gap: «vale hasta AAAA-MM-DD» («Vence» includes that day), «vencido el AAAA-MM-DD» or «no está
+    en la configuración»."""
+    if gap is None:
+        return NOT_THERE
+    v = gap["vence"].strip()
+    if not DATE.match(v):
+        return f"{NOT_THERE}: su «Vence» no es una fecha ({short(v)[:40]})"
+    return f"vale hasta {v}" if v >= today_ else f"vencido el {v}"
+
+
+def cited_gap(cell):
+    """The gap a «no se pudo verificar · <motivo>» cites, when its reason is an identifier (H2), or None."""
+    m = re.fullmatch(r"no se pudo verificar · ([Hh]\d+)\b.*", cell or "")
+    return "H" + m.group(1)[1:] if m else None
+
+
+def gaps_block(gaps, repos, today_):
+    """The lines of «**Huecos aceptados:**»: each gap with what covers it, its expiry and how many merged pull requests
+    cited it; «vencido» at today's date; «citado ya vencido: #n»; a cited one the configuration does not have; whether
+    the list was read whole; and last, «sin hueco que lo cubra: #n», the merged «no se pudo verificar» not covered.
+    [] when there is no section and nothing cites a gap."""
+    several = len(repos) > 1
+    cites, uncovered, partial = {}, [], False
+    for d in repos:
+        partial = partial or not d.get("complete", True)
+        for p in sorted(d["pulls"], key=lambda x: x.get("number") or 0):
+            if not p.get("merged_at"):
+                continue
+            kind, cell = verification_of(p)
+            if kind != "no_se_pudo":
+                continue
+            ref = f"{d['repo']}#{p['number']}" if several else f"#{p['number']}"
+            g = cited_gap(cell)
+            gap = (gaps or {}).get(g) if g else None
+            if g:
+                cites.setdefault(g, []).append((ref, p["merged_at"][:10]))
+            if gap is None or not DATE.match(gap["vence"].strip()) or p["merged_at"][:10] > gap["vence"].strip():
+                uncovered.append(ref)
+    if not gaps and not cites:
+        return []
+    L = [GAPS_HEAD]
+    for gid in sorted(set(gaps or {}) | set(cites), key=lambda x: int(x[1:])):
+        gap, cs = (gaps or {}).get(gid), cites.get(gid, [])
+        if gap is None:
+            L.append(f"- {gid} · {NOT_THERE} · lo cita: {', '.join(r for r, _ in cs)}")
+            continue
+        v = gap["vence"].strip()
+        n = len(cs)
+        line = (f"- {gid} · lo cubre: {short(gap['cubre'])} · vence {v} · {n} pull request{'s' if n != 1 else ''} "
+                f"unido{'s' if n != 1 else ''} lo cita{'n' if n != 1 else ''}")
+        if not DATE.match(v):
+            line += " · su «Vence» no es una fecha"
+        elif v < today_:
+            line += " · vencido"
+        late = [r for r, when in cs if DATE.match(v) and when > v]
+        if late:
+            line += f" · citado ya vencido: {', '.join(late)}"
+        L.append(line)
+    if partial:
+        L.append("- la lista de pull requests no se leyó entera: puede faltar alguna cita")
+    L.append(f"- sin hueco que lo cubra: {', '.join(uncovered) or 'ninguno'}")
+    return L
+
+
+def gap_answer(root, project, gid):
+    """`--hueco Hn`: one line, from the configuration alone (nothing is read from GitHub)."""
+    sec = section(root, project)
+    m = GAP_ID.match((gid or "").strip())
+    gaps = read_gaps(root, sec) or {}
+    return gap_state(gaps.get("H" + m.group(1)) if m else None, today(root))
+
+
 def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None,
-          scen=None):
+          scen=None, verif=None, gaps=None):
     # a «|» in a title would shift the table's cells for every reader: it goes as «/»
     titles = {p["id"]: (p.get("titulo") or "").replace("|", "/") for p in plan["piezas"]}
     prs = prs or {}
     L = [f"## {date}", f"Pidió: {asked_by or 'sin decir'} · desde: {since or 'el principio'}", "",
-         "| Pieza | Estado | Pull request | Versión | Escenarios |", "|---|---|---|---|---|"]
+         "| Pieza | Estado | Pull request | Versión | Escenarios |" + (" Verificación |" if verif is not None else ""),
+         "|---|---|---|---|---|" + ("---|" if verif is not None else "")]
     vers, scen = vers or {}, scen or []
     count = {}
     for _, s in scen:   # 2.2.5 (P97): each piece's approved scenarios, added over the repositories
         for pid, n in (s or {}).get("piezas", {}).items():
             count[pid] = count.get(pid, 0) + n
     L += [f"| {pid}{' · ' + titles[pid] if titles.get(pid) else ''} | {s} | {prs.get(pid) or '—'} | {vers.get(pid) or '—'} "
-          f"| {count.get(pid) or '—'} |" for pid, s in st.items()]
+          f"| {count.get(pid) or '—'} |" + (f" {verif.get(pid) or '—'} |" if verif is not None else "")
+          for pid, s in st.items()]
     if kits:   # 2.2.4 (P93): the state of each repository's rules
         L += ["", RULES_HEAD] + [kit_line(r, k) for r, k in kits]
     if scen:   # 2.2.5 (P97): the approved scenarios of each repository; never «0»
         L += ["", SCENARIOS_HEAD] + [scenarios_line(r, s) for r, s in scen]
+    if gaps:   # 2.3.0 (P109): the accepted gaps and the merged pull requests that cited them
+        L += [""] + gaps
     L += ["", "**Publicado por quien no acepta:**"]
     L += [f"- {x}" for x in published] or ["- nada" if accepts_known else
                                           "- sin comparar: «Acepta» no tiene usuario de GitHub (@usuario)"]
@@ -628,8 +810,12 @@ def run(root, project, asked_by="", limit=10):
     date = today(root)
     prs = pull_requests(plan_ids, repos)
     vers = versions(plan_ids, repos, st)
-    text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits, scen)
+    verif = verifications(plan_ids, repos, scen)
+    gaps = gaps_block(read_gaps(root, sec), repos, date)
+    text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits, scen,
+                 verif, gaps)
     return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "versiones": vers,
+            "verificaciones": verif, "huecos": gaps[1:],
             "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "publicado": published, "fuera_del_plan": outside,
             "sin_leer": unread, "completa": not unread, "guardada": False, "ruta": path, "texto": text}
 
@@ -673,12 +859,17 @@ def main(argv=None):
     ap.add_argument("--essentials", metavar="PHASE")
     ap.add_argument("--repositorios", action="store_true")
     ap.add_argument("--cuenta", default="")
+    ap.add_argument("--hueco", metavar="Hn")
     a = ap.parse_args(argv)
     root, project = pathlib.Path(a.raiz), a.proyecto.strip("/")
     try:
         if a.repositorios:
             sys.stdout.write("".join(f"{r}\n" for r in section(root, project).repositories))
             return 0
+        if a.hueco is not None:   # 2.3.0 (P108): whether a cited gap covers a «no se pudo verificar» today
+            line = gap_answer(root, project, a.hueco)
+            sys.stdout.write(line + "\n")
+            return 0 if line.startswith("vale hasta") else 1
         if a.essentials:
             plan, _ = load_plan(root, section(root, project))
             sys.stdout.write(json.dumps(scenarios_to_verify(plan, a.essentials), ensure_ascii=False) + "\n")

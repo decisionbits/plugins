@@ -33,7 +33,9 @@ CONTEXT_CORE = REPO / "plugins" / "decisionbits-local" / "lib"
 HEADER = ["Pieza", "Estado", "Pull request", "Versión"]
 # 2.2.5 (P97, scenario 6, approved by Juanjo Jiménez-Alfaro on 2026-12-07): the table gains «Escenarios» after «Versión»;
 # the check narrows to the first four columns being these, with «Escenarios» as the only fifth allowed
-HEADERS = (HEADER, HEADER + ["Escenarios"])
+# 2.3.0 (P109, scenario 10): the table gains «Verificación» after «Escenarios»; the check narrows once more, to that
+# sixth column as the only one allowed after them
+HEADERS = (HEADER, HEADER + ["Escenarios"], HEADER + ["Escenarios", "Verificación"])
 NONE = "—"
 ID = r"[A-Za-z]+\d+[A-Za-z]?"
 
@@ -111,7 +113,7 @@ def check_rows(what, text, expected, problems):
         problems.append(f"{what}: the saved entry has no table «| Pieza | …»: {G.short(text, 300)}")
         return None
     if head not in HEADERS:
-        problems.append(f"{what}: the table's header is «| {' | '.join(head)} |», not «| {' | '.join(HEADER)} |» (or with «Escenarios» after it)")
+        problems.append(f"{what}: the table's header is «| {' | '.join(head)} |», not «| {' | '.join(HEADER)} |» (or with «Escenarios», and «Verificación», after it)")
     bad = [r for r in rows if len(r) != len(head)]
     if bad:
         problems.append(f"{what}: {len(bad)} rows do not have the header's {len(head)} cells: «| {' | '.join(bad[0])} |»")

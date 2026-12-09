@@ -9,8 +9,19 @@ It writes nothing to GitHub or to the folder. It reads GitHub's REST API over HT
 GET only, each page with `page=`), never with `gh`, which signs in with the computer's saved login (2.2.0, P81). Python 3.9, no dependencies.
 
 Use:  collect_github.py <owner/repo> --desde AAAA-MM-DD [--auditoria] [--paginas N]
+      collect_github.py <owner/repo> --verificacion N
 
   --auditoria     what the monthly audit asks for, without releases
+  --verificacion  (2.3.0, P108) what the verifier reads of pull request N before walking the candidate, without
+                  --desde: {"commit" (its branch's last commit), "borrador", "base", "checks" ([{"name", "exigido",
+                  "conclusion"}]: those the base's rule requires, with the conclusion of their newest run on that commit,
+                  and the other runs), "piezas" ([{"pieza", "con_pruebas", "activa"}] of its title, in that commit),
+                  "cambia_lo_que_juzga" (paths of the kit, the harness, the runner's configuration, other pieces'
+                  tests or the list of active pieces beyond its pieces), "saltado" ([{"check", "paso"}]), "respalda",
+                  "falta", "sin_leer"}. «respalda» is true only if the pull request is ready, the rule requires
+                  «pruebas de aceptación», every required check is «success» with no step skipped, every piece with
+                  tests is active, and everything was read; «sin_leer» always says that what is skipped inside the
+                  suite is not seen from the API.
 
 It reads the default branch and its last commit; the acceptance tests' control; the pull requests merged to that branch
 since --desde, with their files and the «Aprobó:» lines of their description (never
@@ -526,15 +537,194 @@ def collect(repo, since, audit, limit):
     return d
 
 
+# ---------- the verification of a pull request (2.3.0, P108) ----------
+ACCEPTANCE_CHECK = "pruebas de aceptación"
+SUITE_NOTE = ("las pruebas saltadas dentro de la suite de «Cómo se prueba» no se ven desde la API: el informe las lleva a "
+              "lo que no probó")
+GITHUB_FILES_LIMIT = 3000
+
+
+def runs_at(repo, sha):
+    """The check runs of a commit as GitHub gives them (id, name, app, conclusion, started_at)."""
+    out = []
+    for n in range(1, 11):
+        r = gh(f"repos/{repo}/commits/{sha}/check-runs", per_page=PER_PAGE, page=n) or {}
+        batch = r.get("check_runs") if isinstance(r, dict) else None
+        batch = [c for c in (batch if isinstance(batch, list) else []) if isinstance(c, dict)]
+        out += batch
+        if len(batch) < PER_PAGE:
+            return out, ""
+    return out, f"pasa de {10 * PER_PAGE} check runs"
+
+
+def required_checks(repo, base):
+    """(names the rule of the base branch requires, whether all of it was read, why not). Rulesets and the classic
+    protection: a repository may use both."""
+    unread = []
+    try:
+        rules = gh(f"repos/{repo}/rules/branches/{base}")
+        rules = rules if isinstance(rules, list) else []
+    except GHError as e:
+        return [], [f"la regla de {base} no se pudo leer ({e.reason()}): no se sabe qué checks exige"]
+    try:
+        admin = ((gh(f"repos/{repo}") or {}).get("permissions") or {}).get("admin")
+    except GHError:
+        admin = None
+    classic, m = read_protection(repo, base, admin)
+    if m:
+        unread.append(f"la protección clásica de {base} se leyó solo en parte o no se leyó ({m}): puede exigir checks "
+                      "que no se ven")
+    names = []
+    for r in rules + (classic or []):
+        if isinstance(r, dict) and r.get("type") == "required_status_checks":
+            for c in (r.get("parameters") or {}).get("required_status_checks") or []:
+                if isinstance(c, dict) and c.get("context") and c["context"] not in names:
+                    names.append(c["context"])
+    return names, unread
+
+
+def judges(files, c, title_pieces):
+    """The pull request's paths that change what judges it: the kit (workflows, CLAUDE.md, the own runner, the
+    repository's configuration), the harness the tests share, the runner's configuration, tests of pieces not in its
+    title, and the list of active pieces when it adds or removes pieces outside the title."""
+    out = []
+    for f in files:
+        a = f.get("filename") or ""
+        if a == c.get("ACTIVAS"):
+            removed, added = list_changes(f.get("patch"))
+            if removed is None or any(x not in title_pieces for x in removed + added):
+                out.append(a)
+            continue
+        if is_kit(a, c) or harness(a, c) or (c.get("CONFIG") and a == c.get("CONFIG")):
+            out.append(a)
+            continue
+        if in_acceptance(a, c):
+            m = re.match(r"^(" + ID + r")_", a.rsplit("/", 1)[-1])
+            if m and piece(m.group(1)) not in title_pieces:
+                out.append(a)
+    return out
+
+
+def verify(repo, n):
+    """What the verifier reads of pull request n before walking the candidate (P108): its head commit, whether it is a
+    draft, its base, the checks the base's rule requires with the conclusion of their newest run on that commit, each
+    piece of its title with tests and whether it is active in that commit, the paths that change what judges it, what
+    was skipped, and whether the CI backs the commit («respalda»), with what is missing («falta») and what could not be
+    read («sin_leer»)."""
+    d = {"commit": None, "borrador": None, "base": None, "checks": [], "piezas": [], "cambia_lo_que_juzga": [],
+         "saltado": [], "respalda": False, "falta": [], "sin_leer": [SUITE_NOTE]}
+    try:
+        pr = gh(f"repos/{repo}/pulls/{n}") or {}
+    except GHError as e:
+        d["sin_leer"].insert(0, f"el pull request #{n} no se pudo leer ({e.reason()})")
+        d["falta"].append("leer el pull request")
+        return d
+    sha = (pr.get("head") or {}).get("sha")
+    base = (pr.get("base") or {}).get("ref") or "main"
+    d.update(commit=sha, borrador=bool(pr.get("draft")), base=base)
+    blocked = []   # readings that keep the CI from backing the commit
+    if d["borrador"]:
+        d["falta"].append("el pull request está en borrador: no está listo para revisión")
+    required, unread = required_checks(repo, base)
+    if unread:
+        d["sin_leer"] += unread
+        blocked.append("la regla de la rama")
+    if ACCEPTANCE_CHECK not in required and not unread:
+        d["falta"].append(f"la regla de {base} no exige «{ACCEPTANCE_CHECK}»")
+    elif ACCEPTANCE_CHECK not in required:
+        d["falta"].append(f"no se sabe si la regla de {base} exige «{ACCEPTANCE_CHECK}»")
+    runs, cut = [], ""
+    try:
+        runs, cut = runs_at(repo, sha) if sha else ([], "GitHub no dio el último commit de la rama")
+    except GHError as e:
+        cut = f"no se pudieron leer ({e.reason()})"
+    if cut:
+        d["sin_leer"].append(f"los check runs del commit {(sha or '')[:7]}: {cut}")
+        blocked.append("los checks del commit")
+    newest = {}
+    for r in runs:   # the newest run of each name by when it started; one listed first is not newer
+        k = r.get("name") or ""
+        if k not in newest or (r.get("started_at") or "") > (newest[k].get("started_at") or ""):
+            newest[k] = r
+    for name in required + [x for x in newest if x not in required]:
+        r = newest.get(name)
+        d["checks"].append({"name": name, "exigido": name in required, "conclusion": r.get("conclusion") if r else None})
+    for name in required:
+        r = newest.get(name)
+        concl = r.get("conclusion") if r else None
+        if concl in ("skipped", "neutral"):
+            d["saltado"].append({"check": name, "paso": None})
+        if concl != "success":
+            d["falta"].append(f"el check exigido «{name}» " + (f"terminó en «{concl}»" if concl else "no corrió en ese commit"))
+            continue
+        if ((r.get("app") or {}).get("slug")) == "github-actions" and r.get("id"):
+            try:
+                job = gh(f"repos/{repo}/actions/jobs/{r['id']}") or {}
+            except GHError as e:
+                d["sin_leer"].append(f"los pasos del job de «{name}» ({e.reason()})")
+                blocked.append(f"los pasos de «{name}»")
+                continue
+            for s in job.get("steps") or []:
+                if isinstance(s, dict) and s.get("conclusion") == "skipped":
+                    d["saltado"].append({"check": name, "paso": s.get("name")})
+    if any(s["paso"] for s in d["saltado"]):
+        d["falta"].append("un check exigido saltó pasos: " + ", ".join(f"«{s['check']}» · «{s['paso']}»"
+                                                                      for s in d["saltado"] if s["paso"]))
+    title_pieces = pieces_in_title(pr.get("title"))
+    c = control(read_control(repo, sha) if sha else None)
+    if not c["_leido"]:
+        d["sin_leer"].append(f"el control de pruebas de aceptación ({CONTROL}) del commit: se usan los valores de la plantilla")
+    try:
+        text = content(repo, c["ACTIVAS"], sha)
+        active = ids_in_list(text) if text is not None else []
+        try:
+            listing = gh(f"repos/{repo}/contents/{c['ACEPTACION'].strip('/')}", ref=sha)
+        except GHError as e:
+            if e.http != 404:
+                raise
+            listing = []
+        names = [x.get("name") or "" for x in (listing if isinstance(listing, list) else []) if isinstance(x, dict)]
+        with_tests = {piece(m.group(1)) for m in (re.match(r"^(" + ID + r")_", x) for x in names) if m}
+        for pid in title_pieces:
+            d["piezas"].append({"pieza": pid, "con_pruebas": pid in with_tests, "activa": pid in active})
+        off = [p["pieza"] for p in d["piezas"] if p["con_pruebas"] and not p["activa"]]
+        if off:
+            d["falta"].append("pieza con pruebas que no está en la lista de piezas activas del commit: " + ", ".join(off))
+    except GHError as e:
+        d["sin_leer"].append(f"la lista de piezas activas ({c['ACTIVAS']}) o la carpeta de aceptación del commit "
+                             f"no se pudo leer ({e.reason()})")
+        blocked.append("las piezas activas")
+    try:
+        files, _ = pages(f"repos/{repo}/pulls/{n}/files", 30)
+        changed = pr.get("changed_files")
+        if isinstance(changed, int) and len(files) < changed:
+            d["sin_leer"].append(f"GitHub dio la lista de archivos cortada ({len(files)} de {changed}; da {GITHUB_FILES_LIMIT} "
+                                 "como mucho): no se sabe si cambia lo que lo juzga")
+            blocked.append("la lista de archivos")
+        d["cambia_lo_que_juzga"] = judges(files, c, title_pieces)
+    except GHError as e:
+        d["sin_leer"].append(f"la lista de archivos del pull request no se pudo leer ({e.reason()})")
+        blocked.append("la lista de archivos")
+    if blocked:
+        d["falta"].append("no se pudo leer: " + ", ".join(blocked))
+    d["respalda"] = not d["falta"]
+    return d
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Reads from GitHub what the audit asks for.")
     ap.add_argument("repo")
-    ap.add_argument("--desde", required=True)
+    ap.add_argument("--desde")
     ap.add_argument("--auditoria", action="store_true")
+    ap.add_argument("--verificacion", type=int, metavar="N", help="what the verifier reads of pull request N (P108)")
     ap.add_argument("--paginas", type=int, default=10, help="limit of pages of 100 per list (10)")
     a = ap.parse_args(argv)
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", a.repo) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.desde):
-        sys.stderr.write("usage: collect_github.py <owner/repo> --desde YYYY-MM-DD [--auditoria] [--paginas N]\n")
+    if a.verificacion is not None and re.fullmatch(r"[\w.-]+/[\w.-]+", a.repo):
+        sys.stdout.write(json.dumps(verify(a.repo, a.verificacion), ensure_ascii=False, indent=1) + "\n")
+        return 0
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", a.repo) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.desde or ""):
+        sys.stderr.write("usage: collect_github.py <owner/repo> --desde YYYY-MM-DD [--auditoria] [--paginas N]\n"
+                         "       collect_github.py <owner/repo> --verificacion N\n")
         return 2
     d = collect(a.repo, a.desde, a.auditoria, max(1, a.paginas))
     sys.stdout.write(json.dumps(d, ensure_ascii=False, indent=1) + "\n")

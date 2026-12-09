@@ -38,6 +38,7 @@ import re  # noqa: E402
 
 BLOCK = "**Escenarios aprobados:**"
 HEADER = ["Pieza", "Estado", "Pull request", "Versión", "Escenarios"]
+HEADERS = (HEADER, HEADER + ["Verificación"])   # 2.3.0 (P109): the sixth column, approved with its scenario 10
 NONE = "—"
 SUMMARY, RESUMEN = "SUMMARY.md", "RESUMEN.md"
 TEMPLATE_FOLDER = "tests/aceptacion"   # what the kit's workflow template says in ACEPTACION
@@ -166,12 +167,13 @@ def column_is(what, text, expected, problems):
     if head is None:
         problems.append(f"{what}: the saved entry has no table «| Pieza | …»")
         return
-    if head != HEADER:
-        problems.append(f"{what}: the pieces' table header is «| {' | '.join(head)} |», not «| {' | '.join(HEADER)} |»")
+    if head not in HEADERS:   # 2.3.0 (P109, scenario 10): «Verificación» after them is the only column allowed
+        problems.append(f"{what}: the pieces' table header is «| {' | '.join(head)} |», not «| {' | '.join(HEADER)} |» "
+                        "(or with «Verificación» after it)")
         return
-    bad = [r for r in rows if len(r) != len(HEADER)]
+    bad = [r for r in rows if len(r) != len(head)]
     if bad:
-        problems.append(f"{what}: {len(bad)} rows do not have {len(HEADER)} cells: «| {' | '.join(bad[0])} |»")
+        problems.append(f"{what}: {len(bad)} rows do not have {len(head)} cells: «| {' | '.join(bad[0])} |»")
     for pid, n in expected.items():
         row = by_id.get(pid)
         got = row[4] if row and len(row) > 4 else None
