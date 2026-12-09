@@ -7,7 +7,7 @@ Approved by Juanjo Jiménez-Alfaro on 2026-12-09 («Sí, constrúyela»):
    de «Approve:», escapado como el resto.
 
 How: the page as P110_how_we_work_in_its_place runs it, with step 5's «Cómo se hace» «Revisa: el kit; Approve: no se
-usa; Evals: <script>x</script> antes del sí, no bloquean»: step 5's data-col="como" has «Evals:» after «Approve:», the
+usa; Evals: <script>x</script> antes del sí, no bloquean»: step 5's data-col="como" has «Evals:» after «Approve:» (said «Claude Approvals» since 2.3.4), the
 page has no «<script>x» and has it escaped, step 5 is neither «sin declarar» nor warned, and no other step says «Evals».
 The reader: context_core.dev_view.configuration_steps over the template with step 5 filled with the three values gives
 them as written.
@@ -23,6 +23,7 @@ import P110_how_we_work_in_its_place as W  # noqa: E402
 
 THREE = "Revisa: el kit; Approve: no se usa; Evals: <script>x</script> antes del sí, no bloquean"
 PLAIN = "Revisa: el kit; Approve: no se usa; Evals: antes del sí, no bloquean"
+APPROVE_SAID = "Claude Approvals"   # how the board says «Approve:» since 2.3.4
 
 
 def scenarios(rep):
@@ -36,9 +37,10 @@ def scenarios(rep):
         st = W.step(a, "5", problems, "step 5: ")
         if st is not None:
             como = W.col(st, "como") or ""
-            i, j = como.find("Approve:"), como.find("Evals:")
+            # 2.3.4 (narrowed, yes of Juanjo Jiménez-Alfaro, 2026-12-09): the board says «Approve:» by its plain name
+            i, j = como.find(APPROVE_SAID), como.find("Evals:")
             if j < 0 or i < 0 or j < i:
-                problems.append(f"step 5's «Cómo se hace» is «{como[:200]}», without «Evals:» after «Approve:»")
+                problems.append(f"step 5's «Cómo se hace» is «{como[:200]}», without «Evals:» after «{APPROVE_SAID}»")
             if "<script>x</script>" not in como:
                 problems.append("step 5's «Cómo se hace» does not show the text of «Evals:» escaped and whole")
             if W.warned(st) or W.NOT_DECLARED in (W.col(st, "estado") or ""):
