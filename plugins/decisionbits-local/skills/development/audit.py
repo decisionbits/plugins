@@ -11,13 +11,15 @@ depends on the branch's classic protection when that could not be read, unless t
 which are read apart, already prove it. It writes
 nothing without --escribir, which is the yes of whoever accepts: then it changes those rows in the file of «Configuración de
 plataforma» and of «Configuración de repositorios» with today's date, in a single write per file, without touching the
-others nor those that say «excepción» or «no aplica», and names what it could not write. Without those files it proposes
+others nor those that say «excepción» or «no aplica», and names what it could not write. The sections «Cómo se trabaja» and «Huecos aceptados»
+(P106) are the project's: it never reads a row there as a PL or R row nor writes in them, and it says when a gap's
+identifier is not H1, H2…. Without those files it proposes
 anyway; only --escribir needs them. Python 3.9, no dependencies.
 
 Use:  audit.py <raíz> <área/proyecto> --datos <json> [--datos <json> …] [--json] [--escribir]
 
   --json      instead of the text, {"filas": {"R1": {"estado", "evidencia", "actual"}, …}, "sin_api": ["PL3", …],
-              "escrita", "sin_tocar", "no_escritas"} (#2026-11-27-15); with several repositories, the repository rows
+              "escrita", "sin_tocar", "no_escritas", "huecos_no_validos"} (#2026-11-27-15; the last, P106); with several repositories, the repository rows
               go as «R1 · owner/repo»
 
 Exits with 0, with 3 if some row stays «sin comprobar» and with 2 if it cannot read the root or the data, or if with
@@ -34,6 +36,9 @@ MEETS, FAILS, UNCHECKED = "cumple", "no cumple", "sin comprobar"
 PLATFORM_ROWS, REPOSITORY_ROWS = ("PL1", "PL2"), ("R1", "R2", "R3", "R6")
 NO_API = ("PL3", "PL4", "PL5", "PL6", "PL7", "R4", "R5", "R7")   # the template's, with no file to read
 ROW = re.compile(r"^\s*\|\s*((?:PL|R)\d+)\s*\|")
+# The sections the project fills for the kit since 2.3.0 (P106): never read as PL or R rows, and never written.
+KIT_SECTIONS, GAPS = ("como se trabaja", "huecos aceptados"), "huecos aceptados"
+GAP_ID = re.compile(r"H\d+")
 SECRETS = re.compile(r"\w*(?:secret|gitleaks|trufflehog)\w*", re.I)
 UNTOUCHABLE = ("excepcion", "no aplica")
 
@@ -227,9 +232,42 @@ def pl2(d):
 
 
 # ---------- the configuration ----------
+def sections_of(text):
+    """Each line's «## » section, folded ("" before the first)."""
+    out, now = [], ""
+    for l in text.split("\n"):
+        if l.startswith("## "):
+            now = S.fold(l[3:].strip())
+        out.append(now)
+    return out
+
+
+def config_lines(text):
+    """The file's lines, with those of the kit's sections («Cómo se trabaja», «Huecos aceptados») blank, so that a row
+    there is never taken for a PL or R row and line numbers stay those of the file (P106)."""
+    return [("" if sec in KIT_SECTIONS else l) for l, sec in zip(text.split("\n"), sections_of(text))]
+
+
+def invalid_gaps(texts):
+    """[(path, id)] of the rows of «Huecos aceptados» whose identifier is not H1, H2… (the example row, in brackets,
+    is no gap)."""
+    out = []
+    for rel, text in texts.items():
+        lines, secs = text.split("\n"), sections_of(text)
+        for n, l in enumerate(lines):
+            if secs[n] != GAPS or not l.strip().startswith("|"):
+                continue
+            first = cells(l)[0]
+            if first in ("#", "") or set(first) <= set("-: ") or first.startswith("["):
+                continue
+            if not GAP_ID.fullmatch(first):
+                out.append((rel, first))
+    return out
+
+
 def tables(text):
-    """[(header line, [line number of each PL*/R* row])] of the file's tables."""
-    out, lines = [], text.split("\n")
+    """[(header line, [line number of each PL*/R* row])] of the file's tables, outside the kit's sections."""
+    out, lines = [], config_lines(text)
     i = 0
     while i < len(lines):
         if lines[i].strip().startswith("|"):
@@ -352,7 +390,7 @@ def locate(sec, texts, rows, repos):
 def without_api(texts, proposed):
     seen, out = set(), []
     for text in texts.values():
-        for l in text.split("\n"):
+        for l in config_lines(text):
             m = ROW.match(l)
             if m and m.group(1) not in proposed and m.group(1) not in seen:
                 seen.add(m.group(1))
@@ -429,6 +467,9 @@ def main(argv=None):
         texts, bad = read_config(root, sec)
         warnings = [f"La sección dice «{k}: {sec.paths.get(k) or 'nada'}»: la propuesta no enseña el estado de ahora de esas filas."
                   for k in missing_lines] + [f"{rel}: {why}." for rel, why in bad]
+        gaps = invalid_gaps(texts)
+        warnings += [f"{rel}: el identificador del hueco «{g}» de «Huecos aceptados» no es válido: un hueco se llama H1, "
+                     "H2…, nunca como una fila de arriba; no se lee como esa fila." for rel, g in gaps]
         if a.escribir and (missing_lines or bad):
             raise S.Failure("--escribir needs the configuration: " + " ".join(warnings))
         where, reason = locate(sec, texts, rows, repos)
@@ -442,7 +483,8 @@ def main(argv=None):
                                                for k, v in rows.items()},
                                      "sin_api": missing_keys, "escrita": bool(written),
                                      "sin_tocar": [k for k in rows if k in where and untouchable(where[k][3])],
-                                     "no_escritas": {k: reason[k] for k in rows if k not in where}}, ensure_ascii=False) + "\n")
+                                     "no_escritas": {k: reason[k] for k in rows if k not in where},
+                                     "huecos_no_validos": [g for _, g in gaps]}, ensure_ascii=False) + "\n")
     else:
         sys.stdout.write(proposal_text(rows, where, reason, missing_keys, written, a.escribir, warnings))
     return 3 if any(v[2] == UNCHECKED for v in rows.values()) else 0

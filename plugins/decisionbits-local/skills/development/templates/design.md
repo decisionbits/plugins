@@ -37,6 +37,7 @@ What applies of these, one line each, with its rule or «no aplica»:
 - Accesibilidad: [what is met, or «no aplica»]
 - Costo de operación: [what it costs a month to run, and the ceiling, or «no aplica»]
 - Un fallo en Prod: [how it is noticed and how it is undone]
+- Cómo se probará el producto: [el tipo de producto, dónde corre antes del sí, con qué cuentas y datos, o «no aplica» y por qué]
 
 ## Lo que está abierto
 - [What is not decided yet, and who decides it]
