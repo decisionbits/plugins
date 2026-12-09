@@ -15,6 +15,8 @@ From two places:
 Changed in 2.3.0 (P110, approved by Juanjo Jiménez-Alfaro on 2026-12-08 with the table of changes to P93): before, each
 line said «Sin escribir: falta …», with data-aviso; after, the step it belongs to (5 for «Dónde corre», 6 for «Al unir»)
 comes out «sin declarar» in its «Estado» (data-col="estado"), with data-aviso on its row. The reader is checked as before.
+The other six steps are declared in these cases, and with both rows written steps 5 and 6 are not «sin declarar», so the
+missing row is what makes them so (the version's review found the check passing with no step declared at all).
 Usage, from the repository root: python3 -I tests/acceptance/P93_verification_missing.py (0 passes, 1 fails, 2 could
 not be set up).
 """
@@ -28,6 +30,7 @@ import P92_follow_up_writes_version as V  # noqa: E402  (dev_view inside the tes
 import P93_board_reads_configuration as C  # noqa: E402  (the configuration made from the template)
 import P93_board_shows_protections as S  # noqa: E402  (the section, a warning)
 import P93_verification_lines as L  # noqa: E402  (the rows filled in, the two lines)
+import P110_how_we_work_in_its_place as W  # noqa: E402  (the eight steps declared, as the board receives them)
 import json, re  # noqa: E402
 
 EMPTY = {"donde_corre": "", "al_unir": ""}
@@ -50,8 +53,10 @@ def scenarios(inf):
             got = V.call(f, [t], problems, f"configuration_verification({what})")
             if got is not None and got != want:
                 problems.append(f"configuration_verification({what}) gives {json.dumps(got, ensure_ascii=False, default=str)[:200]}, not {json.dumps(want, ensure_ascii=False)}")
-    for what, v in (("with verificacion None", None), ("without verificacion", "drop"), ("with both empty", dict(EMPTY))):
-        dv = L.dv_with_verification(v)
+    for what, v in (("with verificacion None", None), ("without verificacion", "drop"), ("with both empty", dict(EMPTY)),
+                    ("with both rows", "full")):
+        dv = L.dv_with_verification({"donde_corre": L.WHERE, "al_unir": L.ON_MERGE} if v == "full" else v)
+        dv["como_se_trabaja"] = {"seccion": True, "pasos": W.declared_steps()}
         if v == "drop":
             del dv["verificacion"]
         h, sec = S.section(dv, problems)
@@ -63,6 +68,10 @@ def scenarios(inf):
                 problems.append(f"{what}: «{S.STEPS}» has no row data-paso=\"{n}\"")
                 continue
             st, _ = S.element(row, "data-col", "estado")
+            if v == "full":
+                if "sin declarar" in P59.text_of(st) or re.match(r"<[^>]*\bdata-aviso\b", row):
+                    problems.append(f"{what}, step {n} ({key}) says «sin declarar» or warns although both rows are there")
+                continue
             if "sin declarar" not in P59.text_of(st):
                 problems.append(f"{what}, step {n} ({key}) does not say «sin declarar»: «{P59.text_of(st)[:120]}»")
             if not re.match(r"<[^>]*\bdata-aviso\b", row):

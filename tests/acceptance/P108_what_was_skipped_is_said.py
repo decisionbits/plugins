@@ -15,6 +15,10 @@ the pull request otherwise ready, green and with its piece active:
 - the required «pruebas de aceptación» `success`, but its job (`actions/jobs/<id of the check run>`) with the step
   «Corre las pruebas» `skipped`: `saltado` has {"check": "pruebas de aceptación", "paso": "Corre las pruebas"},
   `respalda` false;
+- (2.3.0, review of the version, narrowed with Juanjo Jiménez-Alfaro's yes) the required «pruebas de aceptación»
+  `success` with the kit's own step «Prepara Node» `skipped` (the control skips it outside Vitest with .nvmrc) and the
+  tests' step run: `saltado` has {"check": "pruebas de aceptación", "paso": "Prepara Node"}, and `respalda` is true.
+  Before: any skipped step kept the CI from backing, which no pytest or own-runner repository could pass;
 - with nothing skipped (scenario 1's first case): `saltado` is [], and one string of the JSON says that what is skipped
   inside a suite is not seen from the API: it carries «saltad» and «API». Where it goes (`sin_leer` or another key) is
   the piece's; «el informe lo lleva a lo que no probó» is the agent's text, checked in scenario 6.
@@ -55,6 +59,20 @@ def scenarios(rep):
             problems.append(f"{what}: «saltado» is {json.dumps(d.get('saltado'), ensure_ascii=False)}, without "
                             f"{json.dumps(want, ensure_ascii=False)}")
         B.not_backed(problems, what, d)
+    what = "the required «pruebas de aceptación» with the kit's step «Prepara Node» skipped"
+    runs = B.good_runs()
+    acc = [r for r in runs if r["name"] == "pruebas de aceptación"][0]
+    j = B.job(acc)
+    j["steps"].insert(1, {"name": "Prepara Node", "status": "completed", "conclusion": "skipped", "number": 2})
+    d = B.verify(problems, B.github(runs=runs, jobs={acc["id"]: j}), what)
+    if d is not None:
+        want = {"check": "pruebas de aceptación", "paso": "Prepara Node"}
+        if want not in (d.get("saltado") or []):
+            problems.append(f"{what}: «saltado» is {json.dumps(d.get('saltado'), ensure_ascii=False)}, without "
+                            f"{json.dumps(want, ensure_ascii=False)}")
+        if d.get("respalda") is not True:
+            problems.append(f"{what}: «respalda» is {json.dumps(d.get('respalda'))}, not true: "
+                            f"{json.dumps(d.get('falta'), ensure_ascii=False)[:240]}")
     d = B.verify(problems, B.github(), "nothing skipped")
     if d is not None:
         if d.get("saltado") != []:

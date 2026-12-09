@@ -542,6 +542,8 @@ ACCEPTANCE_CHECK = "pruebas de aceptación"
 SUITE_NOTE = ("las pruebas saltadas dentro de la suite de «Cómo se prueba» no se ven desde la API: el informe las lleva a "
               "lo que no probó")
 GITHUB_FILES_LIMIT = 3000
+# steps of the kit's own control that skip by design (Node only for Vitest with .nvmrc): said in «saltado», not missing
+KIT_OPTIONAL_STEPS = ("Prepara Node",)
 
 
 def runs_at(repo, sha):
@@ -667,13 +669,14 @@ def verify(repo, n):
             for s in job.get("steps") or []:
                 if isinstance(s, dict) and s.get("conclusion") == "skipped":
                     d["saltado"].append({"check": name, "paso": s.get("name")})
-    if any(s["paso"] for s in d["saltado"]):
-        d["falta"].append("un check exigido saltó pasos: " + ", ".join(f"«{s['check']}» · «{s['paso']}»"
-                                                                      for s in d["saltado"] if s["paso"]))
+    skipped = [s for s in d["saltado"] if s["paso"] and s["paso"] not in KIT_OPTIONAL_STEPS]
+    if skipped:
+        d["falta"].append("un check exigido saltó pasos: " + ", ".join(f"«{s['check']}» · «{s['paso']}»" for s in skipped))
     title_pieces = pieces_in_title(pr.get("title"))
     c = control(read_control(repo, sha) if sha else None)
     if not c["_leido"]:
         d["sin_leer"].append(f"el control de pruebas de aceptación ({CONTROL}) del commit: se usan los valores de la plantilla")
+        blocked.append("el control de pruebas de aceptación")
     try:
         text = content(repo, c["ACTIVAS"], sha)
         active = ids_in_list(text) if text is not None else []

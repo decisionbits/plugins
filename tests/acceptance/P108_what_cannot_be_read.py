@@ -16,6 +16,9 @@ refusal at a time, all 403 «Resource not accessible by integration»:
 Each time `respalda` is false and one string of `sin_leer` says what (in order: «check»; «regla» or «protecci»;
 «activas», «lista» or «active-pieces»; «protecci», «clásica» or «regla») and why («403», «accessible», «permiso» or
 «acceso»).
+Added in 2.3.0 by the version's review, with Juanjo Jiménez-Alfaro's yes: the head commit's acceptance control refused
+(403). Without it the folder and the list of active pieces are the template's guesses, so `respalda` is false too, and
+one string of `sin_leer` names «control». Before: the control's refusal was said but the CI still backed the commit.
 Usage, from the repository root: python3 -I tests/acceptance/P108_what_cannot_be_read.py (0 passes, 1 fails, 2 could
 not be set up).
 """
@@ -45,6 +48,13 @@ def scenarios(rep):
         said = [s for s in B.strings(d.get("sin_leer")) if re.search(names, s, re.I) and WHY.search(s)]
         if not said:
             problems.append(f"{what}: no string of «sin_leer» says what ({names}) and why (403): "
+                            f"{json.dumps(d.get('sin_leer'), ensure_ascii=False)[:300]}")
+    what = "GitHub refuses the head commit's acceptance control"
+    d = B.verify(problems, B.github(head=B.files_at(**{B.CONTROL.replace("/", "__"): 403})), what)
+    if d is not None:
+        B.not_backed(problems, what, d)
+        if not any(re.search(r"control", s, re.I) for s in B.strings(d.get("sin_leer"))):
+            problems.append(f"{what}: no string of «sin_leer» names the control: "
                             f"{json.dumps(d.get('sin_leer'), ensure_ascii=False)[:300]}")
     rep.escenario("Lo que no se puede leer", problems)
 

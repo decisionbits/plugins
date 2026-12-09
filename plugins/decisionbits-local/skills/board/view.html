@@ -853,38 +853,6 @@ function estadoReglas(k, seg){
   if(REGLAS_AVISO[r]) return {html: esc(REGLAS_AVISO[r]), aviso: r};
   return {html: "Sin comprobar", sin: "seguimiento"};
 }
-function seccionProtecciones(p, dv, seg){
-  const reglas = Array.isArray(dv.kit_repositorios) ? dv.kit_repositorios : null;
-  const conf = dv.configuracion_repos && typeof dv.configuracion_repos === "object" ? dv.configuracion_repos : {};
-  const repos = Array.isArray(dv.repositorios) ? dv.repositorios.map(String) : (reglas || []).map(k => String(k.repo || ""));
-  let h = `<section class="protec"><div class="sh"><h3>${TX.protecciones}</h3></div><p class="w">${TX.proteccionesSub}</p>`;
-  // arriba, lo que distingue el camino de este proyecto: dónde se prueba antes del sí y qué pasa al darlo (escenarios 21 a 23)
-  const ver = dv.verificacion && typeof dv.verificacion === "object" ? dv.verificacion : {};
-  h += `<dl class="camino">` + [["prueba", "donde_corre", TX.sePrueba, "Dónde corre"], ["al-unir", "al_unir", TX.alAceptar, "Al unir"]].map(([clave, campo, rotulo, fila]) => {
-    const v = String(ver[campo] == null ? "" : ver[campo]).trim();
-    return `<div data-linea="${clave}"${v ? "" : ` data-aviso="sin escribir"`}><dt>${rotulo}</dt> <dd>${v ? esc(v) : TX.sinEscribir(fila)}</dd></div>`; }).join("") + `</dl>`;
-  if(!repos.length) return h + `<p class="vacio">${TX.sinRepos}</p></section>`;
-  const sin = new Set();
-  h += `<ul class="plain"><li class="cab" aria-hidden="true"><span>${TX.protQue}</span><span>${TX.protQuien}</span><span>${TX.protEstado}</span></li></ul>`;
-  h += repos.map(repo => {
-    const k = reglas ? reglas.find(x => String(x.repo || "") === repo) : null, c = conf[repo] || {};
-    const sinReglas = k && String(k.reglas || "").trim() === "sin reglas";
-    const filas = PROTECCIONES.map(([clave, fila, frase, quien]) => {
-      const e = clave === "reglas" ? estadoReglas(k, seg) : estadoProteccion(c[fila]);
-      if(e.sin === "auditoria" && fila === "R5") e.sin = "a-mano";
-      if(e.sin) sin.add(e.sin);
-      return `<li data-proteccion="${clave}"${e.aviso ? ` data-aviso="${esc(e.aviso)}"` : ""}><span class="pf">${frase}</span><span class="pq">${quien}</span><span class="pe">${e.html}</span></li>`; }).join("");
-    return `<div class="repo" data-repo="${esc(repo)}"><p class="rn"><code>${esc(repo)}</code></p>`
-      + (sinReglas ? `<p class="aviso-pl" data-aviso="sin reglas">${TX.sinReglas}</p>` : "")
-      + `<ul class="plain">${filas}</ul></div>`; }).join("");
-  // sin configuración no hay auditoría que correr: se pide prepararla, con la misma frase que el aviso del kit
-  const hayConf = !!(dv.configuracion_repos && typeof dv.configuracion_repos === "object");
-  if(sin.has("a-mano")) h += `<p class="w pide" data-a-mano>${TX.sinComprobarR5}</p>`;
-  if(sin.has("auditoria")) h += hayConf ? `<p class="w pide">${sin.has("a-mano") ? TX.sinComprobarResto : TX.sinComprobarConf} <code class="pedir">${esc(`audita la configuración de ${proyectoDe(p)}`)}</code></p>`
-    : `<p class="w pide" data-sin-configuracion>${TX.sinConfiguracion} <code class="pedir">${esc(`prepara la configuración de ${p.nombre || p.id}`)}</code></p>`;
-  if(sin.has("seguimiento")) h += `<p class="w pide">${TX.sinComprobarReglas} <code class="pedir">${esc(`haz el seguimiento de ${proyectoDe(p)}`)}</code></p>`;
-  return h + `</section>`;
-}
 
 // «Cómo se trabaja» (2.3.0, P110, decisionbits-product/plugin#2026-12-08-8): los ocho pasos del método, una fila por paso con
 // quién responde, su fuerza, cómo se hace y su estado, como los declara configuracion.md; lo que no declara sale «sin
@@ -1108,7 +1076,7 @@ function tarjetaPieza(dv, pid, hoy){
   const vz = String(z.verificacion == null ? "" : z.verificacion).trim();
   if(vz && vz !== "—" && vz !== "-"){
     hoy = hoy || (dv && dv.hoy) || new Date().toISOString().slice(0, 10);
-    const m = vz.match(/^no se pudo verificar\s*·\s*(H\d+)\s*$/i), g = m && Array.isArray(dv.huecos) ? dv.huecos.find(x => x && String(x.id || "").toUpperCase() === m[1].toUpperCase()) : null;
+    const m = vz.match(/^no se pudo verificar · (H\d+)\b/i), g = m && Array.isArray(dv.huecos) ? dv.huecos.find(x => x && String(x.id || "").toUpperCase() === m[1].toUpperCase()) : null;
     const cubierto = !!(g && /^\d{4}-\d{2}-\d{2}$/.test(String(g.vence || "").trim()) && String(g.vence).trim() >= hoy);
     const aviso = /^no pasa\b/i.test(vz) || (/^no se pudo verificar\b/i.test(vz) && !cubierto);
     b += `<dt>Verificación</dt><dd data-verificacion${aviso ? ` data-aviso="${esc(vz.split("·")[0].trim())}"` : ""}>${esc(vz)}</dd>`;
