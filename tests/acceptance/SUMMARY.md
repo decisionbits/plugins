@@ -1951,7 +1951,7 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Adelante con 
 
 When the scenarios went in, every row failed except P116's «Lo de antes, igual», which guards what P115 already does.
 
-## F22 · Un seguimiento que se lee entero y el diseño al día (P121 to P124, P90)
+## F22 · Un seguimiento que se lee entero y el diseño al día (P121 to P125, P90)
 
 Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, todo», decision card of the thread; decisionbits-product/plugin#2026-12-09-5), in decisionbits-product/plugin/taller/escenarios-F22.md, for version 2.3.6, reviewed by Fable 5.2 the same day. P121 is technical: it retires P62's behaviour test (#2026-12-09), whose row above starts with «(no se cuenta)»; P62 goes from seven scenarios to six and from three essential to two.
 
@@ -1968,6 +1968,10 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, todo», 
 | P124 · Bajo una fase, una fila que nombra su pieza cuenta para ella (esencial) | `SUMMARY.md` with «## F1 · Tienda (P01 to P05)», a phase of the plan's «Fases», and rows «P01 · …», «P02 · …»; #71 «P01 + P02» verified | Each row counts for the piece it names, with its essential mark: P01 «2», P02 «1», both «verificada» |
 | P124 · Lo de antes, igual | «## P06 · Cupones» with a row «P07 · …»; «## F14B · Extras», not in the plan | Under a piece's heading the rows stay with it; P07 and P08 «—» |
 | P124 · El total no cambia de forma | The same summary, with an unprefixed row under F1 and a control case | «6 escenarios en 3 piezas, 3 esenciales»: the unprefixed row counts in the total only |
+| P125 · Cada propuesta pasa por el modelo de consulta (esencial) | skills/development/SKILL.md («A piece's scenarios») and field 1 of templates/scenarios-brief.md | Every proposal goes to the consultation model with the errors lens before it is shown; its verdict in a line «Revisión:», which the brief copies and without which the subagent is not launched |
+| P125 · La pieza muy básica lo dice | skills/development/SKILL.md | A very basic piece's proposal says in «Revisión:» that it skipped the review and why; whoever accepts can ask for it before the yes |
+| P125 · Sin el modelo, se dice | skills/development/SKILL.md («A piece's scenarios» and «Models») | The most capable available that did not build, said in «Revisión:»; without any, whoever accepts decides; the scenarios' review cannot be skipped |
+| P125 · El proyecto que no puede pagarla | skills/development/SKILL.md | «Huecos aceptados» of entregables/configuracion.md, cited in «Revisión:»; expired, the review comes back |
 | P90 · El seguimiento avisa de la línea «Design:» que falta (esencial) | A repository whose CLAUDE.md names «Design:» in rule 6; pieces' pull requests merged after the last saved follow-up | A block «**Diseño:**»: «#81 sin línea Design:», «#83: línea Design: no se entiende»; no warning for reverts, «Escenarios ·», «Kit ·», bots or what was merged before; no block without warnings; nothing with a CLAUDE.md without «Design:» |
 | P90 · Un «changed» sin el diseño al día | «Design: Reglas changed, yes of Ana Pérez» on a pull request opened after diseno.md's «actualizado»; «Diseño: por crear» | «#91 cambió Reglas y el diseño no se ha puesto al día»; the same day is up to date; «falta el diseño» |
 | P90 · La arquitectura más vieja que el diseño | arquitectura.md older than diseno.md; the same date; no arquitectura.md | One line with «genera la arquitectura de ventas/portal»; nothing in the other two |
