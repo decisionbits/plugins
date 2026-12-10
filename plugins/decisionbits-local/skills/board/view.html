@@ -256,7 +256,9 @@ ol.pasos-l{list-style:none;margin:10px 0 0;padding:0}
 .pasos-l .tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:1px 10px 1px 7px;font-size:12.5px;line-height:20px;border:1px solid}
 .pasos-l .tag .qi{display:inline-block;width:11px;height:11px;flex:none;background:currentColor}
 .pasos-l .tag[data-quien="persona"]{background:var(--accent-soft);border-color:var(--f-gu);color:var(--accent)}
-.pasos-l .tag[data-quien="persona"] .qi{border-radius:50% 50% 45% 45%/60% 60% 40% 40%}
+/* 2.3.5 (P120): a person's silhouette, head and shoulders, drawn in the tag's colour with two gradients (no SVG: P61 keeps
+   SVG for the project's kind); Claude's keeps the generic spark, because Claude's logo needs Anthropic's prior permission */
+.pasos-l .tag[data-quien="persona"] .qi{width:12px;height:12px;background:radial-gradient(circle at 50% 30%,currentColor 0 26%,transparent 28%),radial-gradient(ellipse 50% 46% at 50% 100%,currentColor 0 98%,transparent 100%)}
 .pasos-l .tag[data-quien="claude"]{background:var(--f-cl);border-color:var(--f-cl-line);color:var(--ink)}
 .pasos-l .tag[data-quien="claude"] .qi{clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);color:#C15F3C}
 .pasos-l .tag[data-quien="organizacion"]{background:transparent;border-color:var(--line);color:var(--ink-soft)}
@@ -1469,7 +1471,7 @@ function traerTextos(pid){
 // (datos/estado.json, datos/tablero.json, datos/proyectos/<área>.json y datos/detalle/<área>.json); la base guarda solo
 // lo que se marca aquí («cambios»: «hecho» y «fecha»), las marcas de los cierres («cierres») y la de cada publicación
 // («publicado»). La carpeta manda: lo marcado se escribe en ella en la siguiente sincronización.
-const VERSION_TABLERO = "2.3.4"; // la misma que el plugin; la sube release.sh
+const VERSION_TABLERO = "2.3.5"; // la misma que el plugin; la sube release.sh
 let META = null, AREAS = [], PROJ = [], ENFOQUE = null, CAMBIOS = [], CIERRES = [], MCP = null, DB = null, CAN = false, OWNER = false, PERMISOS = null;
 let byId = {}, areaBy = {}, VER = {todo: false, docs: "vigentes"}, FILTRO = "", VER_ARCH = false, FECHA_ABIERTA = "", SIN_DATOS = false, HAY_NUEVO = false, DATA_SEQ = 0;
 try{ VER_ARCH = localStorage.getItem("ver-archivadas") === "1"; }catch(e){}

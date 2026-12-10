@@ -52,6 +52,7 @@ Use:  follow_up.py <root> <area/project> [--asked-by "Name Surname"] [--save] [-
 
   --json        instead of the text: {"fecha", "desde", "piezas": {id: state}, "publicado": [...], "fuera_del_plan":
                 [...], "sin_leer": [...], "completa", "guardada", "ruta", "pull_requests",
+                "pr_estado": {id: "abierto" or "unido", of the pull request "pull_requests" gives} (2.3.5, P119),
                 "versiones": {id: version}, "kit": {repo: the state of its rules}, "escenarios": {repo: its counts or None},
                 "evals": {repo: its count or None} or None without «Evals:» in step 5,
                 "bots": {repo: [its line, then its sub-lines]} (2.3.2, P114),
@@ -345,6 +346,23 @@ def pull_requests(plan_ids, repos):
             for pid in (norm(i, plan_ids) for i in ids):
                 if pid in plan_ids and (pid not in best or k > best[pid][0]):
                     best[pid] = (k, f"{d['repo']}#{p['number']}")
+    return {pid: best[pid][1] for pid in plan_ids if pid in best}
+
+
+def pull_request_states(plan_ids, repos):
+    """{piece: "abierto" | "unido"} of the same pull request `pull_requests` gives (2.3.5, P119): the close decides by
+    the session's own pull request, not by the piece's state, which an earlier merge keeps «entregada» while a newer
+    pull request of the same piece is still open."""
+    best = {}
+    for d in repos:
+        for p in d["pulls"]:
+            if not (p.get("state") == "open" or p.get("merged_at")):
+                continue
+            ids, _ = pieces_in(p.get("title"))
+            k = (p.get("created_at") or "", p["number"])
+            for pid in (norm(i, plan_ids) for i in ids):
+                if pid in plan_ids and (pid not in best or k > best[pid][0]):
+                    best[pid] = (k, "unido" if p.get("merged_at") else "abierto")
     return {pid: best[pid][1] for pid in plan_ids if pid in best}
 
 
@@ -961,7 +979,8 @@ def run(root, project, asked_by="", limit=10):
     bots = [bots_line(d, date, alerts[d["repo"]]) for d in repos]
     text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits, scen,
                  verif, gaps, evals, bots)
-    return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs, "versiones": vers,
+    return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs,
+            "pr_estado": pull_request_states(plan_ids, repos), "versiones": vers,
             "verificaciones": verif, "huecos": gaps[1:],
             "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "evals": None if evals is None else {r: e for r, e in evals},
             "bots": {b[0].split("`")[1]: [x.split(" — ", 1)[-1].lstrip(" -") for x in b] for b in bots}, "publicado": published, "fuera_del_plan": outside,

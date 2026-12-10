@@ -54,7 +54,7 @@ computer, which the app's Auto mode stops when the request has nothing to do wit
 """
 import datetime, json, os, pathlib, re, shlex, sys, time, unicodedata
 
-ESTE_PLUGIN = "2.3.4"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
+ESTE_PLUGIN = "2.3.5"   # the plugin version of this script: release.sh sets it, and the root's minimum version is compared with it (1.26)
 
 
 def _plugin_method_matches():
@@ -874,7 +874,7 @@ def root_method_mtime():
 
 
 def opened_line():
-    """2.3.4 (P115): «Sesión abierta en <proyecto> · con …», naming only what the opening had to read."""
+    """2.3.4 (P115): «Sesión abierta en <proyecto> · con …», naming only what the opening had to read; 2.3.5 (P116) prints it in bold."""
     parts = []
     if KIT.found:
         from context_core.development import DESIGN, PLAN, FOLLOW_UP, FIXED_PATHS
@@ -981,7 +981,7 @@ def response(loose, complete=False, no_project=False, repeated=None):
     # folder, less than 12 hours old), and again in the next one until the close of the session that showed it notes it
     if complete and not no_project and ACTIVE:
         # 2.3.4 (P115): the person reads which project was left open and with what, once per project opened
-        steps.append(f"After the answer, this line as it is: «{opened_line()}». If another project is opened later in this conversation, its own line comes out the same way; the box is not repeated.")
+        steps.append(f"As the opening's last block, in its own paragraph and in bold, before the work asked for if any (what else this RESPONSE puts at the end goes after that work), this line as it is: «**{opened_line()}**». If another project is opened later in this conversation, its own line comes out the same way; the box is not repeated.")
     if is_context_owner and CAN_WRITE and not invitada(guide) and invitacion_mostrada_a(ROOT, 12 * 3600) != ACCOUNT:
         marcar_invitacion(ROOT, ACCOUNT)
         steps.append("At the end, after answering and only once in this conversation (if it already came out, it is not repeated; with the Claude outputs question, before it), this invitation as a box of its own, "
@@ -1636,7 +1636,7 @@ for folder_, where_ in ((pc, "este proyecto"), (_F(active_area), f"el área {act
         m_ = CONFLICT.match(n_)
         if m_ and (folder_ / (m_.group("base") + ".md")).is_file():
             warnings.insert(0, f"Copia en conflicto en {where_}: «{n_}» junto a «{m_.group('base')}.md». Drive guardó dos versiones porque dos personas "
-                             f"escribieron a la vez; se juntan antes de seguir, como dice «Copies in conflict» en close.md.")
+                             f"escribieron a la vez; se juntan antes de seguir, como dice «Copies in conflict» en close-raro.md.")
 
 ctx = read(ROOT / "base" / "contexto.md")
 fc = front_matter(ctx)[0].get("actualizado") if ctx else None

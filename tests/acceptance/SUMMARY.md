@@ -1925,3 +1925,28 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, constrú
 **Left for the verification on screen**: the card in a real thread, its three steps marked without extra turns, and the time of a new thread's opening on the candidate, against the 14 turns measured.
 
 When the scenarios went in, all seven failed, as they should: the notice and the skill say nothing of the card or the line, open.py has no «Sesión abierta» line and gives no expectedMtimeMs, `rutas` never says «ÚLTIMA», and `listado` takes one pair only.
+
+## F21 · Apertura que se ve entera y cierre más corto (P116 to P120)
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Adelante con los escenarios»), in decisionbits-product/plugin/taller/escenarios-F21.md, for version 2.3.5, reviewed by Fable 5.2 the same day: the opening's title goes as the card's first step, because the app does not show the card's header, and the line of the project left open goes in bold; the close is split into `close.md` and `close-raro.md`, with a card of its own and fewer turns; the close saves the follow-up when a piece's pull request the session opened is already merged, whoever merged it (decisionbits-product/plugin#2026-12-09-4, which replaces #2026-12-07-4); and a person's tag on the board carries a silhouette.
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| P116 · El título, como primer paso (esencial) | The start notice and session/SKILL.md | P115's card stays, and both say the title also goes as the first step, already done, because the app does not show the header; the header keeps the same text; «Decisionbits · abriendo la memoria» changes once the project is known; the first step goes away when the app shows the header |
+| P116 · La línea final resaltada (esencial) | open.py over P87's root, `ventas/portal` and `ventas/campana`; session/SKILL.md | RESPONSE carries «**Sesión abierta en ventas/portal · con su diseño, su plan, sus decisiones y su último seguimiento**» and the same form for the second project; the skill puts it in bold as the opening's last block, in its own paragraph, before the work asked for |
+| P116 · Lo de antes, igual | `--minima`; the start notice | No line in the minimal opening; the line outside threads stays; the rest is P115's own tests |
+| P117 · Una sola fuente, partida (esencial) | close.md and close-raro.md | Each heading of 2.3.4's close.md is in exactly one file; «Close the project», «Out of view, after returning», «Copies in conflict» and «Rotation, in detail» are in close-raro.md (step 7 keeps one sentence in close.md, so the close still has seven steps); no paragraph of 120 characters or more is in both; what a normal close loads, close.md alone, weighs at most half of 2.3.4's (close.md 40,556 + writing.md 37,240 = 77,796; so 38,898), and close.md says a close and a decision do not load writing.md; SKILL.md names close-raro.md |
+| P117 · Lo raro se carga cuando toca | close.md | Closing or reopening the project, «otros», a copy in conflict and the area's Estatus load close-raro.md before close.py; «rotados» and «mover», after writing and before returning |
+| P117 · La tarjeta del cierre (esencial) | close.md | «Decisionbits · <organización> · cerrando <área>/<proyecto>» as the first step done of a new card, put with the call after the yes; «Preparando el registro», «Escribiendo en la carpeta», «Actualizando el seguimiento» (only when it runs) and «Listo» (only with everything written); an error leaves its step unmarked and the answer says it; no card for a decision mid-session |
+| P118 · Menos vueltas, mismas llamadas | close.md | The stage goes in the same message as the Write of cambios.json; registrar, close.py and devolver in one Bash; the opening's copy is not reused |
+| P118 · El sí, igual que hoy | close.md | --comprobar (parecidas, distintas, registradas_hoy) and the call that writes stay for decisions not shown; a decision is written as soon as it is confirmed; without decisions or questions it writes without asking |
+| P119 · Unido al cerrar, seguimiento al cerrar (esencial) | close.md | A piece's pull request the session opened, already merged at the close whoever merged it: follow_up.py --save without another yes, after writing and returning, and before a thread is resolved |
+| P119 · Cómo lo sabe | close.md | follow_up.py finds the pull requests by title, with no numbers remembered; first without --save, saving only if a piece the session moved is merged or delivered; reading the repository is enough, no write |
+| P119 · Sin unir, la línea con el número | close.md | «El PR #<n> sigue abierto; cuando lo unas, di "seguimiento"» word for word; a merged revert counts as merged; one closed without merging runs nothing |
+| P120 · Se ve una persona | skills/board/view.html | A person's .qi is a head and shoulders drawn with two radial gradients in currentColor, not the rounded blob; no more <svg than the project's kind icons (P61 keeps SVG for those); Claude's spark stays, and Claude's logo colour is not used |
+
+**P100, narrowed by P119** (shown before and after in the pull request): its scenario 2 was «Unió en la sesión, con el repositorio conectado con escritura» and is now «Unido al cerrar, por quien sea»; its scenario 4 was «Abrió o revirtió, o unió sin escritura: solo la línea» and is now «Sin unir al cerrar: solo la línea». The rest of P100 stays.
+
+**Left out of the tests**: scenario 0 and 9 are measures, given in the pull request; the card and the bold line in a real thread, and the icons on screen, go to the verification.
+
+When the scenarios went in, every row failed except P116's «Lo de antes, igual», which guards what P115 already does.

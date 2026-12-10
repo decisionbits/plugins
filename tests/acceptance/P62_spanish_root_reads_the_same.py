@@ -335,7 +335,8 @@ def in_p95_order(lines):
 # Changed by P115 (2.3.4, scenario 3, approved by Juanjo Jiménez-Alfaro on 2026-12-09): the full opening's RESPONSE
 # carries one more step, the line «Sesión abierta en <proyecto> · con …» after the answer. Only that step is dropped from
 # what the opening prints, and the steps after it get back their number; every other line still has to be equal.
-P115_STEP = re.compile(r"^(\d+)\. After the answer, this line as it is: «Sesión abierta en ")
+# P116 (2.3.5) moved it to the opening's last block, in bold: the same step, recognized in both wordings.
+P115_STEP = re.compile(r"^(\d+)\. (After the answer|As the opening's last block)[^«]*«(\*\*)?Sesión abierta en ")
 
 
 def without_p115_step(lines):

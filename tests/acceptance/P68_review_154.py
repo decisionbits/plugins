@@ -99,7 +99,7 @@ def target_before_planning(p):
     if rc != 0 or not j.get("mover"):
         p.append(f"with ventas without _ARCHIVO according to its listing, the close does not plan the move (it exited with {rc}): {short(out)}")
     # close.md says to take that listing before the call that closes or reopens
-    md = (SESSION / "close.md").read_text(encoding="utf-8")
+    md = (SESSION / "close.md").read_text(encoding="utf-8") + "\n\n" + ((SESSION / "close-raro.md").read_text(encoding="utf-8") if (SESSION / "close-raro.md").is_file() else "")  # 2.3.5 (P117): the rare cases moved to close-raro.md
     if not re.search(r"<area>/_ARCHIVO`?[^.\n]*(not recursive|non-recursive|without recursive)|"
                      r"(not recursive|non-recursive|without recursive)[^.\n]*<area>/_ARCHIVO", md):
         p.append("close.md does not say that, before closing or reopening on the copy, <area>/_ARCHIVO is listed without recursive")
@@ -231,7 +231,7 @@ def reopen_without_listing(p):
 
 
 def folder_above(p):
-    md = (SESSION / "close.md").read_text(encoding="utf-8")
+    md = (SESSION / "close.md").read_text(encoding="utf-8") + "\n\n" + ((SESSION / "close-raro.md").read_text(encoding="utf-8") if (SESSION / "close-raro.md").is_file() else "")  # 2.3.5 (P117): the rare cases moved to close-raro.md
     if not re.search(r"destination'?s parent folder", md):
         p.append("close.md does not say that the folder above the target is listed («the destination's parent folder»)")
 
