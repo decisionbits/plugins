@@ -44,6 +44,16 @@ _sh.copy(R / "ventas" / "cuentas" / "decisiones.md", R / "ventas" / "cuentas" / 
 out = subprocess.run(["bash", str(VER), str(R)], capture_output=True, text=True).stdout
 cf = [l for l in out.split("\n") if "copia en conflicto" in l]
 ok(len(cf) == 1 and "decisiones [Conflict].md" in cf[0], f"marks the copy with its original beside it, and only that one ({len(cf)})")
+print("verify.sh: a project's _to_delete/ (2.3.9, P130)")
+td = R / "ventas" / "cuentas" / "_to_delete"
+td.mkdir()
+(td / "sesiones (1).md").write_text("una copia ya unida, sin cabecera", encoding="utf-8")
+out = subprocess.run(["bash", str(VER), str(R)], capture_output=True, text=True).stdout
+lines = [l for l in out.split("\n") if "_to_delete" in l]
+ok(any("por vaciar" in l for l in lines), "the folder is reported as «_to_delete/ por vaciar»")
+ok(not any("no contempla" in l or "sin cabecera" in l or "nombre de archivo" in l for l in lines),
+   f"neither the folder nor the copy inside it is asked for a header, a name or a place ({lines})")
+shutil.rmtree(td)
 print("verify.sh: the aportacion key (afirma until 1.21) is counted and does not block")
 def without_afirma():
     r = subprocess.run(["bash", str(VER), str(R)], capture_output=True, text=True)

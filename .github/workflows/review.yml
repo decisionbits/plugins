@@ -1,6 +1,6 @@
 name: Review
-# The light path (tecnologia/metodologia-desarrollo#2026-12-01): one reviewer with the errors lens per version or phase,
-# the full review only for what is delicate or hard to reverse, and no report file. Its result goes in the pull
+# The light path (tecnologia/metodologia-desarrollo#2026-12-01): one reviewer with the errors lens by default, the risks
+# lens too for what is delicate or hard to reverse, the objective lens too for a phase that closes, and no report file. Its result goes in the pull
 # request's description, on a line «Review: …» (or «Revisión: …»): who reviewed, with which model, and what blocked
 # or «nothing blocks». A draft is still being built and is not asked for it; the check runs again when the pull request
 # is marked ready for review or its description is edited, so adding the line turns it green without a new commit.

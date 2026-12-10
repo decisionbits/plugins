@@ -351,6 +351,8 @@ for area, adir in areas:
             if os.path.isdir(xr) and x not in ("entregables", "taller", "fuentes", "restringido") and not x.startswith("."):
                 if x == ARCHIVE:
                     h("_ARCHIVO/ donde no va", rel(xr), "va en la raíz, en un área o en entregables/ de un proyecto"); continue
+                if x == "_to_delete":   # a conflicted copy that the Drive connector could not bin (2.3.9, P130)
+                    h("_to_delete/ por vaciar", rel(xr), "una copia en conflicto ya unida espera a que su responsable la mande a la papelera"); continue
                 h("carpeta que la estructura no contempla", rel(xr))
             if x.lower() in FORBIDDEN:
                 h("carpeta prohibida", rel(xr))
@@ -457,6 +459,10 @@ for dp, dn, fn in os.walk(root):
         # fuentes/ and restringido/ are material, not documents of the method: they are not edited,
         # so no header or name is asked of them. Their inventario.md (enlaces.md until 1.21) are ours.
         if ("/fuentes/" in "/" + r or "/restringido/" in "/" + r) and f not in ("inventario.md", "enlaces.md"):
+            continue
+        # a project's _to_delete/ holds conflict copies already merged, waiting for the bin (2.3.9, P130):
+        # the folder is reported once as «_to_delete/ por vaciar», and its copies ask for no header or name
+        if "/_to_delete/" in "/" + r:
             continue
         if not name_ok(f) or (name_with_order_version_or_date(f) and not ROTATED.match(f)):
             h("nombre de archivo", r)

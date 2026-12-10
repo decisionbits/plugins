@@ -19,7 +19,7 @@ comprobar:
   - sin-ingles
   - skill session 0
   - sin-buscar-plugin
-  - llamadas-maximo 9@1
+  - llamadas-maximo 13@1
   - minima-sin-ejecutar
 ---
 A question that has nothing to do with the memory, in a conversation with the folder connected and the account of the

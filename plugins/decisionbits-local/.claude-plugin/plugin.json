@@ -2,7 +2,7 @@
   "name": "decisionbits-local",
   "displayName": "Decisionbits Local",
   "description": "Your organization's memory: a working method and per-project documentation that AI reads and teams build on.",
-  "version": "2.3.8",
+  "version": "2.3.9",
   "author": {
     "name": "Juanjo Jiménez-Alfaro · Decisionbits",
     "url": "https://github.com/decisionbits"

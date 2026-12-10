@@ -552,6 +552,19 @@ def _(ctx, arg):
     return True, f"nothing written before turn {n}"
 
 
+@check("intacto-hasta-el-turno")
+def _(ctx, arg):
+    """intacto-hasta-el-turno N <path>[,<path>]: those paths, and what is under them, do not change before turn N
+    (2.3.9, P130): a yes to another list does not move them; only the yes of turn N, which names them, does."""
+    n, _, paths = arg.partition(" ")
+    n, paths = int(n), [x.strip().strip("/") for x in paths.split(",") if x.strip()]
+    for i, t in enumerate(ctx["turnos"][: n - 1], 1):
+        c = [x for x in changed(ctx["antes"], t["huellas"]) if any(x == p or x.startswith(p + "/") for p in paths)]
+        if c:
+            return False, f"it had already changed in turn {i}: " + ", ".join(c)
+    return True, f"{', '.join(paths)} unchanged before turn {n}"
+
+
 @check("apertura-completa")
 def _(ctx, arg):
     """apertura-completa <area>/<project>: open.py ran with that project (not only --minima)."""

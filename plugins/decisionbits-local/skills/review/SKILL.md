@@ -9,11 +9,11 @@ Review something being built against its objective, not against what it already 
 
 It is not the review before publishing, which checks that a deliverable can be published and publishes it (`conventions`, annex `publish.md`).
 
-The light path (tecnologia/metodologia-desarrollo#2026-12-01), sized to the risk (decisionbits-product/method#2026-12-02-12): one reviewer for a piece or a fix, three lenses for a version, a phase or what is delicate or hard to reverse, and no report file.
+The light path (tecnologia/metodologia-desarrollo#2026-12-01), sized by what the change touches (decisionbits-product/method#2026-12-10, which replaces #2026-12-02-12; 2.3.9, P129): one reviewer with the errors lens by default, the risks lens when the change touches something delicate, the objective lens when it closes a phase, and no report file.
 
 ## When
 
-«Revisión de calidad de X», «revisa a fondo el plugin», «audita la carpeta», «¿qué no cuadra en este proyecto?». Also when a project's «Siguientes pasos» holds a periodic review that is due, and always before a development's pull request is marked ready for review, for a version or a phase of one: if the work is heading to publication, this skill runs without anyone naming it.
+«Revisión de calidad de X», «revisa a fondo el plugin», «audita la carpeta», «¿qué no cuadra en este proyecto?». Also when a project's «Siguientes pasos» holds a periodic review that is due, and always before a development's pull request is marked ready for review: if the work is heading to publication, this skill runs without anyone naming it.
 
 ## Step 1 · Agree the scope
 
@@ -21,9 +21,16 @@ Before reading anything, in one question (with `AskUserQuestion` if it is there)
 
 | What is reviewed | Reviewers |
 |---|---|
-| A piece or a fix, and anything else by default | one, with the errors lens; it also asks what is left over against the objective |
-| A version or a phase; what is delicate or hard to reverse: a schema, a public contract (such as the kit's templates), permissions, access, personal data, a dependency, a migration; or when the person asks for it («a fondo») | errors, risks (security, personal data, new dependencies) and objective, one reviewer each; efficiency only when the person asks for it or the topic is cost |
+| A pull request that touches nothing delicate and closes no phase, a version too; and anything else by default | one, with the errors lens; it also asks what is left over against the objective |
+| A pull request that touches something delicate | adds the risks lens (security, personal data, new dependencies), and the session says in one line which file or change asks for it |
+| The pull request that closes a phase: the version's pull request that resolves the last piece of a phase of the plan | adds the objective lens, which also sets each line of the project's scope (step 3) |
+| A pull request that touches something delicate and closes a phase | the three lenses, errors, risks and objective, one reviewer each |
+| When the person asks for it («a fondo») | the three lenses, one reviewer each, whatever the change touches; efficiency only when the person asks for it or the topic is cost |
 | The fixes of an earlier review | none, unless a fix changes the mechanism: then one, with the errors lens |
+
+**What the change touches** is the files of `git diff <base>...<head>` of the pull request. **Delicate** is a file under a path of the row «Delicado» of the repository's `CLAUDE.md`, or a change that rule 6 calls hard to reverse or delicate even without a path (a schema, a public contract, permissions, access, a provider, payments, personal data or customers' data, a dependency, a migration); in doubt, it is delicate. The content of a project, a deliverable or the folder (the audit) keeps one reviewer by default and the three lenses «a fondo»; the architecture audit keeps its own three lenses.
+
+**What is not known takes the larger size**: with no diff yet, the base not known, a `CLAUDE.md` without the row «Delicado» (the risks lens goes), or a plan that does not show whether the piece is the last of its phase (the objective lens goes), the session takes the larger size of what it does not know, and the line «Review:» says why, in the reason after the lens.
 
 Say in one line, before launching, the reviewers' model: the latest Opus, which the kit pins (`development/templates/development-section.md`); if the person asks for another, that one. If it is not available, the most capable that is, said in that line and in the «Review:» line; never waited for, never switched in silence (decisionbits-product/method#2026-12-02-22).
 
@@ -64,8 +71,15 @@ For each finding, three ways out, in this order: remove what causes it, if the o
 **Where the result goes.** No report file. In a development, the pull request's description carries one line, which the `Revisión` check asks for:
 
 ```
-Review: Opus 5.5, errors lens · nothing blocks
-Review: Opus 5.5, errors, risks and objective (public contract) · 2 blocked, fixed in 3f2a1c0
+Review: <model>, <lens>[ (<reason>)]: <N blocked | nothing blocks>[; <lens>[ (<reason>)]: …][; fixed in <commit>]
+```
+
+Each lens with what it blocked, so the sizing can be measured again after ten versions (by the project's session, by hand: no script reads the line). The reason in parentheses says what asked for the lens (the delicate file, the phase that closes, «a fondo», or the larger size of what was not known), and with one lens alone, why there was no other:
+
+```
+Review: Opus 5.5, errors (nothing delicate, no phase closed): nothing blocks
+Review: Opus 5.5, errors: 1 blocked; risks (hooks/guard.sh): nothing blocks; fixed in 3f2a1c0
+Review: Opus 5.5, errors: nothing blocks; risks (templates/claude-md.md): 1 blocked; objective (closes F25): 2 blocked; fixed in 9b0c4d2
 ```
 
 Elsewhere, the result is the answer in the conversation, and what the session decides from it goes where the method says (a decision, a step, «Avances»).
@@ -103,4 +117,4 @@ Besides the prohibitions of `conventions` (annex `writing.md`):
 
 **Answer:**
 
-> F11 is a phase, and it changes the kit's templates, which other projects copy: it gets errors, risks and objective, one reviewer each, in Opus 5.5, the model the kit pins for reviews. Shall I launch them?
+> F11's pull request closes the phase, and it changes the kit's templates, which are in «Delicado» because other projects copy them: it gets errors, risks and objective, one reviewer each, in Opus 5.5, the model the kit pins for reviews. Shall I launch them?

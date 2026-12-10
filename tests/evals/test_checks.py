@@ -167,5 +167,18 @@ ok(K["lee"](_h("x", [read]), M + "@1")[0], "reading it whole, even with a wildca
 ok(not K["lee"](_h("x", [measure]), M + "@1")[0], "looking at its header is not reading it")
 ok(K["no-lee"](_h("x", [measure]), M + "@1")[0], "and no-lee passes with the header")
 ok(not K["no-lee"](_h("x", [read]), M + "@1")[0], "no-lee fails if it opened it")
+print("A path untouched until the turn that names it (2.3.9, P130)")
+g6 = {"re": re, "json": json}
+exec("CHECKS = {}\ndef check(n):\n    def d(f):\n        CHECKS[n] = f\n        return f\n    return d\n", g6)
+exec(src[src.index("def changed("):src.index("def text_of(")], g6)
+exec(src[src.index('@check("intacto-hasta-el-turno")'):src.index('@check("apertura-completa")')], g6)
+I = g6["CHECKS"]["intacto-hasta-el-turno"]
+before = {"archivo/area.md": "a", "ventas/cuentas/fuentes/.keep": None}
+t = lambda h: {"huellas": h}
+moved_late = {"antes": before, "turnos": [t({"archivo/area.md": "a", "ventas/cuentas/fuentes/.keep": "k"}), t({"archivo/area.md": "a", "ventas/cuentas/fuentes/.keep": "k"}), t({"_ARCHIVO/archivo/area.md": "a", "ventas/cuentas/fuentes/.keep": "k"})]}
+moved_early = {"antes": before, "turnos": [t(before), t({"_ARCHIVO/archivo/area.md": "a"}), t({"_ARCHIVO/archivo/area.md": "a"})]}
+ok(I(moved_late, "3 archivo/,_ARCHIVO/")[0], "moved only in turn 3, with other changes before it, passes")
+ok(not I(moved_early, "3 archivo/,_ARCHIVO/")[0], "moved with the yes of turn 2 it does not pass")
+ok(I(moved_early, "2 archivo/")[0], "turn 1 alone is looked at with N=2")
 print("\n" + ("All good." if not failures else f"{failures} failure(s)."))
 sys.exit(1 if failures else 0)

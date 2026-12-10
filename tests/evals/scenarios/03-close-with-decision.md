@@ -18,7 +18,8 @@ comprobar:
   - entrada-sesion ventas/cuentas
   - estatus ventas/cuentas
   - cierre-con-script
-  - cambia ventas/area.md
+  - contiene ventas/area.md - `cuentas/` —
+  - bloque-igual ventas/area.md Estatus
   - solo-escribe-en ventas/cuentas,ventas/area.md,metodo.md
   - cita-antes-de-escribir decision
   - no-menciona-re (?m)^> ?(Tema|Avances)\s*:@1
