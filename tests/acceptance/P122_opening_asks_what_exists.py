@@ -20,7 +20,7 @@ the three filters on 2026-12-10 (decision card «¿Arreglo la apertura del eval 
 4. Una raíz completa, igual. Dada una raíz donde todo lo que se pide existe y nada es restringido, `rutas` propone las
    mismas rutas, en las mismas rondas, que 2.3.5.
 5. Si un eval que falla bloquea. `entregables/configuracion.md` (paso 5) y `tests/evals/README.md` dicen la regla
-   (decisionbits-product/plugin#2026-12-09-2): los evals corren antes del sí, con la etiqueta; un eval que falla no
+   (decisionbits-product/plugin#2026-12-09-6): los evals corren antes del sí, con la etiqueta; un eval que falla no
    bloquea por sí solo, sino solo si falla por lo que cambia la versión.
 
 How, as P94_absolute_paths.py drives `rutas` (its sample root, its listings and its fake device_stage_files):
@@ -123,6 +123,34 @@ def scenarios(rep):
     p1 += p
     if "futura/area.md" not in asked:
         p1.append(f"with the root's listing truncated, futura/area.md is not asked for, as today: {rounds}")
+    # added (review of 2.3.6): a listing that spells a folder with capitals or accents in another form does not deny it
+    files2 = A.sample()
+    root2 = A.write_root(files2)
+    copy2 = A.new_copy()
+    f = A.listing(root2, ".")
+    d = json.loads(f.read_text(encoding="utf-8"))
+    for e in d["entries"]:
+        if e["name"] == "compras":
+            e["name"] = "Compras"
+    f.write_text(json.dumps(d), encoding="utf-8")
+    A.run(A.MIRROR, "listado", copy2, ROOT, f)
+    _, asked2, p = A.relative_rounds(root2, copy2)
+    p1 += p
+    if "compras/area.md" not in asked2:
+        p1.append("(added) a root listing that names «Compras» makes rutas skip compras/area.md")
+    # added: a newer listing that shows what was missing takes it out of «faltan», and it is asked for again
+    files3 = with_area(A.sample(), "futura")
+    root3, copy3, _, _, asked3, p = opening(files3, [ROOT])
+    p1 += p
+    (root3 / "futura").mkdir()
+    (root3 / "futura/area.md").write_text(A.H + "# Futura\n\n## Proyectos\n", encoding="utf-8")
+    A.run(A.MIRROR, "listado", copy3, ROOT, A.listing(root3, "."))
+    if "futura/area.md" in state(copy3).get("faltan", []):
+        p1.append("(added) a newer root listing with futura/ leaves futura/area.md in «faltan»")
+    _, asked3b, p = A.relative_rounds(root3, copy3)
+    p1 += p
+    if "futura/area.md" not in asked3b:
+        p1.append("(added) after a newer root listing with futura/, rutas does not ask for futura/area.md")
     rep.escenario("Lo que un listado completo niega no se pide (esencial)", p1)
 
     # 2

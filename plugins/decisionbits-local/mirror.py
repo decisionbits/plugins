@@ -373,7 +373,9 @@ def paths_to_bring(copy_dir, active, listing=None, origin=None):
         physical() then looks for it in _ARCHIVO only where no listing denies it too."""
         out, gone = [], []
         for r in rs:
-            (gone if _existe_fisica(copy_dir, r) is False else out).append(r)
+            # only when the listing denies it also with its names folded (accents NFC, no capitals): Drive on a Mac or
+            # Windows may list «Compras» or an NFD «diseño» for what guia.md calls «compras» or «diseño» (review of 2.3.6)
+            (gone if _existe_fisica(copy_dir, r) is False and _existe_fisica(copy_dir, r, fold=True) is False else out).append(r)
         if gone:
             mark_missing_paths(copy_dir, gone)
             missing.update(gone)
@@ -465,6 +467,7 @@ def note_listing(copy_dir, folder, file):
     pre = folder + "/" if folder else ""
     name = lambda x: pre + str(x["name"]).replace("\\", "/").strip("/")
     e = estado(copy_dir)
+    before_dirs = set((e["listados"].get(folder) or {}).get("dirs") or [])
     e["listados"][folder] = {
         "archivos": sorted(name(x) for x in ents if x.get("type") != "dir"),
         "dirs": sorted(name(x) for x in ents if x.get("type") == "dir"),
@@ -475,6 +478,17 @@ def note_listing(copy_dir, folder, file):
         "completo": not (isinstance(d, dict) and d.get("truncated")),
         "cuando": time.time(),
     }
+    save(copy_dir, e)
+    # 2.3.6 (review of P122): what this folder's newer listing shows is no longer missing, nor what is under a folder it
+    # shows and the previous listing did not, so `rutas` asks for it again; a refusal under a folder that was already there stays
+    new_dirs = set(e["listados"][folder]["dirs"]) - before_dirs
+
+    def back(r):
+        if not (r == folder or r.startswith(pre)):
+            return False
+        known = _existe_fisica(copy_dir, r)
+        return known is True or (known is None and any(r.startswith(x + "/") for x in new_dirs))
+    e["faltan"] = [r for r in e["faltan"] if not back(r)]
     save(copy_dir, e)
     print(f"{folder or '.'}: {len(e['listados'][folder]['archivos'])} files")
     return 0
@@ -531,13 +545,25 @@ def physical(copy_dir, rel, missing=(), search_on=True, area_archived=False):
     return cs[0]
 
 
-def _existe_fisica(copy_dir, rel):
-    """existe() of a path as it is, without looking for it in _ARCHIVO."""
+def _fold(t):
+    import unicodedata
+    return unicodedata.normalize("NFC", t).casefold()
+
+
+def _existe_fisica(copy_dir, rel, fold=False):
+    """existe() of a path as it is, without looking for it in _ARCHIVO. With fold, names compare without capitals and
+    with accents in one form (2.3.6, review of P122)."""
     try:
         rel = clean(rel)
     except SystemExit:
         return False
     e = estado(copy_dir)
+    if fold:
+        f = lambda xs: [_fold(x) for x in xs]
+        e = dict(e, registrados=f(e["registrados"]), nuevos=f(e["nuevos"]), devueltos=f(e["devueltos"]),
+                 listados={_fold(c): dict(l, archivos=f(l["archivos"]), dirs=f(l["dirs"]), capados=f(l["capados"]))
+                           for c, l in e["listados"].items()})
+        rel = _fold(rel)
     if rel in e["registrados"] or rel in e["nuevos"] or rel in e["devueltos"]:
         return True
     covering = [(c, l) for c, l in e["listados"].items() if not c or rel.startswith(c + "/")]

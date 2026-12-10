@@ -158,8 +158,8 @@ def check_in_copy(root, rel):
         raise Failure(f"«{rel}» exists in the folder but is not in the copy: bring it with device_stage_files and repeat")
 
 
-def today(root):
-    """Today in the organisation's time zone («Zona horaria:» of guia.md; Mexico City if there is none)."""
+def org_tz(root):
+    """The organisation's time zone («Zona horaria:» of guia.md; Mexico City if there is none)."""
     g = read(root / "guia.md") or ""
     m = re.search(r"^\s*[-*]?\s*\**\s*zona horaria\s*\**\s*:\s*\**\s*`?\s*([A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+){0,2})", g, re.M | re.I)
     tz = None
@@ -173,8 +173,20 @@ def today(root):
                 continue
     except ImportError:
         pass
-    tz = tz or datetime.timezone(datetime.timedelta(hours=-6))   # Mexico City has no summer time since 2022
-    return datetime.datetime.now(tz).date().isoformat()
+    return tz or datetime.timezone(datetime.timedelta(hours=-6))   # Mexico City has no summer time since 2022
+
+
+def today(root):
+    """Today in the organisation's time zone."""
+    return datetime.datetime.now(org_tz(root)).date().isoformat()
+
+
+def local_day(stamp, tz):
+    """The day of a GitHub time (UTC, «…Z») in the organisation's time zone; its first ten characters if unreadable."""
+    try:
+        return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(tz).date().isoformat()
+    except (ValueError, AttributeError, TypeError):
+        return (stamp or "")[:10]
 
 
 def section(root, project):
@@ -459,12 +471,12 @@ DESIGN_HEAD = "**Diseño:**"
 DESIGN_LINE = re.compile(r"^[ \t>*_-]*\**\s*Design\s*:\s*\**\s*(.*?)\s*$", re.M)
 UNCHANGED = re.compile(r"^unchanged\.?$", re.I)
 CHANGED = re.compile(r"^(.+?)\s+changed\s*,\s*yes of\s+(.+?)\.?$", re.I)
-UPDATED = re.compile(r"\A---\n.*?^actualizado:\s*['\"]?(\d{4}-\d{2}-\d{2})", re.M | re.S)
+UPDATED = re.compile(r"\A---\n(?:(?!---\n).*\n)*?actualizado:\s*['\"]?(\d{4}-\d{2}-\d{2})")
 
 
 def asks_design(claude):
     """Whether the repository's CLAUDE.md asks for the line «Design:» (rule 6 since decisionbits-product/method#2026-12-07-3)."""
-    return bool(claude) and "«Design:" in claude
+    return bool(claude) and bool(re.search(r"[«`\"']Design:", claude))
 
 
 def updated_of(text):
@@ -473,7 +485,7 @@ def updated_of(text):
     return m.group(1) if m else None
 
 
-def design_lines(d, since, design_date):
+def design_lines(d, since, design_date, tz=None):
     """The merged pieces' pull requests since the previous entry whose line «Design:» is missing or not understood, and
     those that changed the design after its last update. Reverts, «Escenarios ·», «Kit ·» and bots' do not warn."""
     out = []
@@ -493,29 +505,49 @@ def design_lines(d, since, design_date):
             continue
         if not m:
             out.append(f"{ref}: línea Design: no se entiende ({short(v)})")
-        elif design_date and (p.get("created_at") or p["merged_at"])[:10] > design_date:
+        elif design_date and local_day(p.get("created_at") or p["merged_at"], tz or org_tz(pathlib.Path("."))) > design_date:
             out.append(f"{ref} cambió {m.group(1).strip()} y el diseño no se ha puesto al día (actualizado {design_date})")
     return out
 
 
 def design_block(root, sec, project, repos, claudes, since):
     """The lines of the block «Diseño»: the design to create, the pull requests' «Design:» lines, and an architecture older
-    than the design. Empty when there is nothing to say."""
+    than the design. Empty when there is nothing to say. What it cannot read is said in a line, never stops the follow-up."""
     out = []
+    tz = org_tz(root)
+
+    def date_of(rel, what):
+        try:
+            check_in_copy(root, rel)
+        except Failure as e:
+            out.append(f"no se pudo leer {what} ({rel}): {e}")
+            return None
+        text = read(in_root(root, rel))
+        if text is None:
+            out.append(f"{what} no está: {rel}")
+            return None
+        d = updated_of(text)
+        if d is None:
+            out.append(f"{what} no dice cuándo se actualizó («actualizado:»): {rel}")
+        return d
+
     rel = (sec.paths.get(DESIGN) or "").strip()
     design_date = None
     if not rel or rel == TO_BUILD:
-        out.append("falta el diseño: la sección «Desarrollo» de proyecto.md dice «Diseño: por crear»")
+        out.append("falta el diseño: la sección «Desarrollo» de proyecto.md " + ("dice «Diseño: por crear»" if rel else "no tiene «Diseño:»"))
     else:
-        check_in_copy(root, rel)
-        design_date = updated_of(read(in_root(root, rel)))
+        design_date = date_of(rel, "el diseño")
     for d in repos:
         if asks_design(claudes.get(d["repo"])):
-            out += design_lines(d, since, design_date)
+            out += design_lines(d, since, design_date, tz)
     arch = section_path(sec, ARCHITECTURE)
     if design_date and arch:
-        check_in_copy(root, arch)
-        arch_date = updated_of(read(in_root(root, arch)))
+        try:
+            check_in_copy(root, arch)
+            arch_date = updated_of(read(in_root(root, arch)))
+        except Failure as e:
+            out.append(f"no se pudo leer la arquitectura ({arch}): {e}")
+            arch_date = None
         if arch_date and arch_date < design_date:
             out.append(f"la arquitectura ({arch_date}) es anterior al diseño ({design_date}): pide a Claude "
                        f"«genera la arquitectura de {project}»")

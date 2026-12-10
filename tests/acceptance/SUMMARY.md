@@ -1953,7 +1953,7 @@ When the scenarios went in, every row failed except P116's «Lo de antes, igual�
 
 ## F22 · Un seguimiento que se lee entero y el diseño al día (P121 to P125, P90)
 
-Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, todo», decision card of the thread; decisionbits-product/plugin#2026-12-09-5), in decisionbits-product/plugin/taller/escenarios-F22.md, for version 2.3.6, reviewed by Fable 5.2 the same day. P121 is technical: it retires P62's behaviour test (#2026-12-09), whose row above starts with «(no se cuenta)»; P62 goes from seven scenarios to six and from three essential to two.
+Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, todo», decision card of the thread; decisionbits-product/plugin#2026-12-09-5), in decisionbits-product/plugin/taller/escenarios-F22.md, for version 2.3.6, reviewed by Fable 5.2 the same day. P122's scenarios 1 to 4 changed to the three filters with Juanjo's yes of 10 December («Sí, los tres filtros»); P125's (17 to 20, from #2026-12-09-7) were reviewed by Fable 5.2 and approved by Juanjo the same night («Si», 9 December, 22:39 in Mexico City). P121 is technical: it retires P62's behaviour test (#2026-12-09), whose row above starts with «(no se cuenta)»; P62 goes from seven scenarios to six and from three essential to two.
 
 | Título | Situación | Qué pasa |
 |---|---|---|
