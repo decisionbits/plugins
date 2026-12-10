@@ -1978,7 +1978,7 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, todo», 
 | P90 · La revisión mira la línea | skills/review/SKILL.md | Checks «Design: unchanged» or «Design: <section> changed, yes of <Name>», the name in «Acepta»; missing or wrong blocks |
 | P90 · La propuesta de escenarios dice el impacto | skills/development/SKILL.md and templates/scenarios-brief.md | Each proposal carries a line «Diseño:» whoever accepts sees before approving; the follow-up reads only «Design:» |
 
-## F23 · Lo que sobra y las verificaciones viejas (P84, P126)
+## F23 · Lo que sobra y las verificaciones viejas (P84, P126, P127)
 
 Scenarios approved by Juanjo Jiménez-Alfaro on 10 December 2026 (decisionbits-product/plugin#2026-12-10), in decisionbits-product/plugin/taller/escenarios-F23.md, for version 2.3.7, reviewed by Fable 5.2 with the errors lens («approve with changes», 14 objections, all applied). The definitions above the scenarios («Leftover», «Binary», «Named», «Output» and «A report line») are part of what was approved. The approved scenarios carry a number and no title: each title below is its number and a short name for it. «Diseño: sin cambios» for both pieces: no test. Dependabot's #203 travels with the version: technical, no scenarios.
 

@@ -52,6 +52,14 @@ def control_of(data):
     return control(data.get("control"))
 
 
+def pr_template(file):
+    """GitHub's pull request template, which a «Kit · » may bring (2.3.8, P128): «pull_request_template.md» in the root,
+    .github/ or docs/, whatever its case, or a file of .github/PULL_REQUEST_TEMPLATE/. Only for that rule: is_kit does
+    not change."""
+    a = (file or "").lower()
+    return bool(re.match(r"^(\.github/|docs/)?pull_request_template\.md$", a)) or a.startswith(".github/pull_request_template/")
+
+
 def classify(pr, plan_ids, c):
     """What a merged pull request is: ("pieza", [ids]), ("reversion", [ids]), ("escenarios", [ids]), ("kit", []),
     ("bot", []) or ("fuera", [reason])."""
@@ -73,7 +81,7 @@ def classify(pr, plan_ids, c):
         return ("escenarios", ids)
     if re.match(r"^\s*Kit\s*·", title):
         foreign = [a for a in files if not is_kit(a, c) and a not in (c.get("ACTIVAS"), c.get("CONFIG"))
-                  and not harness(a, c)]
+                  and not harness(a, c) and not pr_template(a)]
         if foreign:
             return ("fuera", [f"«Kit · » que cambia código ({', '.join(foreign[:3])})"])
         return ("kit", [])
