@@ -88,7 +88,7 @@ if "context_core" not in _cc_sys.modules:
 del _cc_os, _cc_sys
 # --- end of context_core ---
 from context_core.development import (development_section, PLATFORM, REPOSITORY_CONFIG, PLAN, FOLLOW_UP,  # noqa: E402,F401
-                                      TO_BUILD)
+                                      TO_BUILD, DESIGN, ARCHITECTURE)
 from context_core.dev_view import read_plan, read_follow_up, scenarios_to_verify, phase_notes, step_five_evals  # noqa: E402
 from context_core import github  # noqa: E402
 from context_core.compat import registro_personas, fila_cuentas, escriben_en  # noqa: E402
@@ -449,9 +449,77 @@ def read_kit(claude, control):
 
 
 def kit_of(repo, branch):
-    """(the state of the repository's rules, the text of its acceptance control or None)."""
+    """(the state of the repository's rules, the text of its acceptance control or None, the text of its CLAUDE.md or None)."""
     claude, control = (content(repo, f, branch) for f in KIT_FILES)
-    return read_kit(claude, control), control
+    return read_kit(claude, control), control, claude
+
+
+# ---------- the design kept up to date (2.3.6, P90) ----------
+DESIGN_HEAD = "**Diseño:**"
+DESIGN_LINE = re.compile(r"^[ \t>*_-]*\**\s*Design\s*:\s*\**\s*(.*?)\s*$", re.M)
+UNCHANGED = re.compile(r"^unchanged\.?$", re.I)
+CHANGED = re.compile(r"^(.+?)\s+changed\s*,\s*yes of\s+(.+?)\.?$", re.I)
+UPDATED = re.compile(r"\A---\n.*?^actualizado:\s*['\"]?(\d{4}-\d{2}-\d{2})", re.M | re.S)
+
+
+def asks_design(claude):
+    """Whether the repository's CLAUDE.md asks for the line «Design:» (rule 6 since decisionbits-product/method#2026-12-07-3)."""
+    return bool(claude) and "«Design:" in claude
+
+
+def updated_of(text):
+    """The «actualizado» of a document's header, or None."""
+    m = UPDATED.search((text or "").replace("\r\n", "\n"))
+    return m.group(1) if m else None
+
+
+def design_lines(d, since, design_date):
+    """The merged pieces' pull requests since the previous entry whose line «Design:» is missing or not understood, and
+    those that changed the design after its last update. Reverts, «Escenarios ·», «Kit ·» and bots' do not warn."""
+    out = []
+    for p in sorted(d["pulls"], key=lambda p: p["number"]):
+        if not p.get("merged_at") or (since and p["merged_at"][:10] < since) or is_bot(p):
+            continue
+        if pieces_in(p.get("title"))[1] != "pieza":
+            continue
+        ref = f"{d['repo']}#{p['number']} «{p.get('title')}»"
+        found = DESIGN_LINE.findall((p.get("body") or "").replace("\r\n", "\n"))
+        if not found:
+            out.append(f"{ref} sin línea Design:")
+            continue
+        v = found[-1].strip().strip("*").strip()
+        m = CHANGED.match(v)
+        if UNCHANGED.match(v):
+            continue
+        if not m:
+            out.append(f"{ref}: línea Design: no se entiende ({short(v)})")
+        elif design_date and (p.get("created_at") or p["merged_at"])[:10] > design_date:
+            out.append(f"{ref} cambió {m.group(1).strip()} y el diseño no se ha puesto al día (actualizado {design_date})")
+    return out
+
+
+def design_block(root, sec, project, repos, claudes, since):
+    """The lines of the block «Diseño»: the design to create, the pull requests' «Design:» lines, and an architecture older
+    than the design. Empty when there is nothing to say."""
+    out = []
+    rel = (sec.paths.get(DESIGN) or "").strip()
+    design_date = None
+    if not rel or rel == TO_BUILD:
+        out.append("falta el diseño: la sección «Desarrollo» de proyecto.md dice «Diseño: por crear»")
+    else:
+        check_in_copy(root, rel)
+        design_date = updated_of(read(in_root(root, rel)))
+    for d in repos:
+        if asks_design(claudes.get(d["repo"])):
+            out += design_lines(d, since, design_date)
+    arch = section_path(sec, ARCHITECTURE)
+    if design_date and arch:
+        check_in_copy(root, arch)
+        arch_date = updated_of(read(in_root(root, arch)))
+        if arch_date and arch_date < design_date:
+            out.append(f"la arquitectura ({arch_date}) es anterior al diseño ({design_date}): pide a Claude "
+                       f"«genera la arquitectura de {project}»")
+    return out
 
 
 # ---------- the approved scenarios (2.2.5, P97) ----------
@@ -907,7 +975,7 @@ def gap_answer(root, project, gid):
 
 
 def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None,
-          scen=None, verif=None, gaps=None, evals=None, bots=None):
+          scen=None, verif=None, gaps=None, evals=None, bots=None, design=None):
     # a «|» in a title would shift the table's cells for every reader: it goes as «/»
     titles = {p["id"]: (p.get("titulo") or "").replace("|", "/") for p in plan["piezas"]}
     prs = prs or {}
@@ -932,6 +1000,8 @@ def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_k
         L += ["", BOTS_HEAD] + [x for lines in bots for x in lines]
     if gaps:   # 2.3.0 (P109): the accepted gaps and the merged pull requests that cited them
         L += [""] + gaps
+    if design:   # 2.3.6 (P90): only when something is said of the design
+        L += ["", DESIGN_HEAD] + [f"- {x}" for x in design]
     L += ["", "**Publicado por quien no acepta:**"]
     L += [f"- {x}" for x in published] or ["- nada" if accepts_known else
                                           "- sin comparar: «Acepta» no tiene usuario de GitHub (@usuario)"]
@@ -952,7 +1022,7 @@ def run(root, project, asked_by="", limit=10):
     old = read(in_root(root, path)) if path else None
     since = read_follow_up(old)[0] if old else ""
     accepts = {p.user.lower() for p in sec.roles.get("Acepta") or [] if p.user}
-    repos, unread, kits, scen, alerts = [], [], [], [], {}
+    repos, unread, kits, scen, alerts, claudes = [], [], [], [], {}, {}
     declared = step_five(root, sec)   # 2.3.1 (P113): the evals step 5 declares, if any
     evals = [] if declared else None
     for repo in sec.repositories:
@@ -966,7 +1036,7 @@ def run(root, project, asked_by="", limit=10):
         repos.append(d)
         alerts[repo] = alerts_of(repo)   # 2.3.2 (P114): what it cannot read is said in the line, never stops the save
         try:
-            state, control = kit_of(repo, d["branch"])
+            state, control, claudes[repo] = kit_of(repo, d["branch"])
             kits.append((repo, state))
             scen.append((repo, scenarios_of(repo, d["branch"], control, plan_ids, phases)))
             if declared:
@@ -984,11 +1054,12 @@ def run(root, project, asked_by="", limit=10):
     verif = verifications(plan_ids, repos, scen)
     gaps = gaps_block(read_gaps(root, sec), repos, date)
     bots = [bots_line(d, date, alerts[d["repo"]]) for d in repos]
+    design = design_block(root, sec, project, repos, claudes, since)   # 2.3.6 (P90)
     text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits, scen,
-                 verif, gaps, evals, bots)
+                 verif, gaps, evals, bots, design)
     return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs,
             "pr_estado": pull_request_states(plan_ids, repos), "versiones": vers,
-            "verificaciones": verif, "huecos": gaps[1:],
+            "verificaciones": verif, "huecos": gaps[1:], "diseno": design,
             "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "evals": None if evals is None else {r: e for r, e in evals},
             "bots": {b[0].split("`")[1]: [x.split(" — ", 1)[-1].lstrip(" -") for x in b] for b in bots}, "publicado": published, "fuera_del_plan": outside,
             "sin_leer": unread, "completa": not unread, "guardada": False, "ruta": path, "texto": text}
