@@ -11,18 +11,17 @@ decisionbits-product/plugin/taller/escenarios-F21.md:
    `distintas`, `registradas_hoy` y la entrada) y la que escribe, con un solo sí. Una decisión confirmada a media sesión
    se sigue escribiendo al confirmarla. Sin decisiones ni preguntas, escribe sin preguntar.
 
-How: over close.md, the text the close follows. Scenario 7 also runs registrar, close.py and devolver chained in one
-shell over a sample copy (P87's root) to show the chain works: the entry is written and devolver lists sesiones.md.
+How: over close.md, the text the close follows; scenario 7 also asks that the one Bash joins its steps with `&&`, so
+nothing runs after a step that fails (the review of 2.3.5). The chain's run is left to the verification on the candidate.
 
 Usage, from the repository root: python3 -I tests/acceptance/P118_fewer_turns.py (0 passes, 1 fails, 2 not set up).
 """
-import json, pathlib, subprocess, sys
+import pathlib, re, sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import flow  # noqa: E402
 import P102_direct_opening as D  # noqa: E402
-import P87_opening_reads_less as O  # noqa: E402
 
 SESSION = D.SESSION
 
@@ -34,6 +33,8 @@ def scenarios(rep):
         p.append("close.md does not say the stage goes in the same message as the Write of cambios.json")
     if not D.near(close, r"registrar", r"close\.py", r"devolver", r"(one|a single|single) Bash"):
         p.append("close.md does not say registrar, close.py and devolver go in one Bash")
+    if not D.near(close, r"(one|a single|single) Bash", r"&&"):
+        p.append("close.md does not say the one Bash joins its steps with &&")
     if not D.near(close, r"opening's copy|copy (the|of the) opening|staged at (the )?opening", r"(not|never) reused|is not reused|does not reuse"):
         p.append("close.md does not say the opening's copy is not reused")
     rep.escenario("Menos vueltas, mismas llamadas", p)

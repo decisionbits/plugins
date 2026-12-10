@@ -19,7 +19,8 @@ decisionbits-product/plugin/taller/escenarios-F21.md:
 
 How: over the two texts. Each section heading close.md had in 2.3.4 (SECTIONS below) is a heading or a bold lead-in of
 exactly one of the two files, and the rare ones (RARE) are in close-raro.md and not in close.md (step 7 keeps one sentence in close.md, so the close still has seven steps, P55; its detail is «Rotation, in detail»); no paragraph of 120
-characters or more is in both; close.md weighs at most CAP bytes (2.3.4: 40,556; 34,000 set when it was split, so it does not grow back). close.md says when close-raro.md is
+characters or more is in both; what a normal close loads weighs at most CAP bytes: in 2.3.4, close.md (40,556) and writing.md (37,240), 77,796; now
+close.md alone, which carries what the close needs of writing.md and does not ask to load it, at most half of that. close.md says when close-raro.md is
 loaded, and session/SKILL.md names the new annex. The card is text Claude follows: close.md carries its title and steps
 word for word and the rules around them.
 
@@ -33,7 +34,8 @@ import flow  # noqa: E402
 import P102_direct_opening as D  # noqa: E402
 
 SESSION = D.SESSION
-CAP = 34000   # 2.3.4: 40,556; split in 2.3.5 to 33.6 KB; the cap keeps it from growing back
+BEFORE = 40556 + 37240   # what a normal close loaded in 2.3.4: close.md and writing.md (installed plugin 2.3.4)
+CAP = BEFORE // 2         # 2.3.5: close.md alone, at most half of it
 SECTIONS = ("What is registered as a decision", "A decision, as soon as it is confirmed", "Close the session",
             "Back to the folder", "What I answer at the end", "Close the project", "What I never do at closing",
             "Example of a decision halfway through a session", "Example of a close", "Out of view, after returning",
@@ -73,7 +75,11 @@ def scenarios(rep):
         p.append(f"{len(both)} paragraph(s) are in both files, e.g. «{sorted(both)[0][:80]}…»")
     size = len(close.encode("utf-8"))
     if size > CAP:
-        p.append(f"close.md weighs {size} bytes, over {CAP}")
+        p.append(f"close.md weighs {size} bytes, over {CAP} (half of the {BEFORE} a normal close loaded in 2.3.4)")
+    if re.search(r"Load the annex `writing\.md`[^.]*first", close):
+        p.append("close.md still asks to load writing.md before every close")
+    if not re.search(r"(do|does) not load `writing\.md`", close):
+        p.append("close.md does not say a close and a decision do not load writing.md")
     if "close-raro.md" not in D.read(SESSION / "SKILL.md"):
         p.append("session/SKILL.md does not name close-raro.md among the annexes")
     rep.escenario("Una sola fuente, partida (esencial)", p)

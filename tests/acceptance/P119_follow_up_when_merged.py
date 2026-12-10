@@ -18,7 +18,8 @@ decisionbits-product/plugin/taller/escenarios-F21.md; decided in decisionbits-pr
     no corre nada.
 13. Lo de P100, igual. [failures, --directa, no seguimiento.md: P100's own tests, narrowed in this version.]
 
-How: over close.md with the near() of P89, as P100 does.
+How: over close.md with the near() of P89, as P100 does; and scenario 12's open pull request of a piece already delivered
+(the review of 2.3.5) by calling follow_up.pull_request_states over a sample of pulls, as `--json` gives it in «pr_estado».
 
 Usage, from the repository root: python3 -I tests/acceptance/P119_follow_up_when_merged.py (0 passes, 1 fails, 2 not set up).
 """
@@ -28,6 +29,17 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import flow  # noqa: E402
 import P89_texts_for_threads as P89  # noqa: E402
+
+FOLLOW_UP = P89.SESSION.parent / "development" / "follow_up.py"
+
+
+def pr_states():
+    """follow_up.pull_request_states, or None if it is not there."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("follow_up_p119", FOLLOW_UP)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return getattr(mod, "pull_request_states", None)
 
 Q = "[\"“”]"
 OPEN_LINE = r"El PR #<n(úmero)?> sigue abierto; cuando lo unas, di " + Q + "seguimiento" + Q
@@ -62,6 +74,21 @@ def scenarios(rep):
         p.append("close.md does not say a merged revert counts as merged")
     if not near(close, r"closed without (being )?merg\w*", r"(runs nothing|nothing (is )?run|does not run)"):
         p.append("close.md does not say a pull request closed without merging runs nothing")
+    f = pr_states()
+    if f is None:
+        p.append("follow_up.py has no pull_request_states: the close cannot tell the session's open pull request of a piece already delivered")
+    else:
+        pulls = [{"number": 7, "title": "P01 · 1.0.0", "state": "closed", "merged_at": "2026-12-01T10:00:00Z", "created_at": "2026-12-01T09:00:00Z"},
+                 {"number": 9, "title": "P01 + P02 · 1.0.1", "state": "open", "merged_at": None, "created_at": "2026-12-09T09:00:00Z"},
+                 {"number": 8, "title": "P02 · 1.0.0", "state": "closed", "merged_at": None, "created_at": "2026-12-08T09:00:00Z"},
+                 {"number": 10, "title": "P03 · 1.0.1", "state": "closed", "merged_at": "2026-12-09T12:00:00Z", "created_at": "2026-12-09T10:00:00Z"}]
+        got = f(["P01", "P02", "P03"], [{"repo": "org/app", "pulls": pulls}])
+        if got.get("P01") != "abierto":
+            p.append(f"a piece delivered before with the session's pull request open reads {got.get('P01')!r}, not «abierto»")
+        if got.get("P02") != "abierto":
+            p.append(f"a piece whose only other pull request was closed without merging reads {got.get('P02')!r}, not «abierto»")
+        if got.get("P03") != "unido":
+            p.append(f"a piece whose newest pull request is merged reads {got.get('P03')!r}, not «unido»")
     rep.escenario("Sin unir, la línea con el número", p)
 
 

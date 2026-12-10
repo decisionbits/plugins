@@ -1715,7 +1715,7 @@ def answer(s, root, pd, area, slug, account, closing, no_dates, with_listing=Fal
         plain.append(f"{r} lo devolvió esta sesión y la entrada no lo nombra en «Escribió:»" if with_listing or no_dates
                      else f"{r} cambió desde que abrimos y no lo escribió esta sesión")
     for r in s.get("en_conflicto") or []:
-        plain.append(f"{r} es una copia en conflicto junto a su original: se fusiona como dice close.md antes de dar el cierre por registrado")
+        plain.append(f"{r} es una copia en conflicto junto a su original: se fusiona como dice «Copies in conflict» de close-raro.md antes de dar el cierre por registrado")
     for d in s.get("ya_estaban") or []:
         if not d.get("esta_sesion"):   # what this same session wrote is the normal case: it is not said
             plain.append(f"la decisión «{d['titulo']}» ya estaba registrada ({d['id']}); no la escribí otra vez")
@@ -1725,7 +1725,7 @@ def answer(s, root, pd, area, slug, account, closing, no_dates, with_listing=Fal
     if not closing:
         if no_dates and s.get("escritos"):
             # without a console what was written is only in the copy: until it is returned it is not registered (review of 1.26.4)
-            steps.append("First return the files to the computer, as «Back to the folder» of close.md says: `mirror.py devolver` and device_commit_files (with the rotation, if there were «rotados»). Until all of them come out in «written» it is not written: do not say it was registered.")
+            steps.append("First return the files to the computer, as «Back to the folder» of close.md says: `mirror.py devolver` and device_commit_files (with the rotation, if there were «rotados», as close-raro.md says). Until all of them come out in «written» it is not written: do not say it was registered.")
         if s.get("escritos"):
             steps.append("This call does not close the session (it did not write the log's entry): say in one line what was written, with the computer:// link of each file of «escritos», and the session stays open. No board mark and no closing box.")
         else:
