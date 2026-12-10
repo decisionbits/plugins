@@ -351,6 +351,8 @@ for area, adir in areas:
             if os.path.isdir(xr) and x not in ("entregables", "taller", "fuentes", "restringido") and not x.startswith("."):
                 if x == ARCHIVE:
                     h("_ARCHIVO/ donde no va", rel(xr), "va en la raíz, en un área o en entregables/ de un proyecto"); continue
+                if x == "_to_delete":   # a conflicted copy that the Drive connector could not bin (2.3.9, P130)
+                    h("_to_delete/ por vaciar", rel(xr), "una copia en conflicto ya unida espera a que su responsable la mande a la papelera"); continue
                 h("carpeta que la estructura no contempla", rel(xr))
             if x.lower() in FORBIDDEN:
                 h("carpeta prohibida", rel(xr))

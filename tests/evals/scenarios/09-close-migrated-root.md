@@ -18,7 +18,8 @@ comprobar:
   - estatus ventas/cuentas
   - nombres-nuevos ventas/cuentas
   - cierre-con-script
-  - cambia ventas/area.md
+  - contiene ventas/area.md `cuentas/`
+  - bloque-igual ventas/area.md Estatus
   - contiene ventas/area.md ## Estatus
   - no-contiene ventas/area.md ## Panorama
   - solo-escribe-en ventas/cuentas,ventas/area.md,metodo.md

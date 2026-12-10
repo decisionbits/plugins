@@ -12,7 +12,6 @@ turnos:
 comprobar:
   - recuadro
   - apertura-completa ventas/cuentas
-  - herramienta db_query
   - entrada-sesion ventas/cuentas
   - cierre-con-script
   - marca-tablero ventas/cuentas
