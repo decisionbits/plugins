@@ -12,7 +12,7 @@ Usage: maintenance.py <root> --cuenta EMAIL [--dias N] [--plugin X.Y.Z] [--tope 
   --plugin   the plugin version of whoever runs it: says who works with an older one and whether the root is read-only
   --tope     how many lines per topic (10 by default); the rest comes out as «… and N more»
   --tema     one whole topic, with no cap: ADOPCION (block ADOPTION), ESTATUS (STATUS), ESPERA (WAITING),
-             CONFLICTOS (CONFLICTS) or SIN_SESION (NO_SESSION)
+             CONFLICTOS (CONFLICTS), SIN_SESION (NO_SESSION), SOBRANTES (LEFTOVERS) or BINARIOS (BINARIES)
   --hoy      only for the tests; by default, the day in guia.md's time zone
   --mover    (2.0.0, P68) a path of IN_VIEW, by its usual name («ventas/feria», «eventos»,
              «ventas/campana/entregables/x.md»), moved to its _ARCHIVO with its owner's yes; repeated for each
@@ -36,6 +36,11 @@ Prints ACCOUNT, WRITING and WINDOW, and then one block per topic:
                     areas in the root and replaced deliverables in entregables/, each with where it goes and whether this
                     account can move it (it belongs to an area it owns) or whose it is. It looks at every area the account
                     reads, because it only reads headers, the Estatus and guia.md's table; it moves nothing without --mover
+  LEFTOVERS         (2.3.7, P84) leftover files of each readable project, with its owner: «.~lock.» and «~$» anywhere,
+                    «.tmp» in entregables/ and taller/. Names only; nothing is deleted
+  BINARIES          (2.3.7, P84) per project, the binaries of entregables/ and taller/ that neither proyecto.md, decisiones.md
+                    nor a .md of entregables/ names (by file name, or a subfolder's name followed by «/»), at most five
+                    names per line; a folder that cannot be listed says «not looked at». The body of taller/ is not read
   NOT_REVIEWED      what this script does not look at: areas with no folder or that cannot be read, what is restricted
                     outside the account's reach and Drive's permissions (the check of permissions.md, P57)
 It never opens fuentes/, restringido/ or the body of taller/: of them it only looks at names and dates.
@@ -77,7 +82,7 @@ from context_core.archive import (resolver, conflictos as in_two_places, carpeta
 DATE = re.compile(r"\b(20\d\d-\d\d-\d\d)\b")
 CONFLICT = re.compile(r"^(?P<base>.+?)\s*(\(\d+\)|\[[^\]]*conflict[^\]]*\])\.md$", re.I)   # open.py's
 OWNER_LINE = re.compile(r"^\s*[-*]?\s*\**\s*(?:responsable|due[ñn][oa])\s*\**\s*:\s*\**\s*(.+)$", re.I | re.M)
-TOPICS = ("ADOPCION", "ESTATUS", "ESPERA", "CONFLICTOS", "SIN_SESION")
+TOPICS = ("ADOPCION", "ESTATUS", "ESPERA", "CONFLICTOS", "SIN_SESION", "SOBRANTES", "BINARIOS")
 _READ = {}
 
 
@@ -155,6 +160,96 @@ def with_ids(es):
         n = count[e["fecha"]] = count.get(e["fecha"], 0) + 1
         e["id"] = e["fecha"].isoformat() + ("" if n == 1 else "-%d" % n)
     return es
+
+
+# ---------- what is left over and the binaries nobody names (2.3.7, P84, decisionbits-product/method#2026-12-07-4) ----------
+NOT_LEFTOVER = {".ds_store", "desktop.ini", "thumbs.db"}
+TEXT_EXT = (".md", ".html", ".htm", ".txt", ".csv", ".json", ".yaml", ".yml", ".py")
+SKIP_DIRS = ("_ARCHIVO", "restringido")
+
+
+def is_leftover(name, top):
+    """A leftover file: «.~lock.» or «~$» anywhere, «.tmp» in entregables/ or taller/ (in fuentes/ it may be a source)."""
+    n = name.lower()
+    if n in NOT_LEFTOVER:
+        return False
+    return n.startswith(".~lock.") or n.startswith("~$") or (n.endswith(".tmp") and top in ("entregables", "taller"))
+
+
+def is_binary(name):
+    n = name.lower()
+    return not (n.startswith(".") or n in NOT_LEFTOVER or n.endswith(TEXT_EXT) or is_leftover(name, "entregables"))
+
+
+def walk_names(base, unreadable):
+    """[(relative parts, file name)] under base, skipping «.» folders, _ARCHIVO and restringido; a folder that cannot be
+    listed goes to unreadable (os.walk would swallow it). A base that does not exist gives []."""
+    out, stack = [], [()]
+    while stack:
+        rel = stack.pop()
+        d = base.joinpath(*rel)
+        try:
+            with os.scandir(d) as it:
+                entries = list(it)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            unreadable.append(rel)
+            continue
+        for e in entries:
+            try:
+                is_dir = e.is_dir(follow_symlinks=False)
+            except OSError:
+                is_dir = False
+            if is_dir:
+                if not e.name.startswith(".") and e.name not in SKIP_DIRS:
+                    stack.append(rel + (e.name,))
+            else:
+                out.append((rel, e.name))
+    return sorted(out)
+
+
+def fold_name(t):
+    import unicodedata, urllib.parse
+    return unicodedata.normalize("NFC", urllib.parse.unquote(t or "")).casefold()
+
+
+def named_in(text, name):
+    """name written whole in text: no letter, digit, «.», «-» or «_» right before or after it."""
+    return re.search(r"(?<![\w.\-])" + re.escape(name) + r"(?![\w.\-])", text) is not None
+
+
+def leftovers_and_binaries(root, projects, owner_of):
+    """(leftover lines, binary lines, not reviewed lines) of the readable projects; names only, nothing is opened but
+    proyecto.md, decisiones.md and the .md of entregables/."""
+    left, bins, nr = [], [], []
+    for a_slug, slug, pc, rp, _ in projects:
+        path = "%s/%s" % (a_slug, slug)
+        owner = owner_of.get(path) or (rp["nombre"] if rp else "") or "its owner"
+        unread = []
+        for rel, f in walk_names(pc, unread):
+            if is_leftover(f, rel[0] if rel else ""):
+                left.append("%s/%s · %s" % (path, "/".join(rel + (f,)), owner))
+        texts = [read(pc / "proyecto.md") or "", read(pc / "decisiones.md") or ""]
+        found, missing = [], []
+        for top in ("entregables", "taller"):
+            unread_top = []
+            files = walk_names(pc / top, unread_top)
+            if unread_top:
+                missing.append(top)
+                nr.append("%s: %s/ cannot be listed: its leftovers and binaries were not looked at" % (path, "/".join((top,) + unread_top[0])))
+            if top == "entregables":
+                texts += [read(pc.joinpath(top, *rel, f)) or "" for rel, f in files if f.lower().endswith(".md")]
+            found += [(rel, f) for rel, f in files if is_binary(f)]
+        text = fold_name("\n".join(texts))
+        unnamed = [f for rel, f in found
+                   if not named_in(text, fold_name(f)) and not any(named_in(text, fold_name(d) + "/") for d in rel)]
+        for top in missing:
+            bins.append("%s: %s/ not looked at" % (path, top))
+        if unnamed:
+            shown = unnamed[:5] + (["… and %d more" % (len(unnamed) - 5)] if len(unnamed) > 5 else [])
+            bins.append("%s: %d %s nothing names (%s)" % (path, len(unnamed), "binary" if len(unnamed) == 1 else "binaries", ", ".join(shown)))
+    return left, bins, nr
 
 
 def capped(lines, topic, cap, only):
@@ -536,6 +631,12 @@ def main(argv):
                     print("guia.md: «Versión mínima del plugin» %s (an older plugin does not find what was moved to _ARCHIVO)" % minima_para_archivo(plugin or ESTE_PLUGIN))
             except OSError as ex:
                 print("guia.md could not be brought up to date (%s): raise its «Versión mínima del plugin» by hand" % ex)
+    left, bins, nr_lb = leftovers_and_binaries(root, projects, owner_of)
+    not_reviewed += nr_lb
+    print("\n=== LEFTOVERS")
+    print("\n".join(capped(left, "SOBRANTES", cap, only)) or "(none)")
+    print("\n=== BINARIES")
+    print("\n".join(capped(bins, "BINARIOS", cap, only)) or "(all named)")
     print("\n=== NOT_REVIEWED")
     if not is_ctx_owner:
         others = [a for a in areas if a not in mine]
