@@ -27,7 +27,8 @@ writes one entry with five things:
    plan does not have. «Escenarios · », «Kit · », reverts of planned pieces and bots' pull requests are not outside.
 5. (2.3.0, P109) each piece's verification, the last column «Verificación», from the last line «Verificación:» of its newest
    merged pull request (only that line is kept, cut at 200 characters): «verificada», «verificada en otro commit»,
-   «no pasa · …», «no se pudo verificar · …», «sin verificación», «no se entiende», or «—» without a merged pull request
+   «no pasa · …», «no se pudo verificar · …», «sin verificación», «en su informe · <file>» (2.3.7, P126: a report the
+   line named before #196), «no se entiende», or «—» without a merged pull request
    or for a technical piece; and the block «Huecos aceptados» of the project's configuration, each gap with how many
    merged pull requests cited it, what expired, and last the merged «no se pudo verificar» no gap covers.
 
@@ -868,7 +869,7 @@ def short(text):
 
 def verification_of(pull):
     """(kind, cell) of one merged pull request's line «Verificación:», kind being verificada, otro_commit, no_pasa,
-    no_se_pudo, sin or no_se_entiende. The seven characters of «verificada · <commit>» are compared with its branch's
+    no_se_pudo, sin, informe (2.3.7, P126) or no_se_entiende. The seven characters of «verificada · <commit>» are compared with its branch's
     last commit."""
     lines = verification_lines(pull.get("body"))
     if not lines:
@@ -882,7 +883,26 @@ def verification_of(pull):
         m = re.fullmatch(re.escape(start) + r"\s*·\s*(\S.*)", v)
         if m:
             return kind, short(f"{start} · {m.group(1)}")
+    # 2.3.7 (P126): before 2.3.0 the line named a report in the memory; read as such only in a pull request merged
+    # before #196 (P108), so a path in a newer one still reads «no se entiende» and P108's gate is not weakened
+    report = report_of(v)
+    if report and (pull.get("merged_at") or "") and pull["merged_at"] < REPORT_LINES_UNTIL:
+        return "informe", short(f"en su informe · {report}")
     return "no_se_entiende", "no se entiende"
+
+
+REPORT_LINES_UNTIL = "2026-12-09T15:19:30Z"   # merged_at of decisionbits/plugins#196 (2.3.0, P108)
+REPORT = re.compile(r"(?:`([^`\s]+)`|\[[^\]]*\]\(([^)\s]+)\)|([^\s`\[(]+))(?=$|[ (])")
+
+
+def report_of(line):
+    """The file name of a report line (2.3.7, P126): its first token, without spaces, plain, between backticks or as a
+    Markdown link's target, contains «/» and ends in «.md», and is followed by the end, a space or «(». None otherwise."""
+    m = REPORT.match(line or "")
+    path = m and next(g for g in m.groups() if g)
+    if not path or "/" not in path or not path.lower().endswith(".md"):
+        return None
+    return path.rsplit("/", 1)[1]
 
 
 def verifications(plan_ids, repos, scen):
