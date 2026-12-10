@@ -2029,3 +2029,23 @@ Left to the verification on screen: the board's card (P110) showing «en su info
 How it is read. Over `skills/board/view.html`, by its source: the paragraph `tarjetaPieza` builds for «entrega», the rule of `.pq`, the empty case, and `tarjetaFase`'s objective with the rule of `.lead`. Not reviewed by the consultation model: a very basic piece, one paragraph's style (approved so by Juanjo Jiménez-Alfaro on 2026-12-10). File: `P127_piece_card_text.py`.
 
 Left to the verification on screen: that the piece's window reads with the title bold and the description in normal text.
+
+## F24 · Un «Kit · » que solo trae kit (P128)
+
+## P128 · Un «Kit · » que solo trae kit
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| 1 · A «Kit · » with only kit files passes (esencial) | «Kit · reglas nuevas», «Kit·…» and « Kit · …», touching `CLAUDE.md`, a workflow, `CODEOWNERS`, `dependabot.yml`, the active list and the harness | Green, no error |
+| 2 · A «Kit · » with code fails and names it (esencial) | «Kit · pytest» with `pyproject.toml`; «Kit · varios» with five files outside the kit | Red: «Un «Kit · » solo trae el kit: nombra la pieza o lleva el código al pull request de su versión», naming `a.py`, `b.py`, `c.py` and «y 2 más» |
+| 3 · A «Kit · » with a piece's test fails | A piece's test added, changed, deleted, in a subfolder, and `P01_notas.md` | Red with the same message, naming the file |
+| 4 · The pull request template counts as kit | `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE.md`, `docs/Pull_Request_Template.md`, `.github/PULL_REQUEST_TEMPLATE/cambio.md` | The control is green and the audit says «kit» |
+| 5 · An empty «Kit · » passes | No file changed | Green |
+| 6 · Without the acceptance folder the rule still holds (esencial) | A repository without the folder; «Kit · » with `pipeline/lib.sh`, and with only `CLAUDE.md` | Red with the message; green with only kit |
+| 7 · Pieces, scenarios, reverts and unprefixed titles stay as in 2.3.7 | Code and `pyproject.toml` with «P01 · », «P01 + P02 · », `Revert "Kit · pytest"`, «Arregla el login»; «Escenarios · P01» with its failing test | Green, nothing says «solo trae el kit» |
+| 8 · A bot's or unprefixed pull request with only workflows passes | «Bump …» by `dependabot[bot]` and «Actualiza el workflow» changing a workflow | Green |
+| 9 · The same as a draft and ready | Scenario 2 and 1 with `draft` true and false | Red and green, both times |
+| 10 · The control and the audit say the same (esencial) | Twelve cases of 1 to 6 and the forms «Kit·x» and « Kit · x» | The control's verdict and `audit.classify` match: green ↔ «kit», red ↔ «fuera» |
+| 11 · This repository's control carries the rule | `.github/workflows/pruebas-aceptacion.yml` | It carries the message; `test_control.py` checks it matches the template |
+
+How it is read. The template's whole workflow on a temporary repository (`flow.comprobar`), as P30; the audit's half calls `audit.classify` on a merged pull request with the same title and the files the diff touches, deleted ones by name. «As in 2.3.7» in 7 is read as green with no error saying «solo trae el kit». The renamed-file exception of 10 is not tested: it is accepted. Files: `P128_kit_brings_only_the_kit.py` (1 to 9, 11), `P128_control_and_audit_agree.py` (4's audit half, 10).
