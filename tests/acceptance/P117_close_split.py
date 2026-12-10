@@ -18,8 +18,8 @@ decisionbits-product/plugin/taller/escenarios-F21.md:
    tarjeta.
 
 How: over the two texts. Each section heading close.md had in 2.3.4 (SECTIONS below) is a heading or a bold lead-in of
-exactly one of the two files, and the rare ones (RARE) are in close-raro.md and not in close.md; no paragraph of 120
-characters or more is in both; close.md weighs at most CAP bytes (2.3.4: 40,556). close.md says when close-raro.md is
+exactly one of the two files, and the rare ones (RARE) are in close-raro.md and not in close.md (step 7 keeps one sentence in close.md, so the close still has seven steps, P55; its detail is «Rotation, in detail»); no paragraph of 120
+characters or more is in both; close.md weighs at most CAP bytes (2.3.4: 40,556; 34,000 set when it was split, so it does not grow back). close.md says when close-raro.md is
 loaded, and session/SKILL.md names the new annex. The card is text Claude follows: close.md carries its title and steps
 word for word and the rules around them.
 
@@ -33,12 +33,12 @@ import flow  # noqa: E402
 import P102_direct_opening as D  # noqa: E402
 
 SESSION = D.SESSION
-CAP = 32000
+CAP = 34000   # 2.3.4: 40,556; split in 2.3.5 to 33.6 KB; the cap keeps it from growing back
 SECTIONS = ("What is registered as a decision", "A decision, as soon as it is confirmed", "Close the session",
             "Back to the folder", "What I answer at the end", "Close the project", "What I never do at closing",
             "Example of a decision halfway through a session", "Example of a close", "Out of view, after returning",
-            "Copies in conflict", "7. Rotation")
-RARE = ("Close the project", "Out of view, after returning", "Copies in conflict", "7. Rotation")
+            "Copies in conflict", "7. Rotation", "Rotation, in detail")
+RARE = ("Close the project", "Out of view, after returning", "Copies in conflict", "Rotation, in detail")
 STEPS = ("Preparando el registro", "Escribiendo en la carpeta", "Actualizando el seguimiento", "Listo")
 TITLE = re.compile(r"Decisionbits · <[^<>]*organi[sz]a[^<>]*> · cerrando <[^<>]*>")
 

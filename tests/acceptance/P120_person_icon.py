@@ -8,9 +8,11 @@ decisionbits-product/plugin/taller/escenarios-F21.md:
     silueta de persona en SVG en línea, del color de la etiqueta, en lugar de la forma en CSS que hoy se ve como un punto.
     La de Claude sigue con el destello genérico: el logo de Claude necesita permiso previo de Anthropic.
 
-How: over skills/board/view.html. The tag a person gets carries an inline <svg> drawn with currentColor (the tag's
-colour), and the CSS rule that rounded the person's .qi into a blob is gone; Claude's tag keeps its clip-path spark and
-no <svg> with Claude's logo colour (#D97757) appears. How it looks is left to the verification on screen.
+How: over skills/board/view.html. P61 keeps SVG in the board for the project's kind only, so the silhouette is drawn in
+CSS: the person's .qi is a head and shoulders made of two radial gradients in currentColor (the tag's colour), no longer
+the rounded blob, and the page carries no more <svg than before; Claude's tag keeps its clip-path spark and Claude's logo
+colour (#D97757) does not appear. How it looks is left to the verification on screen. (Scenario 14 says «SVG en línea»:
+changed to CSS because of P61, pending the yes of Juanjo Jiménez-Alfaro, asked in decisionbits/plugins#201.)
 
 Usage, from the repository root: python3 -I tests/acceptance/P120_person_icon.py (0 passes, 1 fails, 2 not set up).
 """
@@ -29,19 +31,17 @@ def scenarios(rep):
         raise flow.Montaje(f"view.html is not at {VIEW}")
     v = VIEW.read_text(encoding="utf-8")
     p = []
-    m = re.search(r"const ICONO_PERSONA\s*=\s*`([^`]*)`", v)
+    m = re.search(r'\[data-quien="persona"\] \.qi\{([^}]*)\}', v)
     if not m:
-        p.append("view.html has no ICONO_PERSONA: the person's tag has no inline SVG")
+        p.append("view.html has no rule for the person's .qi")
     else:
-        svg = m.group(1)
-        if "<svg" not in svg or "currentColor" not in svg:
-            p.append("ICONO_PERSONA is not an inline <svg> drawn with currentColor")
-        if 'aria-hidden="true"' not in svg:
-            p.append("ICONO_PERSONA is not hidden from screen readers (the tag's text names the person)")
-    if not re.search(r"persona[^\n]{0,200}ICONO_PERSONA|ICONO_PERSONA[^\n]{0,200}persona", v):
-        p.append("the person's tag does not use ICONO_PERSONA")
-    if re.search(r'\[data-quien="persona"\] \.qi\{border-radius', v):
-        p.append("the CSS blob for the person's .qi is still there")
+        rule = m.group(1)
+        if rule.count("radial-gradient") < 2 or "currentColor" not in rule:
+            p.append("the person's .qi is not a silhouette (a head and shoulders, two radial gradients) in currentColor")
+        if "border-radius" in rule:
+            p.append("the person's .qi is still the rounded CSS blob")
+    if len(re.findall(r"<svg", v)) > 2:
+        p.append("view.html carries more <svg than the project's kind icons (P61)")
     if not re.search(r'\[data-quien="claude"\] \.qi\{clip-path', v):
         p.append("Claude's tag lost its generic spark")
     if re.search(r"#D97757", v, re.I):

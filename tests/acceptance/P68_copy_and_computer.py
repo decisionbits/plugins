@@ -132,7 +132,7 @@ def recipe(p):
         p.append("the recipe to move does not use `mv -n`")
     if not re.search(r"test -e", text):
         p.append("the recipe does not check first with `test -e` whether the target exists")
-    md = (SESSION / "close.md").read_text(encoding="utf-8")
+    md = (SESSION / "close.md").read_text(encoding="utf-8") + "\n\n" + ((SESSION / "close-raro.md").read_text(encoding="utf-8") if (SESSION / "close-raro.md").is_file() else "")  # 2.3.5 (P117): the rare cases moved to close-raro.md
     m = re.search(r"\*\*Out of view, after returning\*\*.*?(?=\n\n)", md, re.S)
     if not m:
         raise flow.Montaje("close.md does not have «Out of view, after returning»")
