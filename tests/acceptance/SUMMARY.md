@@ -1245,7 +1245,7 @@ When written, the seven fail, and must: the new layout does not exist. Checked o
 
 | Title it prints | Situation | Must happen | Makes it green |
 |---|---|---|---|
-| Behavior does not move (esencial) | The active pieces but P62, and the suite of `tests.yml`, after P62 | The runner exits with 0 and every step of the suite with 0 | P62 |
+| (no se cuenta) Behavior does not move, retired on 2026-12-09 by P121 (decisionbits-product/plugin#2026-12-09) | The active pieces but P62, and the suite of `tests.yml`, after P62 | Retired: the acceptance control runs every active piece's tests on each pull request, and `tests.yml` the suite | P62 |
 | A root in Spanish reads the same (esencial) | The test root: minimal and full opening, a close and the board's data, with the clock fixed | The same output, exit codes and written files as before P62, but box headers and the lines with a pair | P62 |
 | A root keeps its names (esencial) | The ES pack, the templates that land in a root and the blocks of `new` | Field by field and byte for byte the same | P62 |
 | Every cited name exists | Every cited path of the skills, annexes, hooks, `prepare.py`, `metodo.md` and the task prompts | Each resolves to a file of the plugin, but the ignore list | P62 |
@@ -1950,3 +1950,17 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Adelante con 
 **Left out of the tests**: scenario 0 and 9 are measures, given in the pull request; the card and the bold line in a real thread, and the icons on screen, go to the verification.
 
 When the scenarios went in, every row failed except P116's «Lo de antes, igual», which guards what P115 already does.
+
+## F22 · Un seguimiento que se lee entero y el diseño al día (P121 to P124, P90)
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, todo», decision card of the thread; decisionbits-product/plugin#2026-12-09-5), in decisionbits-product/plugin/taller/escenarios-F22.md, for version 2.3.6, reviewed by Fable 5.2 the same day. P121 is technical: it retires P62's behaviour test (#2026-12-09), whose row above starts with «(no se cuenta)»; P62 goes from seven scenarios to six and from three essential to two.
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| P123 · Cuenta la última ronda (esencial) | A merged pull request with several «Verificación:» lines, repeats included | The cell comes from the last line by position: «no pasa», then «verificada · <head>» gives «verificada»; a last «verificada · <another commit>» gives «verificada en otro commit» |
+| P123 · La última manda, sea cual sea | «verificada · <head>», then «no pasa · 3» or «no se pudo verificar · H2»; one line alone | The last one: «no pasa · …» or «no se pudo verificar · …»; one line is read as today |
+| P123 · Lo que no se entiende, igual | A last line in none of the three forms; a long last line with «\|» | «no se entiende»; the cell cut at 200 characters, «\|» as «/», nothing else of the body kept |
+| P124 · Bajo una fase, una fila que nombra su pieza cuenta para ella (esencial) | `SUMMARY.md` with «## F1 · Tienda (P01 to P05)», a phase of the plan's «Fases», and rows «P01 · …», «P02 · …»; #71 «P01 + P02» verified | Each row counts for the piece it names, with its essential mark: P01 «2», P02 «1», both «verificada» |
+| P124 · Lo de antes, igual | «## P06 · Cupones» with a row «P07 · …»; «## F14B · Extras», not in the plan | Under a piece's heading the rows stay with it; P07 and P08 «—» |
+| P124 · El total no cambia de forma | The same summary, with an unprefixed row under F1 and a control case | «6 escenarios en 3 piezas, 3 esenciales»: the unprefixed row counts in the total only |
+
