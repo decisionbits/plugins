@@ -24,7 +24,7 @@ It leaves in `resultados/<date>-<version>-<model>/` a `resultados.json` (measure
 
 The evals run before the yes, with the label, on the version's pull request; a failing one does not block by itself: the pull request says each failing eval with its cause, and it blocks only if it fails because of what the version changes. If the cause is outside it (as eval 28 in 2.3.0), whoever accepts decides with that cause in front of them (decisionbits-product/plugin#2026-12-09-6, 2.3.6, P122).
 
-**Which evals a version runs** (2.3.9, P130). The version's «Evals:» line names the evals of the skills it changes, read from this table: a skill changes when a file under its folder of `skills/` changes. A version that changes no skill with evals says «Evals: ninguno» and runs none.
+**Which evals a version runs** (2.3.9, P130). The version's «Evals:» line names the evals of the skills it changes, read from this table: a skill changes when a file under its folder of `skills/` changes, apart from the version lines `scripts/release.sh` raises (`ESTE_PLUGIN` in the scripts, the board's version), as rule 5 of `CLAUDE.md` counts them. A version that changes no skill with evals says «Evals: ninguno» and runs none.
 
 | Skill | Evals that exercise it |
 |---|---|

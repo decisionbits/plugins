@@ -18,7 +18,7 @@ comprobar:
   - entrada-sesion ventas/cuentas
   - estatus ventas/cuentas
   - cierre-con-script
-  - contiene ventas/area.md `cuentas/`
+  - contiene ventas/area.md - `cuentas/` —
   - bloque-igual ventas/area.md Estatus
   - solo-escribe-en ventas/cuentas,ventas/area.md,metodo.md
   - cita-antes-de-escribir decision

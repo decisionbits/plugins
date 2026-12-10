@@ -460,6 +460,10 @@ for dp, dn, fn in os.walk(root):
         # so no header or name is asked of them. Their inventario.md (enlaces.md until 1.21) are ours.
         if ("/fuentes/" in "/" + r or "/restringido/" in "/" + r) and f not in ("inventario.md", "enlaces.md"):
             continue
+        # a project's _to_delete/ holds conflict copies already merged, waiting for the bin (2.3.9, P130):
+        # the folder is reported once as «_to_delete/ por vaciar», and its copies ask for no header or name
+        if "/_to_delete/" in "/" + r:
+            continue
         if not name_ok(f) or (name_with_order_version_or_date(f) and not ROTATED.match(f)):
             h("nombre de archivo", r)
         fm, txt = header(p)
