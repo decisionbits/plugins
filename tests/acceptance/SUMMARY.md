@@ -2017,3 +2017,15 @@ Left to the verification on screen: the wording of `maintenance.md` (the two blo
 How it is read. As P123 and P109: `follow_up.py --save` over P81's sample root with P109's thirteen-piece plan and summary (P10 technical), against P93's fake GitHub, whose merged pull requests carry each one's `body`, `head.sha` and `merged_at`; the cell read is the «Verificación» column of the saved follow-up's newest entry. #196's merge is taken as 2026-12-09T15:19:30Z and the cut as merged_at before it, so the same day is checked on both sides (15:00 and 16:00 UTC). «The file name» is read as the path's last segment. In 12 the three forms of the definition (plain, between backticks, as a link's target) are checked; in 15 both orders, since «the last one counts» either way. Scenarios 13 and 14, and P08 in 15, hold already before the piece: they guard that P108's gate is not weakened. File: `P126_old_verification_line.py`.
 
 Left to the verification on screen: the board's card (P110) showing «en su informe · …» as it shows any other cell (scenario 12, second half).
+
+## P127 · El texto de la ventana de la pieza
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| 1 · Título en negrita, descripción normal | A piece of the plan that says what it delivers, its window opened on the board | The title stays bold in the window's header; the description carries the phase's body text (`.pq`), not `.lead`, and is not bold |
+| 2 · Pieza que no dice qué entrega | A piece with no «entrega», its window opened | It still says «El plan no dice qué entrega.», as `.vacio` |
+| 3 · La ventana de la fase, igual (esencial) | A phase's window opened | Its objective stays in `.lead`, and the rule of `.lead` does not change |
+
+How it is read. Over `skills/board/view.html`, by its source: the paragraph `tarjetaPieza` builds for «entrega», the rule of `.pq`, the empty case, and `tarjetaFase`'s objective with the rule of `.lead`. Not reviewed by the consultation model: a very basic piece, one paragraph's style (approved so by Juanjo Jiménez-Alfaro on 2026-12-10). File: `P127_piece_card_text.py`.
+
+Left to the verification on screen: that the piece's window reads with the title bold and the description in normal text.
