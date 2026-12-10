@@ -230,6 +230,9 @@ def leftovers_and_binaries(root, projects, owner_of):
         for rel, f in walk_names(pc, unread):
             if is_leftover(f, rel[0] if rel else ""):
                 left.append("%s/%s · %s" % (path, "/".join(rel + (f,)), owner))
+        for rel in unread:
+            if rel and rel[0] not in ("entregables", "taller"):
+                nr.append("%s: %s/ cannot be listed: its leftovers were not looked at" % (path, "/".join(rel)))
         texts = [read(pc / "proyecto.md") or "", read(pc / "decisiones.md") or ""]
         found, missing = [], []
         for top in ("entregables", "taller"):
@@ -246,7 +249,7 @@ def leftovers_and_binaries(root, projects, owner_of):
                    if not named_in(text, fold_name(f)) and not any(named_in(text, fold_name(d) + "/") for d in rel)]
         for top in missing:
             bins.append("%s: %s/ not looked at" % (path, top))
-        if unnamed:
+        if unnamed and "entregables" not in missing:
             shown = unnamed[:5] + (["… and %d more" % (len(unnamed) - 5)] if len(unnamed) > 5 else [])
             bins.append("%s: %d %s nothing names (%s)" % (path, len(unnamed), "binary" if len(unnamed) == 1 else "binaries", ", ".join(shown)))
     return left, bins, nr

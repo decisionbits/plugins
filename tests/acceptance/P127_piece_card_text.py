@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""P127 · El texto de la ventana de la pieza · scenarios 1 to 3.
+"""P127 · El texto de la ventana de la pieza · scenarios 17 to 19.
 
 Approved by Juanjo Jiménez-Alfaro on 2026-12-10 («sí … Adelante, va en esta versión», thread «Seguir con el plugin tras
-la 2.3.6»), without the consultation model's review: a very basic piece, only one paragraph's style.
+la 2.3.6»), in decisionbits-product/plugin/taller/escenarios-F23.md, without the consultation model's review: a very basic piece, only one paragraph's style.
 
-1. Dado un plan con una pieza que dice qué entrega, cuando abro su ventana en el tablero, veo el título en negrita y la
+17. Dado un plan con una pieza que dice qué entrega, cuando abro su ventana en el tablero, veo el título en negrita y la
    descripción en texto normal, sin negrita.
-2. Dada una pieza que no dice qué entrega, cuando abro su ventana, sigue saliendo «El plan no dice qué entrega.», igual
+18. Dada una pieza que no dice qué entrega, cuando abro su ventana, sigue saliendo «El plan no dice qué entrega.», igual
    que hoy.
-3. Dada una fase, cuando abro su ventana, «Listo cuando» se ve igual que hoy. (esencial)
+19. Dada una fase, cuando abro su ventana, «Listo cuando» se ve igual que hoy. (esencial)
 
 How: over skills/board/view.html. In tarjetaPieza the paragraph of «entrega» carries the class of the phase's body text
 (.pq), not .lead, and .pq has no bold; the title stays in the modal's header (marcoModal). The empty case keeps its
@@ -58,19 +58,19 @@ def scenarios(rep):
         p.append(".pq is bold")
     if "marcoModal(`${esc(z.id)}" not in pieza and not re.search(r"marcoModal\(`\$\{esc\(z\.id\)\}", pieza):
         p.append("the piece's title is no longer in the modal's header")
-    rep.escenario("Título en negrita, descripción normal", p)
+    rep.escenario("17 · Título en negrita, descripción normal", p)
 
     p = []
     if '`<p class="vacio">El plan no dice qué entrega.</p>`' not in pieza:
         p.append("the piece without «entrega» no longer says «El plan no dice qué entrega.» in .vacio")
-    rep.escenario("Pieza que no dice qué entrega", p)
+    rep.escenario("18 · Pieza que no dice qué entrega", p)
 
     p = []
     if 'obj ? `<p class="lead">${inline(obj)}</p>`' not in fase:
         p.append("the phase's objective is no longer .lead")
     if LEAD not in v:
         p.append("the rule of .lead changed")
-    rep.escenario("La ventana de la fase, igual (esencial)", p)
+    rep.escenario("19 · La ventana de la fase, igual (esencial)", p)
 
 
 if __name__ == "__main__":

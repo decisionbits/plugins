@@ -2022,9 +2022,9 @@ Left to the verification on screen: the board's card (P110) showing «en su info
 
 | Título | Situación | Qué pasa |
 |---|---|---|
-| 1 · Título en negrita, descripción normal | A piece of the plan that says what it delivers, its window opened on the board | The title stays bold in the window's header; the description carries the phase's body text (`.pq`), not `.lead`, and is not bold |
-| 2 · Pieza que no dice qué entrega | A piece with no «entrega», its window opened | It still says «El plan no dice qué entrega.», as `.vacio` |
-| 3 · La ventana de la fase, igual (esencial) | A phase's window opened | Its objective stays in `.lead`, and the rule of `.lead` does not change |
+| 17 · Título en negrita, descripción normal | A piece of the plan that says what it delivers, its window opened on the board | The title stays bold in the window's header; the description carries the phase's body text (`.pq`), not `.lead`, and is not bold |
+| 18 · Pieza que no dice qué entrega | A piece with no «entrega», its window opened | It still says «El plan no dice qué entrega.», as `.vacio` |
+| 19 · La ventana de la fase, igual (esencial) | A phase's window opened | Its objective stays in `.lead`, and the rule of `.lead` does not change |
 
 How it is read. Over `skills/board/view.html`, by its source: the paragraph `tarjetaPieza` builds for «entrega», the rule of `.pq`, the empty case, and `tarjetaFase`'s objective with the rule of `.lead`. Not reviewed by the consultation model: a very basic piece, one paragraph's style (approved so by Juanjo Jiménez-Alfaro on 2026-12-10). File: `P127_piece_card_text.py`.
 
