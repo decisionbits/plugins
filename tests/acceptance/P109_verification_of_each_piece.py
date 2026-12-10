@@ -24,7 +24,8 @@ The pull requests, all merged unless said (the line's commit is seven characters
 - #26 «P06 + P07 · 2.3.0», «Verificación: verificada · <its head>»: «verificada» for both;
 - #27 P08, open with a «verificada» line: «—» (no merged pull request); P09 has none: «—»;
 - #28 P10, without the line, a piece the summary gives no scenario (technical): «—»;
-- #29 P11, two different lines: «no se entiende»; #30 P12, «Verificación: verificada por Ana»: «no se entiende»;
+- #29 P11, two different lines: since 2.3.6 (P123) the last one counts, «no pasa · 3» (narrowed with the yes of Juanjo
+  Jiménez-Alfaro, 2026-12-10: before, «no se entiende»); #30 P12, «Verificación: verificada por Ana»: «no se entiende»;
 - #31 P13, a body with other text («SECRETO-DEL-CUERPO») and a line of 300 characters with a «|»: its cell starts
   «no se pudo verificar · el entorno / de prueba», has at most 200 characters and not the line's end («MARCA-FINAL»),
   and the saved file has nothing else of the body.
@@ -159,7 +160,7 @@ def scenarios(inf):
         problems.append("follow_up.py --save left no seguimiento.md")
     if col is not None:
         exact = {"P01": "verificada", "P02": "verificada en otro commit", "P05": "sin verificación", "P06": "verificada",
-                 "P07": "verificada", "P08": NONE, "P09": NONE, "P10": NONE, "P11": "no se entiende", "P12": "no se entiende"}
+                 "P07": "verificada", "P08": NONE, "P09": NONE, "P10": NONE, "P11": "no pasa · 3", "P12": "no se entiende"}
         for pid, want in exact.items():
             if col.get(pid) != want:
                 problems.append(f"{pid}'s «Verificación» is «{col.get(pid)}», not «{want}»")

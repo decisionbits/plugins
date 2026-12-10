@@ -50,9 +50,11 @@ Pidió: Ana Pérez · desde: el principio
 
 
 def without_block(text):
-    """The newest entry with its block «**Bots y alertas:**» (to the next blank line) taken out and its date as <FECHA>."""
+    """The newest entry with its block «**Bots y alertas:**» (to the next blank line) taken out and its date as <FECHA>.
+    Since 2.3.6 the block «**Diseño:**» (P90), which 2.3.1 did not write, is taken out the same way (narrowed with the yes
+    of Juanjo Jiménez-Alfaro, 2026-12-10)."""
     e = B.S.newest(text)
-    e = re.sub(r"(?ms)^\*\*Bots y alertas:\*\*\n.*?(?:\n\n|\Z)", "", e)
+    e = re.sub(r"(?ms)^\*\*(?:Bots y alertas|Diseño):\*\*\n.*?(?:\n\n|\Z)", "", e)
     return re.sub(r"^## \d{4}-\d{2}-\d{2}", "## <FECHA>", e).strip()
 
 
