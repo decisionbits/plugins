@@ -3,7 +3,7 @@
 Filled in by the session that builds before launching the `escenarios` subagent, which is not launched with an empty field: what does not apply says «does not apply» and why. It is not saved as a file: it goes in the launch itself.
 
 ## 1. Pieces and scenarios
-[The pieces and their scenarios as whoever accepts approved them, in the piece's pull request or in the conversation. Not one word changes. One test per scenario, error cases too.]
+[The pieces and their scenarios as whoever accepts approved them, in the piece's pull request or in the conversation. Not one word changes. One test per scenario, error cases too. The proposal's line «Diseño:» (what the piece changes in the design) is copied too: it is not a scenario and has no test. So is its line «Revisión:», the scenarios' review by the consultation model or why it was skipped (P125): the subagent is not launched without it.]
 
 ## 2. What can be read
 [The repository's `CLAUDE.md`, its acceptance tests folder and what field 5 names. Of the code, nothing else.]

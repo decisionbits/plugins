@@ -25,7 +25,7 @@ writes one entry with five things:
    releases if the repository uses them;
 4. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
    plan does not have. «Escenarios · », «Kit · », reverts of planned pieces and bots' pull requests are not outside.
-5. (2.3.0, P109) each piece's verification, the last column «Verificación», from the line «Verificación:» of its newest
+5. (2.3.0, P109) each piece's verification, the last column «Verificación», from the last line «Verificación:» of its newest
    merged pull request (only that line is kept, cut at 200 characters): «verificada», «verificada en otro commit»,
    «no pasa · …», «no se pudo verificar · …», «sin verificación», «no se entiende», or «—» without a merged pull request
    or for a technical piece; and the block «Huecos aceptados» of the project's configuration, each gap with how many
@@ -88,7 +88,7 @@ if "context_core" not in _cc_sys.modules:
 del _cc_os, _cc_sys
 # --- end of context_core ---
 from context_core.development import (development_section, PLATFORM, REPOSITORY_CONFIG, PLAN, FOLLOW_UP,  # noqa: E402,F401
-                                      TO_BUILD)
+                                      TO_BUILD, DESIGN, ARCHITECTURE)
 from context_core.dev_view import read_plan, read_follow_up, scenarios_to_verify, phase_notes, step_five_evals  # noqa: E402
 from context_core import github  # noqa: E402
 from context_core.compat import registro_personas, fila_cuentas, escriben_en  # noqa: E402
@@ -158,8 +158,8 @@ def check_in_copy(root, rel):
         raise Failure(f"«{rel}» exists in the folder but is not in the copy: bring it with device_stage_files and repeat")
 
 
-def today(root):
-    """Today in the organisation's time zone («Zona horaria:» of guia.md; Mexico City if there is none)."""
+def org_tz(root):
+    """The organisation's time zone («Zona horaria:» of guia.md; Mexico City if there is none)."""
     g = read(root / "guia.md") or ""
     m = re.search(r"^\s*[-*]?\s*\**\s*zona horaria\s*\**\s*:\s*\**\s*`?\s*([A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+){0,2})", g, re.M | re.I)
     tz = None
@@ -173,8 +173,20 @@ def today(root):
                 continue
     except ImportError:
         pass
-    tz = tz or datetime.timezone(datetime.timedelta(hours=-6))   # Mexico City has no summer time since 2022
-    return datetime.datetime.now(tz).date().isoformat()
+    return tz or datetime.timezone(datetime.timedelta(hours=-6))   # Mexico City has no summer time since 2022
+
+
+def today(root):
+    """Today in the organisation's time zone."""
+    return datetime.datetime.now(org_tz(root)).date().isoformat()
+
+
+def local_day(stamp, tz):
+    """The day of a GitHub time (UTC, «…Z») in the organisation's time zone; its first ten characters if unreadable."""
+    try:
+        return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(tz).date().isoformat()
+    except (ValueError, AttributeError, TypeError):
+        return (stamp or "")[:10]
 
 
 def section(root, project):
@@ -449,9 +461,97 @@ def read_kit(claude, control):
 
 
 def kit_of(repo, branch):
-    """(the state of the repository's rules, the text of its acceptance control or None)."""
+    """(the state of the repository's rules, the text of its acceptance control or None, the text of its CLAUDE.md or None)."""
     claude, control = (content(repo, f, branch) for f in KIT_FILES)
-    return read_kit(claude, control), control
+    return read_kit(claude, control), control, claude
+
+
+# ---------- the design kept up to date (2.3.6, P90) ----------
+DESIGN_HEAD = "**Diseño:**"
+DESIGN_LINE = re.compile(r"^[ \t>*_-]*\**\s*Design\s*:\s*\**\s*(.*?)\s*$", re.M)
+UNCHANGED = re.compile(r"^unchanged\.?$", re.I)
+CHANGED = re.compile(r"^(.+?)\s+changed\s*,\s*yes of\s+(.+?)\.?$", re.I)
+UPDATED = re.compile(r"\A---\n(?:(?!---\n).*\n)*?actualizado:\s*['\"]?(\d{4}-\d{2}-\d{2})")
+
+
+def asks_design(claude):
+    """Whether the repository's CLAUDE.md asks for the line «Design:» (rule 6 since decisionbits-product/method#2026-12-07-3)."""
+    return bool(claude) and bool(re.search(r"[«`\"']Design:", claude))
+
+
+def updated_of(text):
+    """The «actualizado» of a document's header, or None."""
+    m = UPDATED.search((text or "").replace("\r\n", "\n"))
+    return m.group(1) if m else None
+
+
+def design_lines(d, since, design_date, tz=None):
+    """The merged pieces' pull requests since the previous entry whose line «Design:» is missing or not understood, and
+    those that changed the design after its last update. Reverts, «Escenarios ·», «Kit ·» and bots' do not warn."""
+    out = []
+    for p in sorted(d["pulls"], key=lambda p: p["number"]):
+        if not p.get("merged_at") or (since and p["merged_at"][:10] < since) or is_bot(p):
+            continue
+        if pieces_in(p.get("title"))[1] != "pieza":
+            continue
+        ref = f"{d['repo']}#{p['number']} «{p.get('title')}»"
+        found = DESIGN_LINE.findall((p.get("body") or "").replace("\r\n", "\n"))
+        if not found:
+            out.append(f"{ref} sin línea Design:")
+            continue
+        v = found[-1].strip().strip("*").strip()
+        m = CHANGED.match(v)
+        if UNCHANGED.match(v):
+            continue
+        if not m:
+            out.append(f"{ref}: línea Design: no se entiende ({short(v)})")
+        elif design_date and local_day(p.get("created_at") or p["merged_at"], tz or org_tz(pathlib.Path("."))) > design_date:
+            out.append(f"{ref} cambió {m.group(1).strip()} y el diseño no se ha puesto al día (actualizado {design_date})")
+    return out
+
+
+def design_block(root, sec, project, repos, claudes, since):
+    """The lines of the block «Diseño»: the design to create, the pull requests' «Design:» lines, and an architecture older
+    than the design. Empty when there is nothing to say. What it cannot read is said in a line, never stops the follow-up."""
+    out = []
+    tz = org_tz(root)
+
+    def date_of(rel, what):
+        try:
+            check_in_copy(root, rel)
+        except Failure as e:
+            out.append(f"no se pudo leer {what} ({rel}): {e}")
+            return None
+        text = read(in_root(root, rel))
+        if text is None:
+            out.append(f"{what} no está: {rel}")
+            return None
+        d = updated_of(text)
+        if d is None:
+            out.append(f"{what} no dice cuándo se actualizó («actualizado:»): {rel}")
+        return d
+
+    rel = (sec.paths.get(DESIGN) or "").strip()
+    design_date = None
+    if not rel or rel == TO_BUILD:
+        out.append("falta el diseño: la sección «Desarrollo» de proyecto.md " + ("dice «Diseño: por crear»" if rel else "no tiene «Diseño:»"))
+    else:
+        design_date = date_of(rel, "el diseño")
+    for d in repos:
+        if asks_design(claudes.get(d["repo"])):
+            out += design_lines(d, since, design_date, tz)
+    arch = section_path(sec, ARCHITECTURE)
+    if design_date and arch:
+        try:
+            check_in_copy(root, arch)
+            arch_date = updated_of(read(in_root(root, arch)))
+        except Failure as e:
+            out.append(f"no se pudo leer la arquitectura ({arch}): {e}")
+            arch_date = None
+        if arch_date and arch_date < design_date:
+            out.append(f"la arquitectura ({arch_date}) es anterior al diseño ({design_date}): pide a Claude "
+                       f"«genera la arquitectura de {project}»")
+    return out
 
 
 # ---------- the approved scenarios (2.2.5, P97) ----------
@@ -476,7 +576,7 @@ def acceptance_folder(control):
     return "/".join(parts)
 
 
-def count_scenarios(text, plan_ids):
+def count_scenarios(text, plan_ids, phases=None):
     """The approved scenarios of an acceptance summary (2.2.5, P97): ({piece: n}, total, essential, rows), rows being
     the rows in the kit's form (in a scenarios table under a heading of pieces, of the plan or not), control cases
     included. A scenario is a
@@ -484,10 +584,14 @@ def count_scenarios(text, plan_ids):
     does not count; a title ending in «(esencial)» is essential. A row belongs to the nearest heading above it that starts
     with identifiers of the plan; a lower heading without them keeps the piece, one of the same or a higher level ends it,
     and a heading of something the plan does not have («F14B») gives its rows no piece. A row under no piece counts for
-    nothing; one under two pieces counts once in the total and once for each. No text of the summary is kept."""
+    nothing; one under two pieces counts once in the total and once for each. No text of the summary is kept.
+    Since 2.3.6 (P124), a heading that starts with a phase of the plan (`phases`, {phase: its pieces}, from the plan's
+    «Fases») is a heading of that phase: a row under it whose title starts with identifiers of the plan counts for those
+    pieces, and one that names none counts in the total and for no piece."""
     known = {fold(i): i for i in plan_ids}
+    stages = {fold(k): k for k in (phases or {})}
     per, total, essential, rows = {}, 0, 0, 0
-    cur, level, table = None, 0, False
+    cur, level, table, phase = None, 0, False, False
     fence = None
     for line in (text or "").splitlines():
         f = re.match(r"^\s*(```|~~~)", line)   # what is inside a code block is neither a heading nor a table
@@ -500,10 +604,12 @@ def count_scenarios(text, plan_ids):
             lv, title = len(h.group(1)), re.sub(r"[*`]", "", h.group(2)).strip()
             m = _LEADING_IDS.match(title)
             if m:
-                ids = [known[fold(x)] for x in re.findall(ID, m.group(1)) if fold(x) in known]
+                found = re.findall(ID, m.group(1))
+                ids = [known[fold(x)] for x in found if fold(x) in known]
+                phase = not ids and any(fold(x) in stages for x in found)
                 cur, level = list(dict.fromkeys(ids)), lv
             elif cur is not None and lv <= level:
-                cur = None
+                cur, phase = None, False
             continue
         s = line.strip()
         if not s.startswith("|"):
@@ -519,17 +625,23 @@ def count_scenarios(text, plan_ids):
         if cur is None:
             continue
         rows += 1   # in the kit's form: under a heading of pieces, even one the plan does not have
-        if not cur or _CONTROL_CASE.match(first):
+        if _CONTROL_CASE.match(first):
+            continue
+        owners = cur
+        if phase:   # 2.3.6 (P124): under a phase, the row's own leading identifiers say whose it is
+            m = _LEADING_IDS.match(re.sub(r"[*`]", "", cells[0]).strip())
+            owners = list(dict.fromkeys(known[fold(x)] for x in re.findall(ID, m.group(1)) if fold(x) in known)) if m else []
+        elif not cur:
             continue
         total += 1
         if re.search(r"\(esencial\)$", first.rstrip("*` .")):
             essential += 1
-        for pid in cur:
+        for pid in owners:
             per[pid] = per.get(pid, 0) + 1
     return per, total, essential, rows
 
 
-def scenarios_of(repo, branch, control, plan_ids):
+def scenarios_of(repo, branch, control, plan_ids, phases=None):
     """The approved scenarios of one repository, from the summary in its acceptance folder: None when it has no
     control, no summary, or one whose rows in the kit's form are all control cases («sin escenarios aprobados»);
     {ruta, sin_forma: True} when a summary is there but has no row in the kit's form (the board then says it could not
@@ -545,7 +657,7 @@ def scenarios_of(repo, branch, control, plan_ids):
         text = content(repo, path, branch)
         if text is None:
             continue
-        per, total, essential, rows = count_scenarios(text, plan_ids)
+        per, total, essential, rows = count_scenarios(text, plan_ids, phases)
         if total:
             return {"ruta": path, "piezas": per, "escenarios": total, "esenciales": essential}
         if found is None or (rows and not found[1]):
@@ -742,14 +854,10 @@ NOT_THERE = "no está en la configuración"
 
 
 def verification_lines(body):
-    """The distinct «Verificación:» lines of a pull request's body (also «**Verificación:**»): only their text after
-    the label, never the rest of the body."""
-    out = []
-    for v in VERIFICATION.findall((body or "").replace("\r\n", "\n")):
-        v = v.strip().strip("*").strip()
-        if v not in out:
-            out.append(v)
-    return out
+    """The «Verificación:» lines of a pull request's body (also «**Verificación:**»), in their order and with repeats:
+    only their text after the label, never the rest of the body. Since 2.3.6 (P123) the last one counts: a pull request
+    verified in several rounds carries one line per round."""
+    return [v.strip().strip("*").strip() for v in VERIFICATION.findall((body or "").replace("\r\n", "\n"))]
 
 
 def short(text):
@@ -765,9 +873,7 @@ def verification_of(pull):
     lines = verification_lines(pull.get("body"))
     if not lines:
         return "sin", "sin verificación"
-    if len(lines) > 1:
-        return "no_se_entiende", "no se entiende"
-    v = lines[0]
+    v = lines[-1]   # 2.3.6 (P123): the last round, by position, whatever the earlier ones said
     m = re.fullmatch(r"verificada\s*·\s*([0-9a-fA-F]{7,40})", v)
     if m:
         head = ((pull.get("head") or {}).get("sha") or "").lower()
@@ -901,7 +1007,7 @@ def gap_answer(root, project, gid):
 
 
 def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_known, prs=None, vers=None, kits=None,
-          scen=None, verif=None, gaps=None, evals=None, bots=None):
+          scen=None, verif=None, gaps=None, evals=None, bots=None, design=None):
     # a «|» in a title would shift the table's cells for every reader: it goes as «/»
     titles = {p["id"]: (p.get("titulo") or "").replace("|", "/") for p in plan["piezas"]}
     prs = prs or {}
@@ -926,6 +1032,8 @@ def entry(date, asked_by, since, plan, st, published, outside, unread, accepts_k
         L += ["", BOTS_HEAD] + [x for lines in bots for x in lines]
     if gaps:   # 2.3.0 (P109): the accepted gaps and the merged pull requests that cited them
         L += [""] + gaps
+    if design:   # 2.3.6 (P90): only when something is said of the design
+        L += ["", DESIGN_HEAD] + [f"- {x}" for x in design]
     L += ["", "**Publicado por quien no acepta:**"]
     L += [f"- {x}" for x in published] or ["- nada" if accepts_known else
                                           "- sin comparar: «Acepta» no tiene usuario de GitHub (@usuario)"]
@@ -939,13 +1047,14 @@ def run(root, project, asked_by="", limit=10):
     sec = section(root, project)
     plan, _ = load_plan(root, sec)
     plan_ids = [p["id"] for p in plan["piezas"]]
+    phases = {f["id"]: list(f.get("piezas") or []) for f in plan["fases"]}   # 2.3.6 (P124)
     path = section_path(sec, FOLLOW_UP)
     if path:
         check_in_copy(root, path)
     old = read(in_root(root, path)) if path else None
     since = read_follow_up(old)[0] if old else ""
     accepts = {p.user.lower() for p in sec.roles.get("Acepta") or [] if p.user}
-    repos, unread, kits, scen, alerts = [], [], [], [], {}
+    repos, unread, kits, scen, alerts, claudes = [], [], [], [], {}, {}
     declared = step_five(root, sec)   # 2.3.1 (P113): the evals step 5 declares, if any
     evals = [] if declared else None
     for repo in sec.repositories:
@@ -959,9 +1068,9 @@ def run(root, project, asked_by="", limit=10):
         repos.append(d)
         alerts[repo] = alerts_of(repo)   # 2.3.2 (P114): what it cannot read is said in the line, never stops the save
         try:
-            state, control = kit_of(repo, d["branch"])
+            state, control, claudes[repo] = kit_of(repo, d["branch"])
             kits.append((repo, state))
-            scen.append((repo, scenarios_of(repo, d["branch"], control, plan_ids)))
+            scen.append((repo, scenarios_of(repo, d["branch"], control, plan_ids, phases)))
             if declared:
                 evals.append((repo, evals_of(repo, d["branch"], declared["carpeta"])))
         except GitHub as e:
@@ -977,11 +1086,12 @@ def run(root, project, asked_by="", limit=10):
     verif = verifications(plan_ids, repos, scen)
     gaps = gaps_block(read_gaps(root, sec), repos, date)
     bots = [bots_line(d, date, alerts[d["repo"]]) for d in repos]
+    design = design_block(root, sec, project, repos, claudes, since)   # 2.3.6 (P90)
     text = entry(date, asked_by, since, plan, st, published, outside, unread, bool(accepts), prs, vers, kits, scen,
-                 verif, gaps, evals, bots)
+                 verif, gaps, evals, bots, design)
     return {"fecha": date, "desde": since, "piezas": st, "pull_requests": prs,
             "pr_estado": pull_request_states(plan_ids, repos), "versiones": vers,
-            "verificaciones": verif, "huecos": gaps[1:],
+            "verificaciones": verif, "huecos": gaps[1:], "diseno": design,
             "kit": {r: k for r, k in kits}, "escenarios": {r: s for r, s in scen}, "evals": None if evals is None else {r: e for r, e in evals},
             "bots": {b[0].split("`")[1]: [x.split(" — ", 1)[-1].lstrip(" -") for x in b] for b in bots}, "publicado": published, "fuera_del_plan": outside,
             "sin_leer": unread, "completa": not unread, "guardada": False, "ruta": path, "texto": text}

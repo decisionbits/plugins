@@ -368,7 +368,19 @@ def paths_to_bring(copy_dir, active, listing=None, origin=None):
     areas = [a for a in areas_of(guide) if not rows.get(a, (False, False))[0] or a == active_area]
     for a in areas:
         declared[a] = declared_restricted(read(copy_dir / F(f"{a}/area.md")) or "")
-    round_ = [r for r in ["base/contexto.md"] if absent(r)] + [F(f"{a}/area.md") for a in areas if absent(F(f"{a}/area.md"))]
+    def denied(rs):
+        """2.3.6 (P122): what a complete noted listing says is not there is not asked for: it is noted as missing, and
+        physical() then looks for it in _ARCHIVO only where no listing denies it too."""
+        out, gone = [], []
+        for r in rs:
+            # only when the listing denies it also with its names folded (accents NFC, no capitals): Drive on a Mac or
+            # Windows may list «Compras» or an NFD «diseño» for what guia.md calls «compras» or «diseño» (review of 2.3.6)
+            (gone if _existe_fisica(copy_dir, r) is False and _existe_fisica(copy_dir, r, fold=True) is False else out).append(r)
+        if gone:
+            mark_missing_paths(copy_dir, gone)
+            missing.update(gone)
+        return out
+    round_ = denied([r for r in ["base/contexto.md"] if absent(r)] + [F(f"{a}/area.md") for a in areas if absent(F(f"{a}/area.md"))])
     if any(r.endswith("/area.md") for r in round_):
         # without a project, nothing is asked after the area.md files
         return done(round_, can_be_last=not active)
@@ -378,10 +390,13 @@ def paths_to_bring(copy_dir, active, listing=None, origin=None):
     # (P87); of the active one its three files, its archived records and its deliverables
     if active:
         for a in areas:
+            if rows.get(a, (False, False))[1] and a != active_area:
+                continue   # 2.3.6 (P122): a restricted area's decisions are not read by open.py, nor copied
             at = read(copy_dir / F(f"{a}/area.md"))
             shut = set(closed_projects_of(at or ""))   # a closed project, marked in the index, is not asked for (P94)
+            # 2.3.6 (P122): nor a project its area's index declares restricted, which open.py skips too
             round_ += [F(f"{a}/{p}/decisiones.md", search_on=False) for p in projects_of(at)
-                       if f"{a}/{p}" != active and p not in shut]
+                       if f"{a}/{p}" != active and p not in shut and p not in declared.get(a, set())]
         round_ += [F(f"{active}/{n}") for n in ("proyecto.md", "decisiones.md", "sesiones.md")]
         act_folder = F(f"{active}/proyecto.md").rsplit("/", 1)[0]
         if listing:
@@ -392,7 +407,7 @@ def paths_to_bring(copy_dir, active, listing=None, origin=None):
         # the deliverables' headers, from the noted listing of entregables/ (P87): DELIVERABLES reads them in the copy
         l_ = estado(copy_dir)["listados"].get(f"{act_folder}/entregables") or {}
         round_ += [r for r in l_.get("archivos", []) if r.endswith(".md") and r.count("/") == act_folder.count("/") + 2]
-    round_ = [r for r in dict.fromkeys(round_) if mark_missing(r) and not set(r.split("/")[:-1]) & set(OUTSIDE)]
+    round_ = denied([r for r in dict.fromkeys(round_) if mark_missing(r) and not set(r.split("/")[:-1]) & set(OUTSIDE)])
     # last, without a listing of the project: its archived records of this year and the previous one that the line
     # «Archivado:» of its live records names (1.23), once these are in the copy
     if active and not round_ and not listing:
@@ -452,6 +467,7 @@ def note_listing(copy_dir, folder, file):
     pre = folder + "/" if folder else ""
     name = lambda x: pre + str(x["name"]).replace("\\", "/").strip("/")
     e = estado(copy_dir)
+    before_dirs = set((e["listados"].get(folder) or {}).get("dirs") or [])
     e["listados"][folder] = {
         "archivos": sorted(name(x) for x in ents if x.get("type") != "dir"),
         "dirs": sorted(name(x) for x in ents if x.get("type") == "dir"),
@@ -462,6 +478,17 @@ def note_listing(copy_dir, folder, file):
         "completo": not (isinstance(d, dict) and d.get("truncated")),
         "cuando": time.time(),
     }
+    save(copy_dir, e)
+    # 2.3.6 (review of P122): what this folder's newer listing shows is no longer missing, nor what is under a folder it
+    # shows and the previous listing did not, so `rutas` asks for it again; a refusal under a folder that was already there stays
+    new_dirs = set(e["listados"][folder]["dirs"]) - before_dirs
+
+    def back(r):
+        if not (r == folder or r.startswith(pre)):
+            return False
+        known = _existe_fisica(copy_dir, r)
+        return known is True or (known is None and any(r.startswith(x + "/") for x in new_dirs))
+    e["faltan"] = [r for r in e["faltan"] if not back(r)]
     save(copy_dir, e)
     print(f"{folder or '.'}: {len(e['listados'][folder]['archivos'])} files")
     return 0
@@ -500,7 +527,8 @@ def physical(copy_dir, rel, missing=(), search_on=True, area_archived=False):
         if _existe_fisica(copy_dir, c):
             return c
     missing = set(missing)
-    if cs[0] not in missing or not search_on:
+    # 2.3.6 (P122): its place, denied by a complete noted listing, counts as missing: the next place is looked for now
+    if (cs[0] not in missing and _existe_fisica(copy_dir, cs[0]) is not False) or not search_on:
         return cs[0]
     in_root_archive = [c for c in cs[1:] if c.split("/", 1)[0] == ARCHIVO]
     in_area = [c for c in cs[1:] if c not in in_root_archive]
@@ -517,13 +545,25 @@ def physical(copy_dir, rel, missing=(), search_on=True, area_archived=False):
     return cs[0]
 
 
-def _existe_fisica(copy_dir, rel):
-    """existe() of a path as it is, without looking for it in _ARCHIVO."""
+def _fold(t):
+    import unicodedata
+    return unicodedata.normalize("NFC", t).casefold()
+
+
+def _existe_fisica(copy_dir, rel, fold=False):
+    """existe() of a path as it is, without looking for it in _ARCHIVO. With fold, names compare without capitals and
+    with accents in one form (2.3.6, review of P122)."""
     try:
         rel = clean(rel)
     except SystemExit:
         return False
     e = estado(copy_dir)
+    if fold:
+        f = lambda xs: [_fold(x) for x in xs]
+        e = dict(e, registrados=f(e["registrados"]), nuevos=f(e["nuevos"]), devueltos=f(e["devueltos"]),
+                 listados={_fold(c): dict(l, archivos=f(l["archivos"]), dirs=f(l["dirs"]), capados=f(l["capados"]))
+                           for c, l in e["listados"].items()})
+        rel = _fold(rel)
     if rel in e["registrados"] or rel in e["nuevos"] or rel in e["devueltos"]:
         return True
     covering = [(c, l) for c, l in e["listados"].items() if not c or rel.startswith(c + "/")]
@@ -581,6 +621,13 @@ def move_in_copy(copy_dir, old, a):
     save(copy_dir, e)
     print(f"{old} -> {a}")
     return 0
+
+
+def mark_missing_paths(copy_dir, rs):
+    """Notes relative paths as missing in the copy's state, without printing (2.3.6, P122)."""
+    e = estado(copy_dir)
+    e["faltan"] = sorted(set(e["faltan"]) | {clean(r) for r in rs})
+    save(copy_dir, e)
 
 
 def mark_missing(copy_dir, rs):

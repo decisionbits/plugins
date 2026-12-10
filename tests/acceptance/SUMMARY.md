@@ -1245,7 +1245,7 @@ When written, the seven fail, and must: the new layout does not exist. Checked o
 
 | Title it prints | Situation | Must happen | Makes it green |
 |---|---|---|---|
-| Behavior does not move (esencial) | The active pieces but P62, and the suite of `tests.yml`, after P62 | The runner exits with 0 and every step of the suite with 0 | P62 |
+| (no se cuenta) Behavior does not move, retired on 2026-12-09 by P121 (decisionbits-product/plugin#2026-12-09) | The active pieces but P62, and the suite of `tests.yml`, after P62 | Retired: the acceptance control runs every active piece's tests on each pull request, and `tests.yml` the suite | P62 |
 | A root in Spanish reads the same (esencial) | The test root: minimal and full opening, a close and the board's data, with the clock fixed | The same output, exit codes and written files as before P62, but box headers and the lines with a pair | P62 |
 | A root keeps its names (esencial) | The ES pack, the templates that land in a root and the blocks of `new` | Field by field and byte for byte the same | P62 |
 | Every cited name exists | Every cited path of the skills, annexes, hooks, `prepare.py`, `metodo.md` and the task prompts | Each resolves to a file of the plugin, but the ignore list | P62 |
@@ -1950,3 +1950,30 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Adelante con 
 **Left out of the tests**: scenario 0 and 9 are measures, given in the pull request; the card and the bold line in a real thread, and the icons on screen, go to the verification.
 
 When the scenarios went in, every row failed except P116's «Lo de antes, igual», which guards what P115 already does.
+
+## F22 · Un seguimiento que se lee entero y el diseño al día (P121 to P125, P90)
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 9 December 2026 («Sí, todo», decision card of the thread; decisionbits-product/plugin#2026-12-09-5), in decisionbits-product/plugin/taller/escenarios-F22.md, for version 2.3.6, reviewed by Fable 5.2 the same day. P122's scenarios 1 to 4 changed to the three filters with Juanjo's yes of 10 December («Sí, los tres filtros»); P125's (17 to 20, from #2026-12-09-7) were reviewed by Fable 5.2 and approved by Juanjo the same night («Si», 9 December, 22:39 in Mexico City). P121 is technical: it retires P62's behaviour test (#2026-12-09), whose row above starts with «(no se cuenta)»; P62 goes from seven scenarios to six and from three essential to two.
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| P122 · Lo que un listado completo niega no se pide (esencial) | An area in guia.md without a folder, with the root listed; a project in an index without a folder; the root's listing truncated | `rutas` never asks for `futura/area.md` nor looks for it in `_ARCHIVO`, and notes it as missing; `compras/fantasma/decisiones.md` is still asked for; with the listing truncated, `futura/area.md` is asked for |
+| P122 · Lo restringido que la apertura no lee no se copia (esencial) | A project declared restricted and a restricted area, each with a decision that names the project opened | Neither `decisiones.md` is asked for; what `open.py` warns of other projects' decisions is the same over the copy as over the root |
+| P122 · El eval 28 llega al final (esencial) | The eval's root (`tests/board/root`), opening `ventas/cuentas` with the root, `base/`, the project and its entregables/ listed | Every path `rutas` asks for exists; step 1 of the session skill lists `base/` with the root; with the model, eval 28 with the label |
+| P122 · Una raíz completa, igual | P94's sample root, complete and with nothing restricted | The same rounds as the `mirror.py` of 2.3.5 |
+| P122 · Si un eval que falla bloquea | tests/evals/README.md | The evals run before the yes with the label; a failing one blocks only if it fails because of what the version changes |
+| P123 · Cuenta la última ronda (esencial) | A merged pull request with several «Verificación:» lines, repeats included | The cell comes from the last line by position: «no pasa», then «verificada · <head>» gives «verificada»; a last «verificada · <another commit>» gives «verificada en otro commit» |
+| P123 · La última manda, sea cual sea | «verificada · <head>», then «no pasa · 3» or «no se pudo verificar · H2»; one line alone | The last one: «no pasa · …» or «no se pudo verificar · …»; one line is read as today |
+| P123 · Lo que no se entiende, igual | A last line in none of the three forms; a long last line with «\|» | «no se entiende»; the cell cut at 200 characters, «\|» as «/», nothing else of the body kept |
+| P124 · Bajo una fase, una fila que nombra su pieza cuenta para ella (esencial) | `SUMMARY.md` with «## F1 · Tienda (P01 to P05)», a phase of the plan's «Fases», and rows «P01 · …», «P02 · …»; #71 «P01 + P02» verified | Each row counts for the piece it names, with its essential mark: P01 «2», P02 «1», both «verificada» |
+| P124 · Lo de antes, igual | «## P06 · Cupones» with a row «P07 · …»; «## F14B · Extras», not in the plan | Under a piece's heading the rows stay with it; P07 and P08 «—» |
+| P124 · El total no cambia de forma | The same summary, with an unprefixed row under F1 and a control case | «6 escenarios en 3 piezas, 3 esenciales»: the unprefixed row counts in the total only |
+| P125 · Cada propuesta pasa por el modelo de consulta (esencial) | skills/development/SKILL.md («A piece's scenarios») and field 1 of templates/scenarios-brief.md | Every proposal goes to the consultation model with the errors lens before it is shown; its verdict in a line «Revisión:», which the brief copies and without which the subagent is not launched |
+| P125 · La pieza muy básica lo dice | skills/development/SKILL.md | A very basic piece's proposal says in «Revisión:» that it skipped the review and why; whoever accepts can ask for it before the yes |
+| P125 · Sin el modelo, se dice | skills/development/SKILL.md («A piece's scenarios» and «Models») | The most capable available that did not build, said in «Revisión:»; without any, whoever accepts decides; the scenarios' review cannot be skipped |
+| P125 · El proyecto que no puede pagarla | skills/development/SKILL.md | «Huecos aceptados» of entregables/configuracion.md, cited in «Revisión:»; expired, the review comes back |
+| P90 · El seguimiento avisa de la línea «Design:» que falta (esencial) | A repository whose CLAUDE.md names «Design:» in rule 6; pieces' pull requests merged after the last saved follow-up | A block «**Diseño:**»: «#81 sin línea Design:», «#83: línea Design: no se entiende»; no warning for reverts, «Escenarios ·», «Kit ·», bots or what was merged before; no block without warnings; nothing with a CLAUDE.md without «Design:» |
+| P90 · Un «changed» sin el diseño al día | «Design: Reglas changed, yes of Ana Pérez» on a pull request opened after diseno.md's «actualizado»; «Diseño: por crear» | «#91 cambió Reglas y el diseño no se ha puesto al día»; the same day is up to date; «falta el diseño» |
+| P90 · La arquitectura más vieja que el diseño | arquitectura.md older than diseno.md; the same date; no arquitectura.md | One line with «genera la arquitectura de ventas/portal»; nothing in the other two |
+| P90 · La revisión mira la línea | skills/review/SKILL.md | Checks «Design: unchanged» or «Design: <section> changed, yes of <Name>», the name in «Acepta»; missing or wrong blocks |
+| P90 · La propuesta de escenarios dice el impacto | skills/development/SKILL.md and templates/scenarios-brief.md | Each proposal carries a line «Diseño:» whoever accepts sees before approving; the follow-up reads only «Design:» |

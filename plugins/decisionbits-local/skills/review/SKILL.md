@@ -49,6 +49,8 @@ Write in three or four lines what would have to be true if the objective is met,
 
 Each reviewer is launched with the agents tool, all at once, each with the objective of step 2, the material, its lens and the reading rules: of other areas, only their public surface; what is restricted without access is named and skipped. None has seen the work while it was made. If the agents tool is not there, one pass per lens, and say the review was not independent.
 
+**The line «Design:» of a piece's pull request** (2.3.6, P90). In a development's review, whatever the lens, a piece's pull request carries «Design: unchanged» or «Design: <section> changed, yes of <Name Surname>», and with «changed, yes of» that name is in «Acepta» of the project's «Desarrollo» section: a line missing, not understood or with a name outside «Acepta» is a finding that blocks, because the design would change without whoever accepts. Reverts, «Escenarios ·», «Kit ·» and bots' pull requests carry no such line.
+
 In the folder audit, also: what is duplicated, what is misplaced, what the contract does not allow, and what `verify.sh` already detects, which runs first.
 
 ## Step 4 · Check each finding, and hand them over
