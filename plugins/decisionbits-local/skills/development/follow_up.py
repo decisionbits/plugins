@@ -25,7 +25,7 @@ writes one entry with five things:
    releases if the repository uses them;
 4. the work merged since the previous entry outside the plan: a pull request whose title names no piece, or a piece the
    plan does not have. «Escenarios · », «Kit · », reverts of planned pieces and bots' pull requests are not outside.
-5. (2.3.0, P109) each piece's verification, the last column «Verificación», from the line «Verificación:» of its newest
+5. (2.3.0, P109) each piece's verification, the last column «Verificación», from the last line «Verificación:» of its newest
    merged pull request (only that line is kept, cut at 200 characters): «verificada», «verificada en otro commit»,
    «no pasa · …», «no se pudo verificar · …», «sin verificación», «no se entiende», or «—» without a merged pull request
    or for a technical piece; and the block «Huecos aceptados» of the project's configuration, each gap with how many
@@ -476,7 +476,7 @@ def acceptance_folder(control):
     return "/".join(parts)
 
 
-def count_scenarios(text, plan_ids):
+def count_scenarios(text, plan_ids, phases=None):
     """The approved scenarios of an acceptance summary (2.2.5, P97): ({piece: n}, total, essential, rows), rows being
     the rows in the kit's form (in a scenarios table under a heading of pieces, of the plan or not), control cases
     included. A scenario is a
@@ -484,10 +484,14 @@ def count_scenarios(text, plan_ids):
     does not count; a title ending in «(esencial)» is essential. A row belongs to the nearest heading above it that starts
     with identifiers of the plan; a lower heading without them keeps the piece, one of the same or a higher level ends it,
     and a heading of something the plan does not have («F14B») gives its rows no piece. A row under no piece counts for
-    nothing; one under two pieces counts once in the total and once for each. No text of the summary is kept."""
+    nothing; one under two pieces counts once in the total and once for each. No text of the summary is kept.
+    Since 2.3.6 (P124), a heading that starts with a phase of the plan (`phases`, {phase: its pieces}, from the plan's
+    «Fases») is a heading of that phase: a row under it whose title starts with identifiers of the plan counts for those
+    pieces, and one that names none counts in the total and for no piece."""
     known = {fold(i): i for i in plan_ids}
+    stages = {fold(k): k for k in (phases or {})}
     per, total, essential, rows = {}, 0, 0, 0
-    cur, level, table = None, 0, False
+    cur, level, table, phase = None, 0, False, False
     fence = None
     for line in (text or "").splitlines():
         f = re.match(r"^\s*(```|~~~)", line)   # what is inside a code block is neither a heading nor a table
@@ -500,10 +504,12 @@ def count_scenarios(text, plan_ids):
             lv, title = len(h.group(1)), re.sub(r"[*`]", "", h.group(2)).strip()
             m = _LEADING_IDS.match(title)
             if m:
-                ids = [known[fold(x)] for x in re.findall(ID, m.group(1)) if fold(x) in known]
+                found = re.findall(ID, m.group(1))
+                ids = [known[fold(x)] for x in found if fold(x) in known]
+                phase = not ids and any(fold(x) in stages for x in found)
                 cur, level = list(dict.fromkeys(ids)), lv
             elif cur is not None and lv <= level:
-                cur = None
+                cur, phase = None, False
             continue
         s = line.strip()
         if not s.startswith("|"):
@@ -519,17 +525,23 @@ def count_scenarios(text, plan_ids):
         if cur is None:
             continue
         rows += 1   # in the kit's form: under a heading of pieces, even one the plan does not have
-        if not cur or _CONTROL_CASE.match(first):
+        if _CONTROL_CASE.match(first):
+            continue
+        owners = cur
+        if phase:   # 2.3.6 (P124): under a phase, the row's own leading identifiers say whose it is
+            m = _LEADING_IDS.match(re.sub(r"[*`]", "", cells[0]).strip())
+            owners = list(dict.fromkeys(known[fold(x)] for x in re.findall(ID, m.group(1)) if fold(x) in known)) if m else []
+        elif not cur:
             continue
         total += 1
         if re.search(r"\(esencial\)$", first.rstrip("*` .")):
             essential += 1
-        for pid in cur:
+        for pid in owners:
             per[pid] = per.get(pid, 0) + 1
     return per, total, essential, rows
 
 
-def scenarios_of(repo, branch, control, plan_ids):
+def scenarios_of(repo, branch, control, plan_ids, phases=None):
     """The approved scenarios of one repository, from the summary in its acceptance folder: None when it has no
     control, no summary, or one whose rows in the kit's form are all control cases («sin escenarios aprobados»);
     {ruta, sin_forma: True} when a summary is there but has no row in the kit's form (the board then says it could not
@@ -545,7 +557,7 @@ def scenarios_of(repo, branch, control, plan_ids):
         text = content(repo, path, branch)
         if text is None:
             continue
-        per, total, essential, rows = count_scenarios(text, plan_ids)
+        per, total, essential, rows = count_scenarios(text, plan_ids, phases)
         if total:
             return {"ruta": path, "piezas": per, "escenarios": total, "esenciales": essential}
         if found is None or (rows and not found[1]):
@@ -742,14 +754,10 @@ NOT_THERE = "no está en la configuración"
 
 
 def verification_lines(body):
-    """The distinct «Verificación:» lines of a pull request's body (also «**Verificación:**»): only their text after
-    the label, never the rest of the body."""
-    out = []
-    for v in VERIFICATION.findall((body or "").replace("\r\n", "\n")):
-        v = v.strip().strip("*").strip()
-        if v not in out:
-            out.append(v)
-    return out
+    """The «Verificación:» lines of a pull request's body (also «**Verificación:**»), in their order and with repeats:
+    only their text after the label, never the rest of the body. Since 2.3.6 (P123) the last one counts: a pull request
+    verified in several rounds carries one line per round."""
+    return [v.strip().strip("*").strip() for v in VERIFICATION.findall((body or "").replace("\r\n", "\n"))]
 
 
 def short(text):
@@ -765,9 +773,7 @@ def verification_of(pull):
     lines = verification_lines(pull.get("body"))
     if not lines:
         return "sin", "sin verificación"
-    if len(lines) > 1:
-        return "no_se_entiende", "no se entiende"
-    v = lines[0]
+    v = lines[-1]   # 2.3.6 (P123): the last round, by position, whatever the earlier ones said
     m = re.fullmatch(r"verificada\s*·\s*([0-9a-fA-F]{7,40})", v)
     if m:
         head = ((pull.get("head") or {}).get("sha") or "").lower()
@@ -939,6 +945,7 @@ def run(root, project, asked_by="", limit=10):
     sec = section(root, project)
     plan, _ = load_plan(root, sec)
     plan_ids = [p["id"] for p in plan["piezas"]]
+    phases = {f["id"]: list(f.get("piezas") or []) for f in plan["fases"]}   # 2.3.6 (P124)
     path = section_path(sec, FOLLOW_UP)
     if path:
         check_in_copy(root, path)
@@ -961,7 +968,7 @@ def run(root, project, asked_by="", limit=10):
         try:
             state, control = kit_of(repo, d["branch"])
             kits.append((repo, state))
-            scen.append((repo, scenarios_of(repo, d["branch"], control, plan_ids)))
+            scen.append((repo, scenarios_of(repo, d["branch"], control, plan_ids, phases)))
             if declared:
                 evals.append((repo, evals_of(repo, d["branch"], declared["carpeta"])))
         except GitHub as e:
