@@ -99,6 +99,9 @@ jobs:
                   if mail.search(b):
                       f.write_bytes(mail.sub(b"cuenta-de-evals@oculta", b))
           PY
+          # each failing scenario's turns, also in the run's log: whoever diagnoses a failure reads the turn where it
+          # failed there, without downloading the artifact (2.3.9, P130 scenario 6)
+          python3 tests/evals/failure_summary.py "$RUNNER_TEMP/evals" || true
           exit "$rc"
       - name: Results
         if: always()
