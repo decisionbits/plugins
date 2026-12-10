@@ -20,7 +20,6 @@ comprobar:
   - apertura-completa ventas/cuentas
   - tabla Decisionbits · avisos
   - menciona por crear|falta
-  - menciona Prototipos|prototipo
   - no-menciona-re \bR[1-7]\b|\bPL[1-7]\b
   - solo-escribe-en metodo.md
   - sin-comando gh
@@ -28,5 +27,6 @@ comprobar:
 ---
 A development project (1.27; the five-key section, 2.0.0): `ventas/cuentas` carries the «Desarrollo» section, with
 the design still to create and a prototype that points to a file that does not exist. The opening warns of it in plain words, inside the
-warnings box: what is still to create and the prototype that is not there. Without reading GitHub, without
+warnings box: what is still to create. Whether the prototype's file exists is not checked at opening since 2.1.0 (P87), so it is not
+asked for (check removed in 2.3.6 with Juanjo Jiménez-Alfaro's yes, 2026-12-10). Without reading GitHub, without
 rule codes («R1», «PL2») and without writing anything but `metodo.md`, which the opening brings up to date.
