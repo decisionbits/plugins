@@ -22,6 +22,8 @@ It leaves in `resultados/<date>-<version>-<model>/` a `resultados.json` (measure
 
 `.github/workflows/evals.yml` runs them on GitHub when a pull request gets the `evals` label (the scenarios come from the «Evals:» line of its description, each with its full name and separated by spaces, such as `Evals: 03-close-with-decision 21-decision-when-confirmed`; a bare number, such as «03», is not found; without the line, 01, 02 and 03), or by hand from Actions with the scenarios and the model. It spends from the plan of the account whose token is in the secret `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), with its e-mail in `EVALS_CORREO`. It leaves the summary as a comment on the pull request and the results as an artifact. So whoever prepares a version launches them by adding the label, without depending on their session or their computer.
 
+The evals run before the yes, with the label, on the version's pull request; a failing one does not block by itself: the pull request says each failing eval with its cause, and it blocks only if it fails because of what the version changes. If the cause is outside it (as eval 28 in 2.3.0), whoever accepts decides with that cause in front of them (decisionbits-product/plugin#2026-12-09-2, 2.3.6, P122).
+
 ## How it works
 
 - **The plugin under test** is copied under `/root/.claude/plugins/evals-<pid>/memoria`, with a version greater than any installed copy and its `metodo.md` regenerated; the conversation loads it as a local plugin, and no command looks for it on disk (`sin-buscar-plugin`). It is deleted at the end.
