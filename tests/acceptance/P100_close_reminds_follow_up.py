@@ -5,9 +5,11 @@ Text in skills/session/close.md, no new script: the close uses the existing foll
 request and never at opening.
 
 1. (esencial) La sesión movió una pieza: el cierre lo recuerda.
-2. (esencial) Unió en la sesión, con el repositorio conectado con escritura: lo corre el cierre.
+2. (esencial) Unido al cerrar, por quien sea: lo corre el cierre. Narrowed by P119 (2.3.5, decisionbits-product/plugin
+   #2026-12-09-4, which replaces #2026-12-07-4): it was «Unió en la sesión, con el repositorio conectado con escritura».
 3. Un seguimiento que falla no para el cierre.
-4. Abrió o revirtió, o unió sin escritura: solo la línea.
+4. Sin unir al cerrar: solo la línea. Narrowed by P119: it was «Abrió o revirtió, o unió sin escritura: solo la línea»;
+   a merged revert now counts as merged, and write access is no longer asked.
 5. Sin seguimiento todavía.
 6. Nada que recordar.
 
@@ -48,10 +50,10 @@ def scenarios(rep):
 
     # 2
     p = []
-    if not near(close, r"follow_up\.py", r"--save", r"merg\w*", r"(connected )?with write",
+    if not near(close, r"follow_up\.py", r"--save", r"merg\w*", r"whoever merged|already merged",
                 r"(without|no) (asking for )?(another|a second|other|a new) yes"):
-        p.append("close.md does not say that when the session merged a piece's pull request with the repository connected "
-                 "with write, the close runs follow_up.py --save without asking for another yes")
+        p.append("close.md does not say that when a piece's pull request the session moved is merged at the close, "
+                 "whoever merged it, the close runs follow_up.py --save without asking for another yes")
     if not near(close, r"follow_up\.py", r"after", r"written", r"(returned|given back|goes back|sent back)"):
         p.append("close.md does not say the follow-up runs after the close is written and returned")
     if not near(close, r"follow_up\.py|seguimiento\.md", r"seguimiento\.md", r"folder", r"row", r"box",
@@ -60,7 +62,7 @@ def scenarios(rep):
                  "gives no reminder line")
     if not near(close, FU, r"never[^.]{0,30}at (the )?opening|not[^.]{0,30}at (the )?opening"):
         p.append("close.md does not say the follow-up never runs at the opening")
-    rep.escenario("Unió en la sesión, con el repositorio conectado con escritura: lo corre el cierre (esencial)", p)
+    rep.escenario("Unido al cerrar, por quien sea: lo corre el cierre (esencial)", p)
 
     # 3
     p = []
@@ -75,12 +77,13 @@ def scenarios(rep):
 
     # 4
     p = []
-    if not near(close, FU, r"open\w*", r"revert\w*", r"without[^.]{0,40}write",
+    if not near(close, FU, r"still open|closed without (being )?merg\w*",
                 r"(does not|doesn't|never|not) (run|runs)[^.]{0,40}" + FU + "|" + FU + r"[^.]{0,40}(is not|isn't) run",
                 r"connects? nothing|(does not|doesn't|never) connect", r"only[^.]{0,30}line"):
-        p.append("close.md does not say that when the session opened or reverted a piece's pull request, or merged it "
-                 "without write, the close does not run the follow-up nor connect anything, and only gives the line")
-    rep.escenario("Abrió o revirtió, o unió sin escritura: solo la línea", p)
+        p.append("close.md does not say that when no piece's pull request the session moved is merged at the close (still "
+                 "open, or closed without merging), the close does not run the follow-up nor connect anything, and only "
+                 "gives a line")
+    rep.escenario("Sin unir al cerrar: solo la línea", p)
 
     # 5
     p = []
