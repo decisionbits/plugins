@@ -133,6 +133,28 @@ jobs:
             echo "::error::ACEPTACION («$ACEPTACION») no es una carpeta: ponla igual que «Pruebas de aceptación» del CLAUDE.md."; exit 1
           fi
           COMUN="$(git merge-base "$BASE" "$HEAD")"
+          # un «Kit · » solo trae el kit (2.3.8, P128): lo que toca fuera del kit va con su pieza o en el pull request de su
+          # versión; va antes de «no hay nada que proteger», y la auditoría (audit.py) clasifica igual
+          if [[ "$TITULO" =~ ^[[:space:]]*Kit[[:space:]]*· ]]; then
+            config_kit="$(norm "$CONFIG")"
+            ajenos=()
+            while IFS= read -r -d '' f; do
+              b="${f##*/}"
+              if [ "$f" = CLAUDE.md ] || [[ "$f" == .github/workflows/* ]] || [ "$f" = CODEOWNERS ] || [ "$f" = .github/CODEOWNERS ] ||
+                 [ "$f" = docs/CODEOWNERS ] || [ "$f" = .github/dependabot.yml ] || [ "$f" = .github/dependabot.yaml ] ||
+                 { [ -n "$corredor" ] && [ "$f" = "$corredor" ]; } || [ "$f" = "$lista" ] || { [ -n "$config_kit" ] && [ "$f" = "$config_kit" ]; } ||
+                 { [[ "$f" == "$carpeta"* ]] && ! [[ "$b" =~ ^[A-Za-z]+[0-9]+[A-Za-z]?_ ]]; } ||
+                 [[ "${f,,}" =~ ^(\.github/|docs/)?pull_request_template\.md$ ]] || [[ "${f,,}" == .github/pull_request_template/* ]]; then
+                continue
+              fi
+              ajenos+=("$f")
+            done < <(git -c core.quotepath=off diff --name-only --no-renames -z "$COMUN" "$HEAD")
+            if [ "${#ajenos[@]}" -gt 0 ]; then
+              nombres="${ajenos[0]}"; [ "${#ajenos[@]}" -gt 1 ] && nombres="$nombres, ${ajenos[1]}"; [ "${#ajenos[@]}" -gt 2 ] && nombres="$nombres, ${ajenos[2]}"
+              [ "${#ajenos[@]}" -gt 3 ] && nombres="$nombres y $(( ${#ajenos[@]} - 3 )) más"
+              echo "::error::Un «Kit · » solo trae el kit: nombra la pieza o lleva el código al pull request de su versión ($nombres)."; exit 1
+            fi
+          fi
           tipo() { git cat-file -t "$1:${carpeta%/}" 2>/dev/null || true; }
           if [ -n "$(tipo "$HEAD")" ] && [ "$(tipo "$HEAD")" != tree ]; then
             echo "::error::ACEPTACION («$ACEPTACION») no es una carpeta: ponla igual que «Pruebas de aceptación» del CLAUDE.md."; exit 1
