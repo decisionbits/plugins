@@ -3,7 +3,7 @@
 # tests/acceptance/run.py, que corre cada script de prueba y responde por el contrato de abajo. Los evals no entran
 # en este control: cuestan tokens y no siempre dan lo mismo, y corren con la etiqueta «evals» antes del sí
 # (shared-memory/plugin-memoria#2026-11-22-3). Decisiones tecnologia/metodologia-desarrollo#2026-11-19-7 y
-# shared-memory/plugin-memoria#2026-11-25-5. Plantilla: 3c2a9518e7ce
+# shared-memory/plugin-memoria#2026-11-25-5. Plantilla: 73a99fb352db
 #
 # - El corredor lo declara el proyecto en CORREDOR, y las reglas son las mismas con cualquiera:
 #   · pytest: los archivos de una pieza se llaman «<pieza>_<nombre>.py».
@@ -68,17 +68,34 @@
 #   push that brings tests and code at once, shows only green), and the «Review:» line is checked only for being there,
 #   not for what it says (accepted, tecnologia/metodologia-desarrollo#2026-12-01-4); the review and whoever merges see
 #   the rest.
+# - Tests by level (2.4.0, decisionbits-product/plugin#2026-12-16). The level is read from the pull request as it is when
+#   the run starts, not from the event: «borrador» when the event and the pull request now both say draft, which runs
+#   only the active pieces of its title (red first goes on as before); «listo» in any other case of a pull request,
+#   which runs every active piece; «main» on a push to the main branch, which runs every active piece without comparing
+#   title or list against a base. A state that cannot be read fails the run, never falls to «borrador». The level goes
+#   in an annotation («::notice title=Nivel::…», which the audit reads) and in the summary. Converting to draft does not
+#   run the control: the next push does. Each pull request has its group; on main, one run at a time and none
+#   cancelled, so a newer push waits and only the newest waiting one runs (the one in between is cancelled without
+#   jobs: re-running it gives its commit a run). A main run that does not end green opens, or comments, the issue «Las
+#   pruebas de aceptación fallan en main»; a green one closes it. What it does not close: in a draft, a piece outside
+#   the title can break unseen until it is marked ready; between marking ready and the new run, the draft's green still
+#   counts; where merging publishes, main's run comes after publishing; and the issue is not opened if the run is
+#   cancelled by force, its own job is cancelled or the run never starts (the CLAUDE.md asks to look at main before
+#   deploying).
 # Whoever accepts merges the pull requests that touch the tests, the list or the kit; if that is another person, a
 # CODEOWNERS enforces it (configuration, R2).
 name: pruebas de aceptación
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
+    types: [opened, synchronize, reopened, edited, ready_for_review]   # sin converted_to_draft: el siguiente push corre el borrador
+  push:                                        # main corre todas las piezas activas después de cada unión
+    branches: [main]
 permissions:
   contents: read
-concurrency:                                   # si llega otra corrida, cancela la anterior; editar el título o la descripción la repite
-  group: aceptacion-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  pull-requests: read                          # el nivel lee el pull request tal como está ahora
+concurrency:                                   # en un pull request, otra corrida cancela la anterior (editar el título o la descripción la repite); en main, una a la vez y ninguna cancelada
+  group: aceptacion-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   ACEPTACION: tests/acceptance               # la carpeta de las pruebas de aceptación
   ACTIVAS: .github/active-pieces.txt            # una pieza por línea (P01): sus pruebas ya cuentan
@@ -95,12 +112,37 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: The pull request's state now
+        # the level reads the pull request as it is now, not the event's copy: a run re-run from a draft, or an event
+        # that lagged behind «Ready for review», runs everything once it is ready. The title and the state go on as
+        # this step's outputs, which what the next steps install cannot rewrite; a title with a line break stops the run
+        id: estado
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ github.event.pull_request.number }}
+          EVENTO: ${{ github.event.pull_request.draft }}
+        run: |
+          set -eo pipefail
+          if ! gh api "repos/$REPO/pulls/$N" > "$RUNNER_TEMP/pr.json"; then
+            echo "::error::No se pudo leer de GitHub el estado del pull request #$N: sin él no se sabe qué nivel correr, y la corrida no cae al borrador."; exit 1
+          fi
+          titulo="$(jq -r .title "$RUNNER_TEMP/pr.json")"
+          ahora="$(jq -r .draft "$RUNNER_TEMP/pr.json")"
+          case "$titulo" in *$'\n'*|*$'\r'*) echo "::error::El título del pull request lleva un salto de línea: quítalo."; exit 1 ;; esac
+          if [ "$ahora" != true ] && [ "$ahora" != false ]; then
+            echo "::error::GitHub no dijo si el pull request #$N es un borrador («$ahora»): la corrida no cae al borrador."; exit 1
+          fi
+          if [ "$EVENTO" = true ] && [ "$ahora" = true ]; then echo "draft=true"; else echo "draft=false"; fi >> "$GITHUB_OUTPUT"
+          printf 'titulo=%s\n' "$titulo" >> "$GITHUB_OUTPUT"
       - name: The list of active pieces loses none, and a piece ready for review is on it
+        if: github.event_name == 'pull_request'   # en main no hay pull request contra el que comparar
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          TITULO: ${{ github.event.pull_request.title }}
-          DRAFT: ${{ github.event.pull_request.draft }}
+          TITULO: ${{ steps.estado.outputs.titulo }}
+          DRAFT: ${{ steps.estado.outputs.draft }}
         run: |
           set -eo pipefail
           ident='^[A-Za-z]+[0-9]+[A-Za-z]?$'
@@ -286,14 +328,18 @@ jobs:
           python3 -I -m pip install -q pytest==8.3.5
       - name: Pasan las pruebas de las piezas activas, y fallan las de un pull request de escenarios
         env:
-          TITULO: ${{ github.event.pull_request.title }}
-          DRAFT: ${{ github.event.pull_request.draft }}
+          EVENTO: ${{ github.event_name }}
+          TITULO: ${{ steps.estado.outputs.titulo }}
+          DRAFT: ${{ steps.estado.outputs.draft }}
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"   # un plugin que instala el código no entra solo en las pruebas
           PYTEST_ADDOPTS: ""                    # ni opciones o plugins que deje en el entorno lo que se instaló
           PYTEST_PLUGINS: ""
         run: |
           set -o pipefail
-          [ -d "$ACEPTACION" ] || { echo "Todavía no hay pruebas de aceptación."; exit 0; }
+          # el nivel: en la anotación, que lee la auditoría, y en el resumen, para las personas
+          if [ "$EVENTO" = push ]; then nivel=main; elif [ "$DRAFT" = true ]; then nivel=borrador; else nivel=listo; fi
+          echo "::notice title=Nivel::$nivel"
+          [ -d "$ACEPTACION" ] || { echo "Nivel: $nivel · todavía no hay pruebas de aceptación" >> "$GITHUB_STEP_SUMMARY"; echo "Todavía no hay pruebas de aceptación."; exit 0; }
           ident='^[A-Za-z]+[0-9]+[A-Za-z]?$'
           canon() { [[ "$1" =~ ^([A-Za-z]+)([0-9]+)([A-Za-z]?)$ ]] && printf '%s%s%s' "${BASH_REMATCH[1]^^}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3],,}"; }
           dir="$ACEPTACION"; while [[ "$dir" == ./* ]]; do dir="${dir#./}"; done; dir="$(printf '%s' "$dir" | tr -s '/')"; dir="${dir%/}"
@@ -389,6 +435,30 @@ jobs:
               echo "::error::$p está en la lista de piezas activas y no tiene pruebas: sus archivos se llaman «${p}_<nombre>$sufijo»."
             done
             [ -z "$sin_pruebas" ] || exit 1
+            # en borrador, solo las piezas activas del título; todas al marcarlo listo y en main (cabecera)
+            if [ "$nivel" = borrador ]; then
+              del_titulo=" "; t="$TITULO"
+              [[ "$t" == "Escenarios · "* ]] && t="${t#Escenarios · } · "
+              if [[ "$t" == *" · "* ]] && [[ "$t" != 'Revert "'* ]]; then
+                IFS='+' read -r -a ps <<< "${t%% · *}"
+                for p in "${ps[@]}"; do p="${p//[[:space:]]/}"; [[ "$p" =~ $ident ]] && del_titulo="$del_titulo$(canon "$p") "; done
+              fi
+              todas="$activas"; activas=" "; todos=()
+              for p in $todas; do
+                [[ "$del_titulo" == *" $p "* ]] || continue
+                activas="$activas$p "
+                mapfile -t suyos < <(archivos_de "$p"); todos+=("${suyos[@]}")
+              done
+            fi
+          fi
+          n=0; for p in $activas; do n=$((n + 1)); done
+          case "$nivel" in
+            borrador) d="$(printf '%s' "${activas# }" | sed 's/ $//; s/ /, /g')"
+                      echo "Nivel: borrador · corren las piezas activas del título (${d:-ninguna}); todas corren al marcarlo listo" ;;
+            listo) echo "Nivel: listo · corren todas las piezas activas ($n)" ;;
+            main) echo "Nivel: main · corren todas las piezas activas ($n)" ;;
+          esac | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -f "$ACTIVAS" ]; then
             if [ "${#todos[@]}" -gt 0 ]; then
               echo "== Piezas activas ($activas): sus pruebas tienen que pasar, todas en una corrida"
               set +e; correr "${todos[@]}"; set -e
@@ -436,7 +506,7 @@ jobs:
                 echo "::error::El título no dice qué pieza («Escenarios · P01»)."; exit 1
               fi
               p="$(canon "$p")"
-              [[ "$activas" == *" $p "* ]] && continue
+              [[ "${todas:-$activas}" == *" $p "* ]] && continue
               [ "$rojas" = 2 ] && [ -z "$(archivos_de "$p")" ] && continue
               echo "== $p (escenarios): sus pruebas tienen que fallar, y solo porque la pieza aún no las cumple"
               mapfile -t suyos < <(archivos_de "$p")
@@ -471,4 +541,43 @@ jobs:
                 echo "::error::Las pruebas de $p ya pasan: no comprueban lo que piden sus escenarios. Si la pieza ya está construida, este pull request la añade a $ACTIVAS y entonces tienen que pasar."; exit 1
               fi
             done
+          fi
+  aviso:
+    # main en rojo se ve en un issue: lo abre (o lo comenta) una corrida de main que no termina en verde, y lo cierra la
+    # siguiente en verde. Va dentro de este workflow, sin llamar a nada del repositorio, y es el único trabajo que
+    # escribe issues. Una corrida sustituida mientras esperaba no tiene trabajos, y no llega aquí.
+    name: aviso de main
+    needs: aparte
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Abre, comenta o cierra el issue de main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RESULTADO: ${{ needs.aparte.result }}
+          COMMIT: ${{ github.sha }}
+          CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eo pipefail
+          titulo="Las pruebas de aceptación fallan en main"
+          # solo un issue abierto con ese título exacto; uno que solo lo contiene no cuenta
+          abierto="$(gh api --paginate "repos/$REPO/issues?state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | select(.title == "Las pruebas de aceptación fallan en main") | .number' | head -n 1)"
+          if [ "$RESULTADO" = success ]; then
+            [ -n "$abierto" ] || { echo "Main en verde en $COMMIT, sin issue abierto."; exit 0; }
+            gh api "repos/$REPO/issues/$abierto/comments" -f body="Main vuelve a verde en $COMMIT: $CORRIDA" > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/$abierto" -f state=closed > /dev/null
+            echo "Main en verde en $COMMIT: cerrado #$abierto."; exit 0
+          fi
+          texto="La corrida de main de $COMMIT terminó en «$RESULTADO»: $CORRIDA. Hasta que main vuelva a verde, solo se une un arreglo o una reversión, y no se aprueba ningún despliegue."
+          if [ -n "$abierto" ]; then
+            gh api "repos/$REPO/issues/$abierto/comments" -f body="$texto" > /dev/null
+            echo "Comentado #$abierto: main sigue en rojo en $COMMIT."
+          else
+            gh api "repos/$REPO/issues" -f title="$titulo" -f body="$texto" > /dev/null
+            echo "Abierto el issue «$titulo»: main en rojo en $COMMIT."
           fi
