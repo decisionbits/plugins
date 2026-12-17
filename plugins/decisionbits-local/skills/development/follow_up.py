@@ -481,8 +481,21 @@ DESIGN_HEAD = "**Diseño:**"
 DESIGN_LINE = re.compile(r"^[ \t>*_-]*\**\s*Design\s*:\s*\**\s*(.*?)\s*$", re.M)
 UNCHANGED = re.compile(r"^unchanged\.?$", re.I)
 # «<section> changed, yes of <Name>»; several sections, each «changed» with a note in parentheses, are one line too
-# («A changed (why) and B changed (why), yes of …», platform#148 and #155): the sections are all before «, yes of»
-CHANGED = re.compile(r"^(.+?\schanged\b(?:\s*\([^()]*\))?(?:.*?\schanged\b(?:\s*\([^()]*\))?)*)\s*,\s*yes of\s+(.+?)\.?$", re.I)
+# («A changed (why) and B changed (why), yes of …», platform#148 and #155): the sections are all before «, yes of». The
+# regex stays linear (no nested repetition: a long line without «, yes of» must not hang), and changed_sections() checks
+# the rest
+CHANGED = re.compile(r"^(.+?)\s*,\s*yes of\s+(.+?)\.?$", re.I)
+CHANGED_WORD = re.compile(r"\bchanged\b", re.I)
+NOTE = re.compile(r"\s*\([^()]*\)")
+
+
+def changed_sections(text):
+    """The sections a «Design: … changed, yes of» line names, without their notes, or None if it is not understood: it
+    must say «changed», end in it or in its note, and every note must close, with none inside another."""
+    bare = NOTE.sub("", text).strip()
+    if "(" in bare or ")" in bare or not CHANGED_WORD.search(bare) or not re.search(r"\bchanged$", bare, re.I):
+        return None
+    return re.sub(r"\s+", " ", CHANGED_WORD.sub("", bare)).strip(" ,")
 UPDATED = re.compile(r"\A---\n(?:(?!---\n).*\n)*?actualizado:\s*['\"]?(\d{4}-\d{2}-\d{2})")
 
 
@@ -515,10 +528,11 @@ def design_lines(d, since, design_date, tz=None):
         m = CHANGED.match(v)
         if UNCHANGED.match(v):
             continue
-        if not m:
+        sections = changed_sections(m.group(1)) if m else None
+        if not sections:
             out.append(f"{ref}: línea Design: no se entiende ({short(v)})")
         elif design_date and local_day(p.get("created_at") or p["merged_at"], tz or org_tz(pathlib.Path("."))) > design_date:
-            out.append(f"{ref} cambió {m.group(1).strip()} y el diseño no se ha puesto al día (actualizado {design_date})")
+            out.append(f"{ref} cambió {sections} y el diseño no se ha puesto al día (actualizado {design_date})")
     return out
 
 

@@ -304,6 +304,11 @@ _d = {"repo": "o/r", "pulls": [{"number": n, "title": f"P{n} · x", "merged_at":
                               for n, b in _lines.items()]}
 _out = _fu.design_lines(_d, None, None)
 _bad = {n for n in _lines if any(f"o/r#{n} " in x and "no se entiende" in x for x in _out)}
+import time as _time  # noqa: E402
+_t = _time.monotonic()
+_fu.design_lines({"repo": "o/r", "pulls": [dict(_d["pulls"][0], number=170, body="Design: " + "A changed (x) and B changed (y) " * 2000 + "no yes"),
+                                           dict(_d["pulls"][0], number=171, body="Design: " + "a, changed " * 5000)]}, None, None)
+ok(_time.monotonic() - _t < 2, f"a long «Design:» line without «, yes of» does not hang the follow-up ({_time.monotonic() - _t:.2f}s; 2.4.1 review)")
 ok(_bad == {161, 162}, f"«changed (note) and … changed (note), yes of» is understood; an unclosed note or no «changed» is not: {_out}")
 
 print(f"\n{'All good' if not failures else str(failures) + ' failures'}")
