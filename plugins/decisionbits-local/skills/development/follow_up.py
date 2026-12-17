@@ -414,6 +414,7 @@ TESTED = ("how it is tested", "como se prueba")
 LIGHT_PATH = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(?:the light path|el camino ligero)\b", re.I)
 BY_LEVEL = re.compile(r"^\s*\*\*(?:tests by level|pruebas por nivel)\b", re.I)   # 2.4.0, P132
 LEVEL_NOTICE = "title=Nivel::"                                                     # 2.4.0, P131
+MAIN_ISSUE = "Las pruebas de aceptación fallan en main"                             # 2.4.0, P131: the job «aviso»
 RULES_HEAD = "**Las reglas de cada repositorio:**"
 
 
@@ -459,7 +460,9 @@ def read_kit(claude, control):
         return "sin control de pruebas"
     if not any("ready_for_review" in l.split("#", 1)[0] for l in control.splitlines()):   # not in a comment
         return "anteriores"
-    if not any(LEVEL_NOTICE in l.split("#", 1)[0] for l in control.splitlines()) or \
+    code = [l.split("#", 1)[0] for l in control.splitlines()]
+    if not any(LEVEL_NOTICE in l for l in code) or not any(MAIN_ISSUE in l for l in code) or \
+            not any(re.match(r"^\s*push:\s*$", l) for l in code) or \
             not any(BY_LEVEL.match(l) for l in claude.splitlines()):
         return "anteriores"
     if not any(LIGHT_PATH.match(l) for l in claude.splitlines()):

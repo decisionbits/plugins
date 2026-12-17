@@ -543,15 +543,18 @@ jobs:
             done
           fi
   aviso:
-    # main en rojo se ve en un issue: lo abre (o lo comenta) una corrida de main que no termina en verde, y lo cierra la
-    # siguiente en verde. Va dentro de este workflow, sin llamar a nada del repositorio, y es el único trabajo que
-    # escribe issues. Una corrida sustituida mientras esperaba no tiene trabajos, y no llega aquí.
+    # main en rojo se ve en un issue: lo abre (o lo comenta) una corrida de main que no termina en verde, y lo cierra una
+    # corrida en verde del último commit de main (una vuelta a correr de un commit anterior solo comenta). Va dentro de
+    # este workflow, sin llamar a nada del repositorio, y es el único trabajo que escribe issues; solo cuenta el issue
+    # que abrió este mismo trabajo (github-actions[bot]), con su título exacto. Una corrida sustituida mientras esperaba
+    # no tiene trabajos, y no llega aquí. Con los issues desactivados, deja un aviso en la corrida y no falla.
     name: aviso de main
     needs: aparte
     if: always() && github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
     steps:
       - name: Abre, comenta o cierra el issue de main
@@ -560,15 +563,29 @@ jobs:
           REPO: ${{ github.repository }}
           RESULTADO: ${{ needs.aparte.result }}
           COMMIT: ${{ github.sha }}
+          RAMA: ${{ github.ref_name }}
           CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -eo pipefail
           titulo="Las pruebas de aceptación fallan en main"
-          # solo un issue abierto con ese título exacto; uno que solo lo contiene no cuenta
-          abierto="$(gh api --paginate "repos/$REPO/issues?state=open&per_page=100" \
-            --jq '.[] | select(.pull_request == null) | select(.title == "Las pruebas de aceptación fallan en main") | .number' | head -n 1)"
+          # solo un issue abierto por este trabajo con ese título exacto; uno que solo lo contiene, o de otra persona, no cuenta
+          error="$(mktemp)"
+          if ! lista="$(gh api --paginate "repos/$REPO/issues?state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | select(.user.login == "github-actions[bot]") | select(.title == "Las pruebas de aceptación fallan en main") | .number' 2> "$error")"; then
+            if grep -q "HTTP 410" "$error"; then
+              echo "::warning title=Aviso de main::Los issues están desactivados: la corrida de main de $COMMIT terminó en «$RESULTADO» y no se avisa en un issue ($CORRIDA)."
+              exit 0
+            fi
+            cat "$error" >&2; exit 1
+          fi
+          abierto="${lista%%$'\n'*}"
           if [ "$RESULTADO" = success ]; then
             [ -n "$abierto" ] || { echo "Main en verde en $COMMIT, sin issue abierto."; exit 0; }
+            ultimo="$(gh api "repos/$REPO/commits/$RAMA" --jq .sha)"
+            if [ "$ultimo" != "$COMMIT" ]; then
+              gh api "repos/$REPO/issues/$abierto/comments" -f body="Verde en $COMMIT ($CORRIDA), pero $RAMA ya está en $ultimo: el issue sigue abierto hasta que la corrida de ese commit termine en verde." > /dev/null
+              echo "Verde en $COMMIT, que ya no es el último de $RAMA ($ultimo): #$abierto sigue abierto."; exit 0
+            fi
             gh api "repos/$REPO/issues/$abierto/comments" -f body="Main vuelve a verde en $COMMIT: $CORRIDA" > /dev/null
             gh api -X PATCH "repos/$REPO/issues/$abierto" -f state=closed > /dev/null
             echo "Main en verde en $COMMIT: cerrado #$abierto."; exit 0

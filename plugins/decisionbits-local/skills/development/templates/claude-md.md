@@ -47,7 +47,7 @@ The light path: a piece or a version travels by one pull request, one reviewer a
 - A piece's tests commit is pushed alone, so its red shows; the other pushes go in batches.
 - The verification's result is added as a comment, not by editing the description: editing it runs the ready level again.
 - With main red (the issue «Las pruebas de aceptación fallan en main» open), only a fix or a revert merges, and no deploy is approved until main is green again.
-- Only a commit whose main run is green is deployed; a commit another push left without a run gets one by re-running its cancelled run on GitHub.
+- Only a commit whose main run is green is deployed; a commit another push left without a run gets one by re-running its cancelled run on GitHub, when no main run is waiting (a run that starts waiting replaces the one that was).
 - An expensive preparation (a database with data, a migrated database) is built once per run and restored for each test, with a check after each restore and a switch to turn it off; that narrows a check, so its pull request says what guarantee it gave, what gives it now and the gap whoever accepts accepts.
 
 **A change to a gate** (a check, a review, an approval, a test the kit requires) says what guarantee it gave and what gives it now, or that the gap is accepted and by whom, looking at what is already measured; a gate is kept for the guarantee it gives, not for its form (decisionbits-product/method#2026-12-02-6).

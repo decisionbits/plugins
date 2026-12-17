@@ -62,10 +62,10 @@ def block(t, name, indent):
     return None
 
 
-def aviso(p, result, open_issues=()):
+def aviso(p, result, open_issues=(), **more):
     """(rc, output, calls) of the job «aviso», or None (with the problem said) if the template has no such job."""
     try:
-        return flow.aviso(result, open_issues)
+        return flow.aviso(result, open_issues, **more)
     except flow.Montaje as e:
         if "no tiene el job" in str(e):
             p.append("the template has no job «aviso» for main's issue")
@@ -143,6 +143,16 @@ def scenarios(inf):
         if not any(c["path"] == "repos/org/repo/issues" and c["method"] == "POST" for c in w) or \
                 any("/issues/8" in c["path"] for c in w):
             p.append(f"failure with only «{TITLE} (viejo)» open: it did not open a new issue, or it touched #8 ({w})")
+        # added in review (2.4.0): an issue with the exact title that someone else opened is not the job's
+        rc, out, calls = aviso(p, "failure", [{"number": 9, "title": TITLE, "user": {"login": "alguien"}}])
+        w = writes(calls)
+        if not any(c["path"] == "repos/org/repo/issues" and c["method"] == "POST" for c in w) or \
+                any("/issues/9" in c["path"] for c in w):
+            p.append(f"failure with only someone else's «{TITLE}» open: it did not open its own, or it touched #9 ({w})")
+        # added in review (2.4.0): with Issues turned off, a warning in the run, and the job does not fail
+        rc, out, calls = aviso(p, "failure", sin_issues=True)
+        if rc != 0 or "::warning" not in out or writes(calls):
+            p.append(f"failure with Issues turned off: not one warning with exit 0 and no write (exit {rc}): {out[-300:]}")
     inf.escenario("12 · A main run that is not green opens or comments the issue (esencial)", p)
 
     # 13 · a green run closes it
@@ -166,6 +176,12 @@ def scenarios(inf):
         rc, out, calls = aviso(p, "success", [{"number": 8, "title": TITLE + " (viejo)"}])
         if writes(calls):
             p.append(f"success with only «{TITLE} (viejo)» open: it touched an issue ({writes(calls)})")
+        # added in review (2.4.0): a green run of a commit that is no longer main's last (a re-run) only comments
+        rc, out, calls = aviso(p, "success", [{"number": 7, "title": TITLE}], ultimo="f" * 40)
+        w = writes(calls)
+        if rc != 0 or [c["path"] for c in w] != ["repos/org/repo/issues/7/comments"] or "f" * 40 not in \
+                (w[0]["fields"].get("body") or "" if w else ""):
+            p.append(f"success of an older commit with #7 open: it did not only comment, naming main's last commit ({w})")
     inf.escenario("13 · A green main run closes the issue (esencial)", p)
 
     # 14 · permissions, and the step inside the workflow

@@ -437,7 +437,10 @@ def level_of(repo, jobs):
 
 def read_runs(repo, p):
     """(runs, complete, reason) of a pull request's head branch, with event pull_request (P134)."""
-    runs, cut = listed(f"repos/{repo}/actions/runs", "workflow_runs", 5, branch=p["head_ref"], event="pull_request")
+    # bounded by the pull request's life, so a branch name reused by another pull request (or a fork's) adds nothing
+    life = f"{day(p.get('created_at'))}..{day(p.get('merged_at'))}" if p.get("created_at") and p.get("merged_at") else None
+    q = {"created": life} if life else {}
+    runs, cut = listed(f"repos/{repo}/actions/runs", "workflow_runs", 5, branch=p["head_ref"], event="pull_request", **q)
     out = []
     for r in runs:
         if r.get("head_branch") != p["head_ref"] or r.get("event") != "pull_request":
@@ -458,8 +461,11 @@ def read_runs(repo, p):
 
 
 def ready_at(repo, p):
-    """The last time the pull request was marked ready, or its creation if it never was a draft."""
-    events, _ = listed(f"repos/{repo}/issues/{p['number']}/events", None, 5)
+    """The last time the pull request was marked ready, or its creation if it never was a draft; None if its events
+    were not read whole."""
+    events, cut = listed(f"repos/{repo}/issues/{p['number']}/events", None, 5)
+    if cut:
+        return None
     ready = [e.get("created_at") for e in events if e.get("event") == "ready_for_review" and e.get("created_at")]
     if ready:
         return max(ready)
@@ -479,7 +485,9 @@ def main_run(repo, branch, p):
         jobs, _ = jobs_of(repo, r.get("id"))
         if jobs:
             return {"id": r.get("id"), "conclusion": r.get("conclusion")}
-    since = own[0].get("created_at") if own else p.get("merged_at")
+    if not own:   # no run at all (a merge before the control ran on main): nothing replaced it
+        return None
+    since = own[0].get("created_at")
     later, _ = listed(f"repos/{repo}/actions/runs", "workflow_runs", 3, branch=branch, event="push",
                       created=f">={day(since)}")
     later = sorted([r for r in later if is_control(r) and r.get("head_sha") != sha
@@ -680,7 +688,6 @@ def collect(repo, since, audit, limit):
             d["activas_motivo"] = f"no se pudo leer la lista de piezas activas ni la carpeta de aceptación de {branch} ({e.reason()})"
         return d
     measure_checks(repo, d["prs"])
-    measure_runs(repo, branch, d["prs"])
     d["politicas"], d["politicas_completo"], d["politicas_motivo"] = read_policies(repo, branch)
     d["ajustes"] = {k: info.get(k) for k in ("allow_squash_merge", "allow_merge_commit", "allow_rebase_merge")}
     try:
@@ -913,6 +920,10 @@ def main(argv=None):
                          "       collect_github.py <owner/repo> --verificacion N\n")
         return 2
     d = collect(a.repo, a.desde, a.auditoria, max(1, a.paginas))
+    prs = d.get("prs") if isinstance(d.get("prs"), list) else []
+    if a.auditoria and d.get("acceso") and prs and all("checks" in p for p in prs):
+        # last (P134): its calls are the most, and if they spend the API's limit the rows read before stay read
+        measure_runs(a.repo, d.get("rama") or "main", prs)
     sys.stdout.write(json.dumps(d, ensure_ascii=False, indent=1) + "\n")
     return 0
 

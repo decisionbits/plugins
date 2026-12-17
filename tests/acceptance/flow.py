@@ -363,7 +363,11 @@ if m and method == "GET":
         sys.stderr.write("gh: HTTP %s\n" % (pr or 404)); sys.exit(1)
     print(json.dumps(pr)); sys.exit(0)
 if re.match(r"repos/[^/]+/[^/]+/issues$", path) and method == "GET":
+    if isinstance(st.get("issues"), int):
+        sys.stderr.write("gh: Issues are disabled for this repo (HTTP %s)\n" % st["issues"]); sys.exit(1)
     print(json.dumps([x for x in st.get("issues", []) if x.get("state", "open") == "open"])); sys.exit(0)
+if re.match(r"repos/[^/]+/[^/]+/commits/[^/]+$", path) and method == "GET" and "main" in st:
+    print(json.dumps({"sha": st["main"]})); sys.exit(0)
 if re.match(r"repos/[^/]+/[^/]+/issues$", path) and method == "POST":
     print(json.dumps({"number": 900})); sys.exit(0)
 if re.match(r"repos/[^/]+/[^/]+/issues/\d+(/comments)?$", path) and method in ("POST", "PATCH"):
@@ -511,18 +515,22 @@ def resumen(salida):
     return salida.rsplit("--- resumen\n", 1)[1] if "--- resumen\n" in salida else ""
 
 
-def aviso(resultado, abiertos=(), job="aviso"):
+def aviso(resultado, abiertos=(), job="aviso", ultimo=None, sin_issues=False):
     """Runs the job that opens, comments or closes main's issue, after a run of main whose test job ended in
-    «resultado» (success, failure, cancelled…), with «abiertos» the open issues ({"number", "title"}). Returns
-    (exit code, output, the fake gh's calls)."""
+    «resultado» (success, failure, cancelled…), with «abiertos» the open issues ({"number", "title"}, and «user», by
+    default the job's own, github-actions[bot]). «ultimo»: main's last commit, if it is not the run's own; «sin_issues»:
+    the repository has Issues turned off (HTTP 410). Returns (exit code, output, the fake gh's calls)."""
     if shutil.which("jq") is None:
         raise Montaje("hace falta jq")
     _, steps = plantilla(job)
     d, _, sh = repositorio({"a.txt": "a\n"}, {"a.txt": "b\n"}, push=True)
     context = {"github.event_name": "push", "github.token": "token-falso", "github.repository": "org/repo",
                "github.server_url": "https://github.com", "github.run_id": "4242", "github.sha": sh,
-               "github.ref": "refs/heads/main", "needs.aparte.result": resultado, "__steps__": {}}
-    gh = _gh_falso({"issues": [dict(x, state="open") for x in abiertos]})
+               "github.ref": "refs/heads/main", "github.ref_name": "main", "needs.aparte.result": resultado,
+               "__steps__": {}}
+    gh = _gh_falso({"issues": 410 if sin_issues else
+                    [dict({"user": {"login": "github-actions[bot]"}}, **x, state="open") for x in abiertos],
+                    "main": ultimo or sh})
     env = _environment(d, None, gh=gh)
     salida = []
     for step in steps:

@@ -544,11 +544,14 @@ def limits(texts):
         for l in text.split("\n"):
             c = cells(l) if l.strip().startswith("|") else []
             if len(c) >= 2 and S.fold(c[0]) == "presupuesto de pruebas":
-                got = {}
+                got, unread = {}, []
                 for k, rx in LIMIT_TERMS.items():
                     m = re.search(rx, S.fold(c[1]))
                     got[k] = int(m.group(1)) if m else LIMITS[k]
-                return got, f"la fila «Presupuesto de pruebas» de {rel}"
+                    if not m:
+                        unread.append(k)
+                return got, f"la fila «Presupuesto de pruebas» de {rel}" + (
+                    f" (sin leer en ella, de la plantilla: {', '.join(unread)})" if unread else "")
     return dict(LIMITS), "la plantilla del kit (la configuración no tiene la fila «Presupuesto de pruebas»)"
 
 
@@ -578,7 +581,7 @@ def wait_of(p):
     if not greens:
         return None
     after = [t for t in greens if t >= ready]
-    return minutes(after[0] - ready) if after else 0
+    return minutes(after[0] - ready) if after else None
 
 
 def median(xs):

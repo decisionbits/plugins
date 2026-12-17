@@ -47,14 +47,26 @@ WORDS = ("bot", "version's branch", "Incluye: #", "comment", "close")
 
 
 # 2.4.0 (narrowed by P132): the paragraph «**Tests by level**», up to its blank line, and its pointer in «How it is tested»
-BY_LEVEL = re.compile(r"^\*\*Tests by level\*\*[^\n]*\n(?:- [^\n]*\n)*\n", re.M)
+# P132's paragraph, exactly as the template has it (and the blank line after it): pinned by its text, so a bullet added
+# or changed in it later is a change P114 sees, and P132's own scenarios read its terms
+BY_LEVEL = (
+    "**Tests by level** (kit 2.4, decisionbits-product/plugin#2026-12-16). The acceptance control runs by the pull request's level, and the repository's own CI follows the same levels:\n"
+    "- In a draft, only the cheap checks run (the version, the dependency audit, the secrets, typecheck and lint) and the acceptance tests of the title's pieces; marked ready, and on every push after, everything runs; on main, after each merge, everything runs again.\n"
+    '- Before marking it ready, the session runs the whole suite and every active piece, and pastes their summary lines in the pull request.\n'
+    "- A piece's tests commit is pushed alone, so its red shows; the other pushes go in batches.\n"
+    "- The verification's result is added as a comment, not by editing the description: editing it runs the ready level again.\n"
+    '- With main red (the issue «Las pruebas de aceptación fallan en main» open), only a fix or a revert merges, and no deploy is approved until main is green again.\n'
+    '- Only a commit whose main run is green is deployed; a commit another push left without a run gets one by re-running its cancelled run on GitHub, when no main run is waiting (a run that starts waiting replaces the one that was).\n'
+    '- An expensive preparation (a database with data, a migrated database) is built once per run and restored for each test, with a check after each restore and a switch to turn it off; that narrows a check, so its pull request says what guarantee it gave, what gives it now and the gap whoever accepts accepts.\n'
+    '\n'
+)
 POINTER = ". The CI runs it by level, as «Tests by level» says |"
 
 
 def before_2_4_0(text):
     """The template without what P132 added: the paragraph «**Tests by level**» with its list and the blank line after
-    it, and the pointer at the end of «How it is tested». Nothing else is taken out."""
-    text = BY_LEVEL.sub("", text, count=1)
+    it, exactly as written in BY_LEVEL, and the pointer at the end of «How it is tested». Nothing else is taken out."""
+    text = text.replace(BY_LEVEL, "", 1)
     return re.sub(r"^(\| How it is tested \|.*\])" + re.escape(POINTER) + "$", lambda m: m.group(1) + " |", text,
                   count=1, flags=re.M)
 
