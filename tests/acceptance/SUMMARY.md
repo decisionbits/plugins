@@ -2130,6 +2130,8 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 16 December 2026 with decision d
 
 **How what the scenarios leave open is read.** Each of 1 to 7 is a set of terms that must all be in the paragraph, case and accents aside, so the wording is free. «La auditoría compara» (8) is read as the follow-up's reading of the rules, which is what says «anteriores» today; the development skill proposes the update as it does with the other states.
 
+**What P132 narrows** (shown before and after to whoever accepts in the version's pull request). P114 checked that `templates/claude-md.md` is 2.3.1's byte for byte once P129's two rows are put back; P129's scenario 10 checked that narrowing. P132 adds a paragraph and a pointer to the template, so both now take them out first (`before_2_4_0()` in `P114_version_absorbs_them.py`: the paragraph «**Tests by level**» with its list and blank line, and «. The CI runs it by level, as «Tests by level» says» at the end of «How it is tested»), and keep comparing with 2.3.1's SHA-256: any other change still fails. The follow-up's «anteriores» also takes, since 2.4.0, a control without the level's annotation (`title=Nivel::`), beside the CLAUDE.md without the paragraph.
+
 ## P134 · Etapa, presupuesto y la medida de la auditoría
 
 | Título | Situación | Qué pasa |
