@@ -54,7 +54,7 @@ def scenarios(inf):
     back = t.replace(NEW, OLD).replace(P112_SENTENCE, "")
     # 2.3.3 (P111, scenario 11, approved by Juanjo Jiménez-Alfaro on 2026-12-09): step 1's example names the root too
     back = back.replace(W.P111_STEP_1, W.P111_STEP_1_BEFORE)
-    # 2.4.0 (P134, scenario 1, approved by Juanjo Jiménez-Alfaro on 2026-12-17): the section «Pruebas» appended at the
+    # 2.4.0 (P134, scenario 1, approved by Juanjo Jiménez-Alfaro on 2026-12-16; this narrowing, shown in the version's pull request): the section «Pruebas» appended at the
     # end is taken out once too; P134_rows_and_notice checks it alone
     back = P134.without(back)
     if hashlib.sha256(back.encode("utf-8")).hexdigest() != BEFORE:

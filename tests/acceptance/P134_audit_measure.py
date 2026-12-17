@@ -141,8 +141,8 @@ def scenarios(inf):
     if txt:
         if not lines(txt, "presupuesto", H.number(3), H.number(8), H.number(20)):
             p.append(f"with the row, no line gives its budget (3, 8 and 20): {H.show(txt, 6)}")
-    # changed in the version's review (proposed to Juanjo Jiménez-Alfaro on 2026-12-17, his yes pending in the pull
-    # request): the wait lasts until every workflow is green on the head commit, not only the control
+    # changed in the version's review (chosen by Juanjo Jiménez-Alfaro on 2026-12-17, «Hasta que todo esté en
+    # verde», on Fable's advice): the wait lasts until every workflow is green on the head commit, not only the control
     ready = datetime.datetime(2026, 11, 2, 10, 0, 0)
     longer = measured_52(head52)
     longer["corridas"] = longer["corridas"] + [corrida(None, [840], head=head52, workflow=".github/workflows/ci.yml",

@@ -21,7 +21,7 @@ start with 2.2.9's bytes as it was, and the sentence had to say «arriba de «Pr
 else is checked as before, byte for byte.
 
 Changed in 2.4.0 by P134 (its scenario 1, decisionbits-product/plugin#2026-12-16, approved by Juanjo Jiménez-Alfaro on
-2026-12-17): the section «## Pruebas» that P134 appends at the end, as this scenario asks of anything new, is taken out
+2026-12-16; this narrowing, shown in the version's pull request): the section «## Pruebas» that P134 appends at the end, as this scenario asks of anything new, is taken out
 once before comparing (`P134_rows_and_notice.without`), and P134's own test checks it. Before: the only headings after
 «Verificación» had to be «## Cómo se trabaja» and «## Huecos aceptados», with nothing after them. Everything else is
 checked as before.

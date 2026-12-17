@@ -56,7 +56,7 @@ SCRIPT_RENAMES = {
 APPROVED_CHANGES = {
     "skills/development/plantillas/configuracion.md": [
         # 2.4.0 (P134, scenario 1, decisionbits-product/plugin#2026-12-16, approved by Juanjo Jiménez-Alfaro on
-        # 2026-12-17): the section «Pruebas», with the rows «Etapa», «Presupuesto de pruebas» and «Modo de pruebas»,
+        # 2026-12-16; this exception, shown in the version's pull request): the section «Pruebas», with the rows «Etapa», «Presupuesto de pruebas» and «Modo de pruebas»,
         # appended at the end as P106 asks. First in the list: it comes after every change below
         ('| [H1] | [qué no se puede verificar] | [qué lo cubre mientras tanto] | [AAAA-MM-DD] | [Nombre Apellido, o la decisión] |\n',
          '| [H1] | [qué no se puede verificar] | [qué lo cubre mientras tanto] | [AAAA-MM-DD] | [Nombre Apellido, o la decisión] |\n' + (

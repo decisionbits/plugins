@@ -54,7 +54,7 @@ def scenarios(inf):
     if missing:
         problems.append(f"step 2's «Cómo se hace» is «{rows['2']}», without {missing}")
     back = W.fill_rows(t, W.TITLE, {"1": {4: CELL_1}, "2": {4: CELL_2}})
-    # 2.4.0 (P134, scenario 1, approved by Juanjo Jiménez-Alfaro on 2026-12-17): the section «Pruebas» appended at the
+    # 2.4.0 (P134, scenario 1, approved by Juanjo Jiménez-Alfaro on 2026-12-16; this narrowing, shown in the version's pull request): the section «Pruebas» appended at the
     # end is taken out once too; P134_rows_and_notice checks it alone
     back = P134.without(back)
     if hashlib.sha256(back.encode("utf-8")).hexdigest() != BEFORE:
