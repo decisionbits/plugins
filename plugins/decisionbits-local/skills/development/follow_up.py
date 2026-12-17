@@ -480,7 +480,9 @@ def kit_of(repo, branch):
 DESIGN_HEAD = "**Diseño:**"
 DESIGN_LINE = re.compile(r"^[ \t>*_-]*\**\s*Design\s*:\s*\**\s*(.*?)\s*$", re.M)
 UNCHANGED = re.compile(r"^unchanged\.?$", re.I)
-CHANGED = re.compile(r"^(.+?)\s+changed\s*,\s*yes of\s+(.+?)\.?$", re.I)
+# «<section> changed, yes of <Name>»; several sections, each «changed» with a note in parentheses, are one line too
+# («A changed (why) and B changed (why), yes of …», platform#148 and #155): the sections are all before «, yes of»
+CHANGED = re.compile(r"^(.+?\schanged\b(?:\s*\([^()]*\))?(?:.*?\schanged\b(?:\s*\([^()]*\))?)*)\s*,\s*yes of\s+(.+?)\.?$", re.I)
 UPDATED = re.compile(r"\A---\n(?:(?!---\n).*\n)*?actualizado:\s*['\"]?(\d{4}-\d{2}-\d{2})")
 
 
