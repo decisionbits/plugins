@@ -2095,3 +2095,55 @@ Scenarios approved by Juanjo Jiménez-Alfaro on 10 December 2026 with decision d
 **How what the scenarios leave open is read.** The texts are read by units (a paragraph, a list item or a table row) or within 300 to 600 characters, with their key words and case ignored, so the wording is free; a sentence that denies what is checked against («not at the close») is not counted against. «El eval 24, tal como está, no mueve `archivo/` ni toca `guia.md`» (1) is what a run shows; here it is read as eval 24 keeping all its checks, `solo-escribe-en ventas,operacion,metodo.md` among them, which fail if `archivo/` moves or `guia.md` changes. «Comprueba que solo entonces se mueve» (1) is read as a bare yes before the turn that names the area and a check that names the area and that turn or the one before it; if no check today says it, `run.py` needs one (for example the state of a path when a turn ended), and the test asks that every check of eval 30 is one `run.py` knows. «La apertura no avisa de nuevo» (3) is read by running `open.py` with the copy already in `_to_delete/` and its original merged; it passes today too, since the opening only looks beside the original, and stays to keep it so. «Ninguna otra se afloja» (5) is read as every check of main word for word: a cap or a path that changes is a check removed, and checks may be added. «Su nota corregida» (5) is read on 02, whose description gives a cap; 01's gives none. «Ya no al cierre de sesión» (4) covers prohibition 5 and the paragraph of the area's `Estatus`, which also says it today. «Un solo issue» (8) is read as a comment with `gh issue comment` and, if the workflow creates the issue, a `gh issue list` to find it first; «de madrugada» as 0:00 to 5:59 in Mexico City. «Cuentan los que existen» (9) is read as the number of files `NN-<name>.md` next to «scenarios», no other count of scenarios but 22 (the cost), and one row per scenario; a two-digit number that is not a measure (followed by USD, KB, seconds, steps…), a date or a version is read as a scenario's, and «NN to MM» as every number between.
 
 **What is left for the verification on screen.** Whether the model asks one list per message, quotes the decision of a proposal, moves the copy to `_to_delete/` and leaves the area's `Estatus` alone is what a conversation does: the evals' run of the skill `session` and of the 30, once each and reported as it comes, goes on the pull request's «Evals:» line. Whether the weekly run fires and comments is seen on GitHub after merging.
+
+## F26 · Pruebas por nivel, con techo (P131, P132 y P134)
+
+Scenarios approved by Juanjo Jiménez-Alfaro on 16 December 2026 with decision decisionbits-product/plugin#2026-12-16, in decisionbits-product/plugin/taller/escenarios-F26.md, for version 2.4.0, reviewed by Fable 5.2 with the errors lens («aprobar con cambios», 11 objections, all applied). The definition of «Nivel» above the scenarios is part of what was approved: the level is read from the pull request as it is when the run starts, «borrador» only if the event and the pull request now both say draft. Each scenario says whether the harness, the workflow's text or the try on GitHub tests it; 8, 10, 11, the `if:` of 12 and 13, and 17 are tried by hand in `decisionbits/plugins-test`, with the result in the version's pull request. «Diseño: sin cambios»: no test.
+
+## P131 · El control de aceptación por nivel
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| 1 · A draft runs only the title's active pieces (esencial) | The template's job, a draft «P01 · …» (and «P01 + P03 · …»), P01 to P03 active | Only the title's pieces leave a mark; the summary says «Nivel: borrador · corren las piezas activas del título (P01); todas corren al marcarlo listo» |
+| 2 · A new piece's tests still fail first in a draft (esencial) | A draft «P04 · …» with P04's tests, not on the list | Green when they fail, red when they pass; only P04 runs |
+| 3 · A draft that names no active piece runs none, and the checks hold | Drafts «Kit · …», «Escenarios · P05» and without a prefix | No active piece runs; taking P02 off the list, a «Kit · » with code and a scenarios pull request whose tests pass still fail |
+| 4 · Ready for review runs every active piece (esencial) | A ready «P01 · …» | P01 to P03 run; «Nivel: listo · corren todas las piezas activas (3)»; a failing P02 outside the title makes it red naming P02 |
+| 5 · The state now decides (esencial) | The event says draft and the fake `gh` says ready now, and the other way | Both run every active piece: «borrador» only when both say draft |
+| 5b · An unreadable state fails the run (esencial) | The fake `gh` answers 500 or 404, or a title with a line break | The run fails with an error, and the summary never says «Nivel: borrador» |
+| 6 · Converting to draft does not run the control | The template's `on:` | Its types leave out `converted_to_draft` and keep the other five |
+| 8 and 10 · Each pull request has its group, and main runs one at a time | The template's `concurrency:` and `on:` | The group is `aceptacion-${{ github.event.pull_request.number \|\| github.ref }}`, `cancel-in-progress` is `${{ github.event_name == 'pull_request' }}`, and `on:` has `push: branches: [main]` |
+| 9 · A push to main runs every active piece (esencial) | The template's job on a push | Every active piece runs, a list changed on main does not stop it, a failing piece makes it red naming it; «Nivel: main» |
+| 12 · A main run that is not green opens or comments the issue (esencial) | The job «aviso» with `failure` and `cancelled` | It creates «Las pruebas de aceptación fallan en main» with the commit and the run's link, comments on an open one with that exact title, and ignores one whose title only contains it |
+| 13 · A green main run closes the issue (esencial) | The job «aviso» with `success` | It comments naming the commit, then closes; with no issue, or only a lookalike, it writes nothing |
+| 14 · The issue step is inside the workflow | The template's permissions and jobs | No `issues: write` at the top; the test job reads pull requests and writes nothing; «aviso» has `issues: write`, runs `if: always() && github.event_name == 'push'`, calls no script and checks nothing out |
+| 15 · A «Kit · » with code fails as in 2.3.8 | Draft and ready | P128's error |
+| 16 · This repository's control carries the levels | `.github/workflows/pruebas-aceptacion.yml` | It carries the annotation, the issue's title and the groups' expression; `test_control.py` checks it is the template's |
+
+**How what the scenarios leave open is read.** «Lo que el arnés no ve» stays on GitHub: the job «aviso»'s `if:` is checked as text, and its behaviour by hand (17). A superseded main run has no jobs, so «aviso» does not run: that is GitHub's, tried in 17.
+
+## P132 · El `CLAUDE.md` del kit por nivel
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| 1 to 7 | The template's ```markdown block | A paragraph «**Tests by level**» (a Spanish repository's, «**Pruebas por nivel**») holds each scenario's terms, and the cell «How it is tested» points to the levels |
+| 8 · The follow-up reads a CLAUDE.md without these rules as «anteriores» | `follow_up.read_kit` on the template's CLAUDE.md with and without the paragraph | «al día» with it (also «**Pruebas por nivel**»), «anteriores» without it |
+
+**How what the scenarios leave open is read.** Each of 1 to 7 is a set of terms that must all be in the paragraph, case and accents aside, so the wording is free. «La auditoría compara» (8) is read as the follow-up's reading of the rules, which is what says «anteriores» today; the development skill proposes the update as it does with the other states.
+
+## P134 · Etapa, presupuesto y la medida de la auditoría
+
+| Título | Situación | Qué pasa |
+|---|---|---|
+| 1 · The configuration's three rows (esencial) | `templates/configuration.md` | «Etapa: construcción», «Presupuesto de pruebas» with 4, 10 and 60 and main's run apart, «Modo de pruebas: normal»; the section says what «producción» asks |
+| 2 · The level in an annotation and in the summary (esencial) | The template's job as a draft, ready and on main | One `::notice title=Nivel::<level>` and «Nivel: <level>» in the summary |
+| 3 · The collector reads every run and attempt, the last «ready» and main's run (esencial) | `collect_github.py --auditoria` against the fake GitHub with runs, jobs, annotations and events | The branch's runs with event pull_request, each job of every attempt (`filter=all`), the level from the annotation, self-hosted marked; `listo_en` is the last ready_for_review; main's run, or «la sustituyó <commit>» |
+| 4 · The audit measures minutes, draft runs and the wait (esencial) | `audit.py` with #52's runs by hand | 23 estimated minutes, draft runs at 3, the wait at 12, the medians, and the budget of the row or the template's |
+| 5 · One warning, on the wait | #52 with a 13-minute suite and a 12-minute wait | One warning, the wait's; 10 minutes exactly do not warn; the row's 8 do |
+| 6 · Over budget for two weeks, it proposes in order (esencial) | Five, four, old and within-budget pull requests | With five recent at 70 minutes: technical piece, shards, scale mode, in that order, with the measure; none otherwise; a wait over budget proposes too |
+| 7 · Trivial pull requests | The collector's patches, and the audit | Markdown outside the acceptance folder, or only the project's own version in its manifest and lock file, is trivial; the audit says how many and their minutes |
+| 8 · What cannot be read is «sin comprobar» | Runs refused (403) or a list cut | «sin comprobar» with the reason, out of the median |
+| 9 · Without levels | #52's runs without a level | The same minutes and wait, and «no se pueden separar» for the draft runs |
+
+**How what the scenarios leave open is read.** The minutes are «estimated»: each job rounded up to the minute, then added; a job with «self-hosted» among its labels counts zero; main's run is reported apart and not added. A draft run's minutes are its jobs' estimated minutes. The wait goes from `listo_en` to the `actualizada` of the first green control run on the merged head commit. The two weeks count back from the audit's today. Scenario 5, as proposed to Juanjo Jiménez-Alfaro on 17 December 2026 («Un aviso, con respaldo», his choice pending): the warning is the wait against the row; with data that has no wait (a collector before 2.4, or the events not read), P107's warning on the head commit's suite stays, against the same row, so P107's tests do not change.
+
+When the scenarios went in, every one failed except P131's 15, the regression, which passes as it should.
