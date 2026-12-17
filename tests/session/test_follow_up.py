@@ -289,5 +289,27 @@ import follow_up as _fu  # noqa: E402
 ok(_fu.writes_in(r3, unicodedata.normalize("NFC", "ventás") + "/portal", "BETO@muestra.test"),
    "an accented area in NFD and an account in capitals still match (2.2.0 review)")
 
+# the line «Design:» with several sections, each «changed» with a note in parentheses (2.4.1; platform#148 and #155,
+# which 2.4.0 read as «no se entiende»)
+_lines = {
+    148: "Design: board section changed (the «Desarrollo» view) and record format changed (`node_details.development`, written by the importer outside the create act), yes of Juanjo Jiménez-Alfaro",
+    155: "Design: solution-design.md section 5, block 8 changed (editing, closing, reopening and moving a project leave F4), yes of Juanjo Jiménez-Alfaro",
+    157: "Design: Cómo funciona, Reglas and Lo que está abierto changed, yes of Juanjo Jiménez-Alfaro",
+    160: "Design: unchanged",
+    161: "Design: board changed (a note, yes of Juanjo Jiménez-Alfaro",
+    162: "Design: board, yes of Juanjo Jiménez-Alfaro",
+}
+_d = {"repo": "o/r", "pulls": [{"number": n, "title": f"P{n} · x", "merged_at": "2026-12-16T10:00:00Z",
+                               "created_at": "2026-12-16T09:00:00Z", "user": {"login": "juanjo"}, "body": b}
+                              for n, b in _lines.items()]}
+_out = _fu.design_lines(_d, None, None)
+_bad = {n for n in _lines if any(f"o/r#{n} " in x and "no se entiende" in x for x in _out)}
+import time as _time  # noqa: E402
+_t = _time.monotonic()
+_fu.design_lines({"repo": "o/r", "pulls": [dict(_d["pulls"][0], number=170, body="Design: " + "A changed (x) and B changed (y) " * 2000 + "no yes"),
+                                           dict(_d["pulls"][0], number=171, body="Design: " + "a, changed " * 5000)]}, None, None)
+ok(_time.monotonic() - _t < 2, f"a long «Design:» line without «, yes of» does not hang the follow-up ({_time.monotonic() - _t:.2f}s; 2.4.1 review)")
+ok(_bad == {161, 162}, f"«changed (note) and … changed (note), yes of» is understood; an unclosed note or no «changed» is not: {_out}")
+
 print(f"\n{'All good' if not failures else str(failures) + ' failures'}")
 sys.exit(1 if failures else 0)
