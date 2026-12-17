@@ -3,7 +3,7 @@
 # tests/acceptance/run.py, que corre cada script de prueba y responde por el contrato de abajo. Los evals no entran
 # en este control: cuestan tokens y no siempre dan lo mismo, y corren con la etiqueta «evals» antes del sí
 # (shared-memory/plugin-memoria#2026-11-22-3). Decisiones tecnologia/metodologia-desarrollo#2026-11-19-7 y
-# shared-memory/plugin-memoria#2026-11-25-5. Plantilla: 73a99fb352db
+# shared-memory/plugin-memoria#2026-11-25-5. Plantilla: cd17f63ff6eb
 #
 # - El corredor lo declara el proyecto en CORREDOR, y las reglas son las mismas con cualquiera:
 #   · pytest: los archivos de una pieza se llaman «<pieza>_<nombre>.py».
@@ -87,7 +87,8 @@
 name: pruebas de aceptación
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]   # sin converted_to_draft: el siguiente push corre el borrador
+    # sin converted_to_draft: el siguiente push corre el borrador
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   push:                                        # main corre todas las piezas activas después de cada unión
     branches: [main]
 permissions:

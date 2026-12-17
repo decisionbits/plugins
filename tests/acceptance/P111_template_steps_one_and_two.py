@@ -22,6 +22,7 @@ sys.dont_write_bytecode = True   # leaves no __pycache__ in the folder
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import flow  # noqa: E402
 import P110_how_we_work_in_its_place as W  # noqa: E402
+import P134_rows_and_notice as P134  # noqa: E402
 import hashlib, subprocess  # noqa: E402
 
 BEFORE = "1b497897e5971a3877d27ff265340579b1e3242c6dd80952baabb163961f4a58"   # the template at 14c72d5 (2.3.2)
@@ -53,6 +54,9 @@ def scenarios(inf):
     if missing:
         problems.append(f"step 2's «Cómo se hace» is «{rows['2']}», without {missing}")
     back = W.fill_rows(t, W.TITLE, {"1": {4: CELL_1}, "2": {4: CELL_2}})
+    # 2.4.0 (P134, scenario 1, approved by Juanjo Jiménez-Alfaro on 2026-12-17): the section «Pruebas» appended at the
+    # end is taken out once too; P134_rows_and_notice checks it alone
+    back = P134.without(back)
     if hashlib.sha256(back.encode("utf-8")).hexdigest() != BEFORE:
         problems.append(f"with steps 1 and 2's «Cómo se hace» put back, the template is not the one of 14c72d5 (sha256 "
                         f"{BEFORE[:12]}…): something else of it changed")

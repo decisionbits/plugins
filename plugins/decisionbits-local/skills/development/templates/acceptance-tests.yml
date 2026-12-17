@@ -88,7 +88,8 @@
 name: pruebas de aceptación
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]   # sin converted_to_draft: el siguiente push corre el borrador
+    # sin converted_to_draft: el siguiente push corre el borrador
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   push:                                        # main corre todas las piezas activas después de cada unión
     branches: [main]
 permissions:

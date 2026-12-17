@@ -26,8 +26,8 @@ How: `audit.py` over P07's sample root with data by hand, P107's base data with 
 (`.github/workflows/pruebas-aceptacion.yml`) unless it says otherwise. The budget row goes in a section of the
 configuration as the template has it, «| Presupuesto de pruebas | borrador 3 min por corrida; de listo a verde 8 min; 20
 min por pull request unido |». Scenario 6's dates are counted back from today, as the audit counts its two weeks.
-Scenario 5 keeps P107's warning for data without the wait (a collector before 2.4), as proposed to Juanjo
-Jiménez-Alfaro on 2026-12-17 («Un aviso, con respaldo», his choice pending): P107's tests do not change.
+Scenario 5 keeps P107's warning for data without the wait (a collector before 2.4), as Juanjo
+Jiménez-Alfaro chose on 2026-12-17 («Un aviso, con respaldo»): P107's tests do not change.
 Usage, from the repository root: python3 -I tests/acceptance/P134_audit_measure.py (0 passes, 1 fails, 2 not set up).
 """
 import datetime, pathlib, sys
@@ -173,8 +173,9 @@ def scenarios(inf):
         if -1 in at or at != sorted(at):
             p.append(f"five recent pull requests at 70 min: the proposals are not «pieza técnica», «fragmentos» and "
                      f"«modo escala», in that order: {H.show(txt, 8)}")
-        elif not lines(txt, "pieza técnica", H.number(70)) and not lines(txt, "propon", H.number(70)):
-            p.append(f"the proposal does not carry its measure (70 min): {H.show(txt, 8)}")
+        elif not lines(txt, "pieza técnica", H.number(72)) and not lines(txt, "propon", H.number(72)):
+            # 72: each one's 70 min ready run plus its 2 min draft run, as scenario 4 adds them
+            p.append(f"the proposal does not carry its measure (72 min): {H.show(txt, 8)}")
     for what, data in (("four recent ones", recent(b, 4, 70)), ("five merged 20 days ago", recent(b, 5, 70, days_ago=20)),
                        ("five within the budget", recent(b, 5, 30))):
         txt = text(p, data)

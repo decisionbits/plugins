@@ -26,6 +26,24 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import flow  # noqa: E402
 
 TEMPLATE = flow.RAIZ / "plugins" / "decisionbits-local" / "skills" / "development" / "templates" / "configuration.md"
+# What P134 appends to the configuration template, as P106 asks (decisionbits-product/plugin#2026-12-08-9: it only grows
+# by appending). P62, P106, P110, P111 and P112 take it out once before comparing with their earlier template (2.4.0, P134).
+SECTION = (
+    '\n'
+    '## Pruebas\n'
+    'Cuánto pueden costar las pruebas y con qué cautela llega algo a Prod (kit 2.4, decisionbits-product/plugin#2026-12-16). Las tres filas llevan su valor por defecto; el proyecto lo cambia con una decisión. «Etapa» es `construcción` mientras no haya usuarios en Prod, y `producción` desde entonces: en producción solo llega a Prod un commit de main en verde, con una prueba de humo después de desplegar, y cada incidente deja una prueba esencial que lo habría detectado. «Presupuesto de pruebas» es lo que la auditoría de la configuración compara con lo que midió en GitHub Actions: los minutos de cada corrida en borrador, la espera desde que el pull request se marca listo hasta que sus checks están en verde, y los minutos estimados de cada pull request unido; la corrida de main de su commit de unión se mide aparte y no cuenta en esos 60. Pasarse no bloquea nada: la auditoría lo avisa y, si se repite, propone qué cambiar. «Modo de pruebas» es `normal`, y cambia solo con una decisión que lo diga.\n'
+    '\n'
+    '| | |\n'
+    '|---|---|\n'
+    '| Etapa | construcción |\n'
+    '| Presupuesto de pruebas | borrador 4 min por corrida; de listo a verde 10 min; 60 min por pull request unido |\n'
+    '| Modo de pruebas | normal |\n'
+)
+
+
+def without(text):
+    """The configuration template's text without P134's section at its end, once; as it was if it does not end with it."""
+    return text[:-len(SECTION)] if text.endswith(SECTION) else text
 
 
 def fold(s):
@@ -85,6 +103,9 @@ def scenarios(inf):
                       r"\b60\b\D{0,40}pull request unido")]
         p += [f"«Presupuesto de pruebas»'s section does not say «{x}»" for x in
               missing(section_of(t, "Presupuesto de pruebas"), r"corrida de main", r"aparte")]
+    if not t.endswith(SECTION):
+        p.append("the template does not end with P134's section «## Pruebas» as written here (the template only grows by "
+                 "appending, P106)")
     mode = row(t, "Modo de pruebas")
     if mode is None:
         p.append("there is no row «Modo de pruebas»")

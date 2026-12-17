@@ -180,8 +180,8 @@ def scenarios(inf):
         main = p53.get("main")
         if not isinstance(main, dict) or main.get("id") != 603 or main.get("conclusion") != "success":
             p.append(f"#53's «main» is {json.dumps(main, ensure_ascii=False)}, not run 603 with «success»")
-    if data is not None and not any("actions/runs/502/jobs" in " ".join(c) and "filter=all" in " ".join(c)
-                                    for c in seen if isinstance(c, list)):
+    calls = [" ".join(c) if isinstance(c, list) else str(c) for c in seen]   # P07's fake records each call as a line
+    if data is not None and not any("actions/runs/502/jobs" in c and "filter=all" in c for c in calls):
         p.append("collect_github.py did not ask for run 502's jobs with filter=all (every attempt)")
     inf.escenario("3 · The collector reads every run and attempt, the last «ready» and main's run (esencial)", p)
 
