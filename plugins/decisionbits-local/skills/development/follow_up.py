@@ -412,6 +412,9 @@ KIT_FILES = ("CLAUDE.md", ".github/workflows/pruebas-aceptacion.yml")
 REVIEWED = ("how it is reviewed", "como se revisa")
 TESTED = ("how it is tested", "como se prueba")
 LIGHT_PATH = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(?:the light path|el camino ligero)\b", re.I)
+BY_LEVEL = re.compile(r"^\s*\*\*(?:tests by level|pruebas por nivel)\b", re.I)   # 2.4.0, P132
+LEVEL_NOTICE = "title=Nivel::"                                                     # 2.4.0, P131
+MAIN_ISSUE = "Las pruebas de aceptación fallan en main"                             # 2.4.0, P131: the job «aviso»
 RULES_HEAD = "**Las reglas de cada repositorio:**"
 
 
@@ -442,7 +445,8 @@ def _row_cells(line):
 def read_kit(claude, control):
     """The state of one repository's rules (2.2.4, P93, second version), from its CLAUDE.md and its acceptance control:
     «sin reglas» (no CLAUDE.md, or one without the kit's table), «sin control de pruebas», «anteriores» (a control
-    without ready_for_review, whatever CLAUDE.md says), «incompletas» (without the rules' sentence on how a version
+    without ready_for_review, whatever CLAUDE.md says; since 2.4.0, also a control without the level's annotation or a
+    CLAUDE.md without «**Tests by level**», P131 and P132), «incompletas» (without the rules' sentence on how a version
     travels) or «al día». No text of either file is kept: what comes from a repository is data."""
     cells = set()
     for line in (claude or "").splitlines():
@@ -455,6 +459,11 @@ def read_kit(claude, control):
     if control is None:
         return "sin control de pruebas"
     if not any("ready_for_review" in l.split("#", 1)[0] for l in control.splitlines()):   # not in a comment
+        return "anteriores"
+    code = [l.split("#", 1)[0] for l in control.splitlines()]
+    if not any(LEVEL_NOTICE in l for l in code) or not any(MAIN_ISSUE in l for l in code) or \
+            not any(re.match(r"^\s*push:\s*$", l) for l in code) or \
+            not any(BY_LEVEL.match(l) for l in claude.splitlines()):
         return "anteriores"
     if not any(LIGHT_PATH.match(l) for l in claude.splitlines()):
         return "incompletas"

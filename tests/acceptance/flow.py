@@ -10,12 +10,17 @@ removing «CORREDOR» with None requires pytest, the same as not declaring it. W
 comprobar(ejecutables=…) it leaves repository files executable (a runner of its own, a fake node_modules/.bin/vitest).
 Standard library only (Python 3.9+), reading nothing else of the plugin.
 
-Of the workflow a subset is understood: at the top, «name», «on» (with «pull_request»), «permissions», «concurrency», «env»
-and «jobs»; a
-single job with «name», «runs-on», «timeout-minutes» and «steps»; steps with «name», «uses», «with», «env» and «run: |», and an «if:» only in a «uses:» step, which is not run; one-line
-values, and the expressions for the pull request's base, head and title, only in «env». Faced with anything else («if:» in a «run:» step,
-«shell:», «defaults:», another job, another expression, a step that writes to $GITHUB_ENV or $GITHUB_PATH) the test is not
-set up (exit 2) instead of running something different from what GitHub would run. The steps run with «bash -e», which
+Of the workflow a subset is understood: at the top, «name», «on» (with «pull_request» and, since 2.4.0, «push»),
+«permissions», «concurrency», «env» and «jobs»; jobs with «name», «runs-on», «timeout-minutes», «needs», «if»,
+«permissions» and «steps», of which one is run (the first, or the one named); steps with «name», «id», «uses», «with»,
+«env» and «run: |»; an «if:» in a «uses:» step, which is not run, and in a «run:» step only «github.event_name ==
+'pull_request'» or «'push'», which is evaluated; one-line values, and the expressions of the event (the pull request's
+base, head, title, body, author, number and draft; the event's name, the commit, the repository, the run and the token)
+and a step's outputs («steps.<id>.outputs.<name>», read from what it wrote to $GITHUB_OUTPUT), only in «env». Faced with
+anything else («shell:», «defaults:», another expression, another condition, a step that writes to $GITHUB_ENV or
+$GITHUB_PATH) the test is not set up (exit 2) instead of running something different from what GitHub would run. A fake
+`gh` goes first in the PATH: `gh api repos/<repo>/pulls/<n>` answers the pull request as it is now (`comprobar(...,
+ahora=...)`), and the issues' calls of the job «aviso» answer from, and are recorded in, what `aviso()` gives it. The steps run with «bash -e», which
 is what GitHub uses when the step does not say «shell:» (without pipefail: if it needs it, the step sets it), and the
 template asks for bash 4 or later. The steps' environment is built from scratch (PATH, HOME, language and temporary
 folder), so that the terminal's colour, PYTHONPATH or the git configuration of whoever runs it do not change the result.
@@ -91,8 +96,13 @@ def _map(lineas, i, indent):
     return out
 
 
-def plantilla():
-    """(the workflow's env, [steps]): each step is {"nombre", "env", "run"}; the «uses:» ones carry no run."""
+ON = ("pull_request", "push")
+CONDICIONES = {"github.event_name == 'pull_request'": "pull_request", "github.event_name == 'push'": "push"}
+
+
+def plantilla(job=None):
+    """(the workflow's env, [steps]) of a job (the first, or the one named): each step is {"nombre", "id", "env", "run",
+    "if", "cond"}; the «uses:» ones carry no run, and «cond» is the event a «run:» step's «if:» asks for."""
     if not YML.is_file():
         raise Montaje(f"no está la plantilla {YML.relative_to(RAIZ)}")
     lineas = YML.read_text(encoding="utf-8").split("\n")
@@ -113,21 +123,26 @@ def plantilla():
         raise Montaje("la plantilla no tiene «on:» o «jobs:»")
     end_on = min([i for i, _ in top if i > pos["on"]] or [len(lineas)])
     in_on = [c for _, c in keys(2, pos["on"] + 1, end_on)]
-    if in_on != ["pull_request"]:
-        raise Montaje(f"«on:» tiene que ser solo «pull_request» (tiene {', '.join(in_on) or 'otra forma'})")
+    if "pull_request" not in in_on or any(c not in ON for c in in_on):
+        raise Montaje(f"«on:» tiene que ser «pull_request» y, si acaso, «push» (tiene {', '.join(in_on) or 'otra forma'})")
     for _, c in keys(4, pos["on"] + 1, end_on):
-        if c != "types":
-            raise Montaje(f"«on: pull_request» usa «{c}:», que este arnés no entiende")
-    if len(keys(2, pos["jobs"] + 1)) != 1:
-        raise Montaje("la plantilla tiene más de un job: este arnés solo entiende uno")
-    for _, c in keys(4, pos["jobs"] + 1):
-        if c not in ("name", "runs-on", "timeout-minutes", "steps"):
+        if c not in ("types", "branches"):
+            raise Montaje(f"«on:» usa «{c}:», que este arnés no entiende")
+    jobs = keys(2, pos["jobs"] + 1)
+    if not jobs:
+        raise Montaje("la plantilla no tiene jobs")
+    names = [c for _, c in jobs]
+    if job is not None and job not in names:
+        raise Montaje(f"la plantilla no tiene el job «{job}»")
+    at = names.index(job) if job is not None else 0
+    start = jobs[at][0]
+    stop = jobs[at + 1][0] if at + 1 < len(jobs) else len(lineas)
+    for _, c in keys(4, start + 1, stop):
+        if c not in ("name", "runs-on", "timeout-minutes", "needs", "if", "permissions", "steps"):
             raise Montaje(f"el job usa «{c}:», que este arnés no entiende")
-    where = [i for i, l in enumerate(lineas) if re.match(r"^\s+steps:\s*$", l)]
+    where = [i for i in range(start + 1, stop) if re.match(r"^\s+steps:\s*$", lineas[i])]
     if not where:
-        raise Montaje("la plantilla no tiene «steps:»")
-    if len(where) > 1:
-        raise Montaje("la plantilla tiene más de un job: este arnés solo entiende uno")
+        raise Montaje("el job no tiene «steps:»")
     i = where[0]
     j = i + 1
     while j < len(lineas) and not lineas[j].strip():
@@ -138,12 +153,12 @@ def plantilla():
     ind = len(m.group(1))
     steps, current = [], None
     k = j
-    while k < len(lineas):
+    while k < stop:
         l = lineas[k]
         if l.strip() and (len(l) - len(l.lstrip())) < ind:
             break
         if re.match(r"^" + " " * ind + r"- ", l):
-            current = {"nombre": "", "env": {}, "run": None, "if": False}
+            current = {"nombre": "", "id": "", "env": {}, "run": None, "if": False, "cond": None}
             steps.append(current)
             l = " " * (ind + 2) + l[ind + 2:]
             lineas[k] = l
@@ -152,12 +167,15 @@ def plantilla():
             raise Montaje(f"no se entiende esta línea de un paso de la plantilla: {l.strip()[:60]}")
         if current is not None and c:
             key, rest = c.group(1), c.group(2)
-            if key not in ("name", "uses", "with", "env", "run", "if"):
+            if key not in ("name", "id", "uses", "with", "env", "run", "if"):
                 raise Montaje(f"el paso «{current['nombre']}» usa «{key}:», que este arnés no entiende")
             if key == "name":
                 current["nombre"] = _value(rest)
             elif key == "if":
                 current["if"] = True
+                current["cond"] = _value(rest)
+            elif key == "id":
+                current["id"] = _value(rest)
             elif key == "env":
                 if rest.strip():
                     raise Montaje(f"el paso «{current['nombre']}» trae su «env:» en una línea, que este arnés no entiende")
@@ -182,7 +200,11 @@ def plantilla():
         raise Montaje("la plantilla no tiene pasos «run:»")
     for p in steps:
         if p["if"] and p["run"] is not None:
-            raise Montaje(f"el paso «{p['nombre']}» lleva «if:» y «run:»: este arnés no evalúa la condición")
+            if p["cond"] not in CONDICIONES:
+                raise Montaje(f"el paso «{p['nombre']}» lleva «if: {p['cond']}», una condición que este arnés no evalúa")
+            p["cond"] = CONDICIONES[p["cond"]]
+        else:
+            p["cond"] = None
         if p["run"] and "${{" in p["run"]:
             raise Montaje(f"el paso «{p['nombre']}» usa una expresión de GitHub dentro de «run:», que este arnés no sustituye")
         if p["run"] and re.search(r"GITHUB_(ENV|PATH)\b", p["run"]):
@@ -226,12 +248,13 @@ def _write(d, files, ejecutables=()):
                 raise Montaje(f"{path} no queda ejecutable: la carpeta temporal está en un sistema de archivos noexec")
 
 
-def repositorio(base, cabeza, despues=None, ejecutables=()):
+def repositorio(base, cabeza, despues=None, ejecutables=(), push=False):
     """A repository with the base (main's files) and a branch with the pull request's changes (None deletes). It carries
     the template's workflow in its place, like a repository that already set up the kit. With «despues», main receives
     those changes after the branch is cut, and what is left in the folder is the merge of both, like GitHub's checkout on
     a pull request. The paths in «ejecutables» (a list or tuple, written the same as in the base, the head or «despues»)
-    are left executable in the folder and in the commits. Returns (folder, base sha, head sha)."""
+    are left executable in the folder and in the commits. With push=True the head is a push to main: the folder is left
+    on it, as actions/checkout leaves it on a push, and origin/main points to it. Returns (folder, base sha, head sha)."""
     if not shutil.which("git"):
         raise Montaje("no hay git")
     if not isinstance(ejecutables, (list, tuple)):
@@ -264,7 +287,7 @@ def repositorio(base, cabeza, despues=None, ejecutables=()):
         _git(d, "merge", "-q", "--no-edit", "main")
     # as actions/checkout leaves the repository on a pull request: HEAD detached and no local branches
     _git(d, "checkout", "-q", "--detach")
-    _git(d, "update-ref", "refs/remotes/origin/main", sha_base)
+    _git(d, "update-ref", "refs/remotes/origin/main", sha_head if push else sha_base)
     _git(d, "branch", "-qD", "main", "pull-request")
     return d, sha_base, sha_head
 
@@ -296,9 +319,104 @@ def _requirements(env, corredor=None):
     _comprobado.add(kind)
 
 
-def _environment(d, extra, corredor=None):
+GH_FALSO = r'''#!/usr/bin/env python3
+"""The harness's fake gh: only «gh api», answering from $GH_ESTADO and writing each call to $GH_LLAMADAS."""
+import json, os, re, sys
+a = sys.argv[1:]
+if not a or a[0] != "api":
+    sys.stderr.write("gh falso: solo «gh api»\n"); sys.exit(1)
+st = json.load(open(os.environ["GH_ESTADO"], encoding="utf-8"))
+method, path, fields, jq, i = None, None, {}, None, 1
+while i < len(a):
+    x = a[i]
+    if x in ("-X", "--method"):
+        method = a[i + 1]; i += 2; continue
+    if x in ("-f", "-F", "--raw-field", "--field"):
+        k, _, v = a[i + 1].partition("="); fields[k] = v; i += 2; continue
+    if x in ("-q", "--jq"):
+        jq = a[i + 1]; i += 2; continue
+    if x in ("-H", "--header", "-t", "--template", "--input", "--hostname", "--cache"):
+        i += 2; continue
+    if x.startswith("-"):
+        i += 1; continue
+    if path is None:
+        path = x
+    i += 1
+method = (method or ("POST" if fields else "GET")).upper()   # as gh: POST when it carries fields
+path = (path or "").split("?")[0]
+with open(os.environ["GH_LLAMADAS"], "a", encoding="utf-8") as f:
+    f.write(json.dumps({"method": method, "path": path, "fields": fields}) + "\n")
+
+
+def print(*x, **k):   # gh --jq: the answer goes through jq -r
+    import builtins, subprocess
+    if jq is None:
+        return builtins.print(*x, **k)
+    r = subprocess.run(["jq", "-r", jq], input=x[0], capture_output=True, text=True)
+    sys.stdout.write(r.stdout)
+    if r.returncode:
+        sys.stderr.write(r.stderr); sys.exit(1)
+m = re.match(r"repos/[^/]+/[^/]+/pulls/(\d+)$", path)
+if m and method == "GET":
+    pr = st.get("pr")
+    if isinstance(pr, int) or pr is None:
+        sys.stderr.write("gh: HTTP %s\n" % (pr or 404)); sys.exit(1)
+    print(json.dumps(pr)); sys.exit(0)
+if re.match(r"repos/[^/]+/[^/]+/issues$", path) and method == "GET":
+    if isinstance(st.get("issues"), int):
+        sys.stderr.write("gh: Issues are disabled for this repo (HTTP %s)\n" % st["issues"]); sys.exit(1)
+    print(json.dumps([x for x in st.get("issues", []) if x.get("state", "open") == "open"])); sys.exit(0)
+if re.match(r"repos/[^/]+/[^/]+/commits/[^/]+$", path) and method == "GET" and "main" in st:
+    print(json.dumps({"sha": st["main"]})); sys.exit(0)
+if re.match(r"repos/[^/]+/[^/]+/issues$", path) and method == "POST":
+    print(json.dumps({"number": 900})); sys.exit(0)
+if re.match(r"repos/[^/]+/[^/]+/issues/\d+(/comments)?$", path) and method in ("POST", "PATCH"):
+    print(json.dumps({"ok": True})); sys.exit(0)
+sys.stderr.write("gh falso: no conoce %s %s\n" % (method, path)); sys.exit(1)
+'''
+
+
+def _gh_falso(estado):
+    """A folder with the fake gh, the state it answers from and where it writes its calls: (folder, calls file)."""
+    d = _tmp("gh", carpeta=True)
+    (d / "gh").write_text(GH_FALSO, encoding="utf-8")
+    (d / "gh").chmod(0o755)
+    (d / "estado.json").write_text(__import__("json").dumps(estado), encoding="utf-8")
+    llamadas = d / "llamadas.jsonl"
+    llamadas.write_text("", encoding="utf-8")
+    return d, llamadas
+
+
+def llamadas_de(f):
+    """The fake gh's calls, each {"method", "path" (without the query), "fields"}."""
+    import json
+    return [json.loads(l) for l in pathlib.Path(f).read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def _outputs(f):
+    """What a step wrote to $GITHUB_OUTPUT: «k=v» lines and «k<<EOF» blocks."""
+    out, lines, i = {}, pathlib.Path(f).read_text(encoding="utf-8").split("\n"), 0
+    while i < len(lines):
+        l = lines[i]
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)<<(.+)$", l)
+        if m:
+            body, i = [], i + 1
+            while i < len(lines) and lines[i] != m.group(2):
+                body.append(lines[i]); i += 1
+            out[m.group(1)] = "\n".join(body)
+        elif "=" in l:
+            k, _, v = l.partition("=")
+            out[k] = v
+        i += 1
+    return out
+
+
+def _environment(d, extra, corredor=None, gh=None):
     env = _clean_env()
     _requirements(env, corredor)
+    if gh is not None:
+        env["PATH"] = str(gh[0]) + os.pathsep + env.get("PATH", "")
+        env.update(GH_ESTADO=str(gh[0] / "estado.json"), GH_LLAMADAS=str(gh[1]))
     files = {}
     for v in ("GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_STEP_SUMMARY"):
         files[v] = _tmp(v.lower())
@@ -312,6 +430,9 @@ def _environment(d, extra, corredor=None):
 
 def _expressions(v, context):
     def one(m):
+        o = re.match(r"^steps\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+)$", m.group(1))
+        if o and "__steps__" in context:
+            return context["__steps__"].get(o.group(1), {}).get(o.group(2), "")
         if m.group(1) not in context:
             raise Montaje(f"la plantilla usa la expresión «{m.group(1)}», que este arnés no conoce")
         return context[m.group(1)]
@@ -319,44 +440,112 @@ def _expressions(v, context):
 
 
 def comprobar(base, cabeza, titulo, extra=None, cuerpo="", autor="persona", despues=None, omitir=("Prepara el entorno",),
-              env_wf=None, ejecutables=(), borrador=False):
-    """Runs the whole workflow on a pull request and returns (exit code, output). As on GitHub, it stops at the first
-    step that fails. extra: variables for the seeded tests (e.g. where they write their marks); the template's «env:»
-    overrides them. despues: what main receives after the branch is cut (see repositorio). omitir: steps that are not
-    run; by default the one that installs, so as not to change the environment of whoever runs the tests (the harness
-    already checks that what the runner asks for is there). env_wf: changes to the template's top «env:», as a project
-    that set up the kit leaves them ({"CORREDOR": "vitest", "CONFIG": None}: a value sets it, even "", and None removes
-    the key); they go to the steps' environment, which is where the control reads «CORREDOR» and «CONFIG», as on GitHub.
+              env_wf=None, ejecutables=(), borrador=False, evento="pull_request", ahora=None, job=None, estado_gh=None):
+    """Runs one job of the workflow and returns (exit code, output). As on GitHub, it stops at the first step that
+    fails. extra: variables for the seeded tests (e.g. where they write their marks); the template's «env:» overrides
+    them. despues: what main receives after the branch is cut (see repositorio). omitir: steps that are not run; by
+    default the one that installs, so as not to change the environment of whoever runs the tests (the harness already
+    checks that what the runner asks for is there). env_wf: changes to the template's top «env:», as a project that set
+    up the kit leaves them ({"CORREDOR": "vitest", "CONFIG": None}: a value sets it, even "", and None removes the
+    key); they go to the steps' environment, which is where the control reads «CORREDOR» and «CONFIG», as on GitHub.
     ejecutables: paths of the temporary repository that are left with execute permission, in the folder and in git (see
-    repositorio). borrador: the pull request is a draft (github.event.pull_request.draft)."""
-    template_env, steps = plantilla()
+    repositorio). borrador: the pull request was a draft when the event fired (github.event.pull_request.draft).
+    evento: «pull_request» or «push» (to main: the head is main's new commit); a step whose «if:» names the other event
+    is skipped. ahora: what the fake gh answers for the pull request now, {"title": …, "draft": …}, or an HTTP code for
+    an error; by default the title and borrador. job: the job to run, by default the first. estado_gh: the rest of what
+    the fake gh answers (e.g. {"issues": [...]})."""
+    template_env, steps = plantilla(job)
     effective = dict(template_env)
     for k, v in (env_wf or {}).items():
         if v is None:
             effective.pop(k, None)
         else:
             effective[k] = v
-    d, sb, sh = repositorio(base, cabeza, despues, ejecutables)
-    context = {"github.event.pull_request.base.sha": sb, "github.event.pull_request.head.sha": sh,
-                "github.event.pull_request.title": titulo, "github.event.pull_request.body": cuerpo,
-                "github.event.pull_request.user.login": autor, "github.event.pull_request.number": "1",
-                "github.event.pull_request.draft": "true" if borrador else "false"}
-    env = _environment(d, extra, effective.get("CORREDOR"))
+    push = evento == "push"
+    d, sb, sh = repositorio(base, cabeza, despues, ejecutables, push=push)
+    context = {"github.event_name": evento, "github.token": "token-falso", "github.repository": "org/repo",
+               "github.server_url": "https://github.com", "github.run_id": "4242",
+               "github.sha": sh, "github.ref": "refs/heads/main" if push else "refs/pull/1/merge", "__steps__": {}}
+    if not push:
+        context.update({"github.event.pull_request.base.sha": sb, "github.event.pull_request.head.sha": sh,
+                        "github.event.pull_request.title": titulo, "github.event.pull_request.body": cuerpo,
+                        "github.event.pull_request.user.login": autor, "github.event.pull_request.number": "1",
+                        "github.event.pull_request.draft": "true" if borrador else "false"})
+    else:
+        for k in ("github.event.pull_request.base.sha", "github.event.pull_request.head.sha",
+                  "github.event.pull_request.title", "github.event.pull_request.body",
+                  "github.event.pull_request.user.login", "github.event.pull_request.number",
+                  "github.event.pull_request.draft"):
+            context[k] = ""
+    estado = dict(estado_gh or {})
+    estado.setdefault("pr", {"title": titulo, "draft": bool(borrador)} if ahora is None else ahora)
+    gh = _gh_falso(estado)
+    env = _environment(d, extra, effective.get("CORREDOR"), gh=gh)
     env.update({k: _expressions(v, context) for k, v in effective.items()})
     salida = []
     for step in steps:
         if not step["run"] or step["nombre"] in omitir:
+            continue
+        if step.get("cond") and step["cond"] != evento:
+            continue
+        e = dict(env)
+        e.update({k: _expressions(v, context) for k, v in step["env"].items()})
+        out = _tmp("output")
+        out.write_text("", encoding="utf-8")
+        e["GITHUB_OUTPUT"] = str(out)
+        script = _tmp("paso.sh")
+        script.write_text(step["run"], encoding="utf-8")
+        r = subprocess.run(["bash", "--noprofile", "--norc", "-e", str(script)], cwd=d, env=e, capture_output=True,
+                           text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=600)
+        if step.get("id"):
+            context["__steps__"][step["id"]] = _outputs(out)
+        salida.append(f"--- paso «{step['nombre']}» (salida {r.returncode})\n{r.stdout}{r.stderr}")
+        if r.returncode != 0:
+            return r.returncode, "\n".join(salida + [_resumen(env)])
+    return 0, "\n".join(salida + [_resumen(env)])
+
+
+def _resumen(env):
+    """What the steps wrote to $GITHUB_STEP_SUMMARY, at the end of the output."""
+    return "--- resumen\n" + pathlib.Path(env["GITHUB_STEP_SUMMARY"]).read_text(encoding="utf-8")
+
+
+def resumen(salida):
+    """The summary of comprobar()'s output: what the steps wrote to $GITHUB_STEP_SUMMARY."""
+    return salida.rsplit("--- resumen\n", 1)[1] if "--- resumen\n" in salida else ""
+
+
+def aviso(resultado, abiertos=(), job="aviso", ultimo=None, sin_issues=False):
+    """Runs the job that opens, comments or closes main's issue, after a run of main whose test job ended in
+    «resultado» (success, failure, cancelled…), with «abiertos» the open issues ({"number", "title"}, and «user», by
+    default the job's own, github-actions[bot]). «ultimo»: main's last commit, if it is not the run's own; «sin_issues»:
+    the repository has Issues turned off (HTTP 410). Returns (exit code, output, the fake gh's calls)."""
+    if shutil.which("jq") is None:
+        raise Montaje("hace falta jq")
+    _, steps = plantilla(job)
+    d, _, sh = repositorio({"a.txt": "a\n"}, {"a.txt": "b\n"}, push=True)
+    context = {"github.event_name": "push", "github.token": "token-falso", "github.repository": "org/repo",
+               "github.server_url": "https://github.com", "github.run_id": "4242", "github.sha": sh,
+               "github.ref": "refs/heads/main", "github.ref_name": "main", "needs.aparte.result": resultado,
+               "__steps__": {}}
+    gh = _gh_falso({"issues": 410 if sin_issues else
+                    [dict({"user": {"login": "github-actions[bot]"}}, **x, state="open") for x in abiertos],
+                    "main": ultimo or sh})
+    env = _environment(d, None, gh=gh)
+    salida = []
+    for step in steps:
+        if not step["run"]:
             continue
         e = dict(env)
         e.update({k: _expressions(v, context) for k, v in step["env"].items()})
         script = _tmp("paso.sh")
         script.write_text(step["run"], encoding="utf-8")
         r = subprocess.run(["bash", "--noprofile", "--norc", "-e", str(script)], cwd=d, env=e, capture_output=True,
-                           text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=600)
+                           text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=120)
         salida.append(f"--- paso «{step['nombre']}» (salida {r.returncode})\n{r.stdout}{r.stderr}")
         if r.returncode != 0:
-            return r.returncode, "\n".join(salida)
-    return 0, "\n".join(salida)
+            return r.returncode, "\n".join(salida), llamadas_de(gh[1])
+    return 0, "\n".join(salida), llamadas_de(gh[1])
 
 
 # ---------- the seeded tests and what they leave ----------

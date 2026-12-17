@@ -40,7 +40,15 @@ Shape: {"repo", "rama", "ultimo_commit", "desde", "acceso", "motivo", "control":
 "bypass_motivo", "como_se_prueba", "como_se_prueba_motivo", "organizacion" and "organizacion_motivo"; and (P107) in each
 pull request "head_sha", "checks" ([{"name", "app", "suite", "started_at", "completed_at"}] of its head commit, for the ten
 newest by merge date) or null with "checks_motivo", and "politicas" ([{"path", "texto"}] of Claude Approvals' policy
-files of the branch, or null), "politicas_completo" and "politicas_motivo". A list that was not
+files of the branch, or null), "politicas_completo" and "politicas_motivo"; and (2.4.0, P134) in each pull request
+"head_ref" and "trivial" (true when its files are only Markdown outside the acceptance folder, or only the project's own
+version in its manifest and its lock file), and, for the ten newest by merge date, "corridas" ([{"id", "workflow",
+"evento", "head_sha", "intentos", "conclusion", "creada", "actualizada", "nivel", "trabajos": [{"nombre", "intento",
+"started_at", "completed_at", "conclusion", "propio"}]}]: its head branch's GitHub Actions runs with event pull_request,
+the jobs of every attempt, and the level the control left in its annotation «Nivel», or null) or null with
+"corridas_motivo", "corridas_completo", "listo_en" (its last «ready_for_review», or its creation if it never was a
+draft) or null with "listo_motivo", and "main" ({"id", "conclusion"} of the control's push run of its merge commit, or
+{"sin_corrida": "la sustituyó <commit>"}) or null with "main_motivo". A list that was not
 read whole gives its «completo» false and in «completo_motivo» why: something may be missing. «quien_motivo» says why who
 merged or who approved a pull
 request could not be read. «clasica» is "leida", "no hay", "solo checks" or "sin leer": classic protection requires being
@@ -274,11 +282,14 @@ def read_pulls(repo, branch, since, limit, c):
             continue
         o = {"number": n, "title": p.get("title") or "", "state": p.get("state"), "merged_at": merged,
              "merge_commit_sha": p.get("merge_commit_sha"),
-             "head_sha": (p.get("head") or {}).get("sha") if isinstance(p.get("head"), dict) else None, "user": login(p.get("user")),
+             "head_sha": (p.get("head") or {}).get("sha") if isinstance(p.get("head"), dict) else None,
+             "head_ref": (p.get("head") or {}).get("ref") if isinstance(p.get("head"), dict) else None,
+             "created_at": p.get("created_at"), "user": login(p.get("user")),
              "aprobo": approval_lines(p.get("body")), "files": [], "merged_by": None, "revisiones": None,
              "quien_motivo": "", "activas_quitadas": [], "activas_puestas": [], "updated_at": p.get("updated_at")}
         files, m = pages(f"repos/{repo}/pulls/{n}/files", 30)
         o["files"] = [a.get("filename") for a in files if isinstance(a, dict) and a.get("filename")]
+        o["trivial"] = trivial(files, c) if not m else None
         if m:
             reason = reason or f"los archivos de #{n} {m}"
         for a in files:
@@ -339,6 +350,185 @@ def measure_checks(repo, prs):
                 p["checks"] = read_checks(repo, p["head_sha"])
             except GHError as e:
                 p["checks_motivo"] = f"no se pudo leer ({e.reason()})"
+
+
+# ---------- what the tests cost (2.4.0, P134) ----------
+LEVELS = ("borrador", "listo", "main")
+MANIFESTS = {"pyproject.toml": "toml", "package.json": "json"}
+LOCKS = {"uv.lock": ("pyproject.toml", "toml"), "package-lock.json": ("package.json", "json")}
+VERSION_LINE = {"toml": re.compile(r'^version\s*=\s*"([^"]+)"\s*$'),
+                "json": re.compile(r'^\s*"version"\s*:\s*"([^"]+)"\s*,?\s*$')}
+
+
+def version_change(patch, kind):
+    """(old, new) when every line the patch changes is a version line of that kind, with one old and one new value;
+    None otherwise (also with no patch, which GitHub leaves out of a large or binary file)."""
+    if not patch:
+        return None
+    old, new = set(), set()
+    for l in patch.split("\n"):
+        if not l or l[0] not in "+-" or l.startswith(("+++", "---")):
+            continue
+        m = VERSION_LINE[kind].match(l[1:])
+        if not m:
+            return None
+        (old if l[0] == "-" else new).add(m.group(1))
+    return (old.pop(), new.pop()) if len(old) == 1 and len(new) == 1 else None
+
+
+def trivial(files, c):
+    """A pull request whose files are only Markdown outside the acceptance folder, or whose only change is the project's
+    own version in its manifest and, if it is there, in its lock file (the same old and new version): counted apart by
+    the audit, never exempt from anything (P134)."""
+    named = [f for f in files if isinstance(f, dict) and f.get("filename")]
+    names = [f["filename"] for f in named]
+    if not names:
+        return False
+    acc = (c.get("ACEPTACION") or DEFAULTS["ACEPTACION"]).strip("/") + "/"
+    if all(n.lower().endswith(".md") and not n.startswith(acc) for n in names):
+        return True
+    manifests = [f for f in named if f["filename"] in MANIFESTS]
+    if len(manifests) != 1 or any(f["filename"] not in MANIFESTS and f["filename"] not in LOCKS for f in named):
+        return False
+    mine = manifests[0]
+    change = version_change(mine.get("patch"), MANIFESTS[mine["filename"]])
+    if change is None:
+        return False
+    for f in named:
+        if f["filename"] in LOCKS:
+            owner, kind = LOCKS[f["filename"]]
+            if owner != mine["filename"] or version_change(f.get("patch"), kind) != change:
+                return False
+    return True
+
+
+def listed(path, key, limit, **q):
+    """The items of a paged list (key: the object's list, as actions/runs gives «workflow_runs»; None: the answer is
+    the list). Returns (items, reason), reason "" when it was read whole."""
+    out = []
+    for n in range(1, limit + 1):
+        r = gh(path, per_page=PER_PAGE, page=n, **q)
+        batch = r.get(key) if key and isinstance(r, dict) else r
+        batch = [x for x in (batch if isinstance(batch, list) else []) if isinstance(x, dict)]
+        out += batch
+        if len(batch) < PER_PAGE:
+            return out, ""
+    return out, f"llegó al límite de {limit} páginas de {PER_PAGE}"
+
+
+def is_control(run):
+    return (run.get("path") or "").split("@", 1)[0] == CONTROL
+
+
+def jobs_of(repo, run_id):
+    """Every attempt's jobs of a run (filter=all): (jobs, reason)."""
+    return listed(f"repos/{repo}/actions/runs/{run_id}/jobs", "jobs", 3, filter="all")
+
+
+def level_of(repo, jobs):
+    """The level the control left in an annotation «Nivel» of one of its jobs, or None (a run before kit 2.4)."""
+    for j in jobs:
+        notes, _ = listed(f"repos/{repo}/check-runs/{j.get('id')}/annotations", None, 1)
+        for a in notes:
+            if (a.get("title") or "").strip() == "Nivel" and (a.get("message") or "").strip() in LEVELS:
+                return a["message"].strip()
+    return None
+
+
+def read_runs(repo, p):
+    """(runs, complete, reason) of a pull request's head branch, with event pull_request (P134)."""
+    # bounded by the pull request's life, so a branch name reused by another pull request (or a fork's) adds nothing
+    life = f"{day(p.get('created_at'))}..{day(p.get('merged_at'))}" if p.get("created_at") and p.get("merged_at") else None
+    q = {"created": life} if life else {}
+    runs, cut = listed(f"repos/{repo}/actions/runs", "workflow_runs", 5, branch=p["head_ref"], event="pull_request", **q)
+    out = []
+    for r in runs:
+        if r.get("head_branch") != p["head_ref"] or r.get("event") != "pull_request":
+            continue
+        jobs, jcut = jobs_of(repo, r.get("id"))
+        cut = cut or jcut
+        out.append({"id": r.get("id"), "workflow": (r.get("path") or "").split("@", 1)[0], "evento": r.get("event"),
+                    "head_sha": r.get("head_sha"), "intentos": r.get("run_attempt") or 1,
+                    "conclusion": r.get("conclusion"), "creada": r.get("created_at"),
+                    "actualizada": r.get("updated_at"),
+                    "nivel": level_of(repo, jobs) if is_control(r) else None,
+                    "trabajos": [{"nombre": j.get("name") or "", "intento": j.get("run_attempt") or 1,
+                                  "started_at": j.get("started_at"), "completed_at": j.get("completed_at"),
+                                  "conclusion": j.get("conclusion"),
+                                  "propio": "self-hosted" in [str(x).lower() for x in (j.get("labels") or [])]}
+                                 for j in jobs]})
+    return out, not cut, cut
+
+
+def ready_at(repo, p):
+    """The last time the pull request was marked ready, or its creation if it never was a draft; None if its events
+    were not read whole."""
+    events, cut = listed(f"repos/{repo}/issues/{p['number']}/events", None, 5)
+    if cut:
+        return None
+    ready = [e.get("created_at") for e in events if e.get("event") == "ready_for_review" and e.get("created_at")]
+    if ready:
+        return max(ready)
+    if any(e.get("event") == "convert_to_draft" for e in events):
+        return None
+    return p.get("created_at")
+
+
+def main_run(repo, branch, p):
+    """main's run of the merge commit: {"id", "conclusion"}, {"sin_corrida": "la sustituyó <commit>"}, or None."""
+    sha = p.get("merge_commit_sha")
+    if not sha:
+        return None
+    own, _ = listed(f"repos/{repo}/actions/runs", "workflow_runs", 1, head_sha=sha, event="push")
+    own = sorted([r for r in own if is_control(r) and r.get("head_sha") == sha], key=lambda r: r.get("created_at") or "")
+    for r in reversed(own):
+        jobs, _ = jobs_of(repo, r.get("id"))
+        if jobs:
+            return {"id": r.get("id"), "conclusion": r.get("conclusion")}
+    if not own:   # no run at all (a merge before the control ran on main): nothing replaced it
+        return None
+    since = own[0].get("created_at")
+    later, _ = listed(f"repos/{repo}/actions/runs", "workflow_runs", 3, branch=branch, event="push",
+                      created=f">={day(since)}")
+    later = sorted([r for r in later if is_control(r) and r.get("head_sha") != sha
+                    and (r.get("created_at") or "") > (since or "")], key=lambda r: r.get("created_at") or "")
+    for r in later[:3]:
+        jobs, _ = jobs_of(repo, r.get("id"))
+        if jobs:
+            return {"sin_corrida": f"la sustituyó {(r.get('head_sha') or '')[:7]}"}
+    return None
+
+
+def measure_runs(repo, branch, prs):
+    """Puts in the ten newest merged pull requests (P107's sample) their runs, the last «ready» and main's run (P134)."""
+    newest = sorted(prs, key=lambda p: p.get("merged_at") or "", reverse=True)[:SAMPLE]
+    sample = {id(p) for p in newest}
+    for p in prs:
+        p.update({"corridas": None, "corridas_motivo": "", "corridas_completo": False, "listo_en": None,
+                  "listo_motivo": "", "main": None, "main_motivo": ""})
+        if id(p) not in sample:
+            p["corridas_motivo"] = "fuera de la muestra"
+            continue
+        if not p.get("head_ref"):
+            p["corridas_motivo"] = "GitHub no dio la rama del pull request"
+        else:
+            try:
+                p["corridas"], p["corridas_completo"], cut = read_runs(repo, p)
+                p["corridas_motivo"] = cut
+            except GHError as e:
+                p["corridas_motivo"] = f"no se pudo leer ({e.reason()})"
+        try:
+            p["listo_en"] = ready_at(repo, p)
+            if p["listo_en"] is None:
+                p["listo_motivo"] = "sus eventos no dicen cuándo se marcó listo"
+        except GHError as e:
+            p["listo_motivo"] = f"no se pudieron leer sus eventos ({e.reason()})"
+        try:
+            p["main"] = main_run(repo, branch, p)
+            if p["main"] is None:
+                p["main_motivo"] = "sin corrida del control en main para su commit de unión"
+        except GHError as e:
+            p["main_motivo"] = f"no se pudieron leer las corridas de main ({e.reason()})"
 
 
 def read_policies(repo, branch):
@@ -730,6 +920,10 @@ def main(argv=None):
                          "       collect_github.py <owner/repo> --verificacion N\n")
         return 2
     d = collect(a.repo, a.desde, a.auditoria, max(1, a.paginas))
+    prs = d.get("prs") if isinstance(d.get("prs"), list) else []
+    if a.auditoria and d.get("acceso") and prs and all("checks" in p for p in prs):
+        # last (P134): its calls are the most, and if they spend the API's limit the rows read before stay read
+        measure_runs(a.repo, d.get("rama") or "main", prs)
     sys.stdout.write(json.dumps(d, ensure_ascii=False, indent=1) + "\n")
     return 0
 

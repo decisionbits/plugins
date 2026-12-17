@@ -13,6 +13,9 @@ How: `P114_version_absorbs_them.py` keeps 2.3.1's SHA-256 and has `as_2_3_1(text
 reviewed» back as 2.3.1 had it and takes the row «Delicado» out. On 2.3.1's template with a new row «How it is reviewed»
 and a row «Delicado», it gives back 2.3.1's bytes; with any other line changed too, it does not. And the template today
 is not 2.3.1's byte for byte (its row changed, scenario 9) while `as_2_3_1` of it is: nothing else changed.
+Narrowed by P132 (2.4.0, decisionbits-product/plugin#2026-12-16), with the yes of Juanjo Jiménez-Alfaro asked in the
+version's pull request: «today» is the template after P114's before_2_4_0() takes out P132's paragraph «**Tests by
+level**» and its pointer in «How it is tested»; and a change to another row is still not hidden by as_2_3_1().
 Usage, from the repository root: python3 -I tests/acceptance/P129_p114_narrowed.py (0 passes, 1 fails, 2 could not be set up).
 """
 import pathlib, sys
@@ -42,6 +45,11 @@ def scenarios(rep):
         problems.append("P114 has no as_2_3_1() nor 2.3.1's row «How it is reviewed» (ROW_2_3_1): it is not narrowed")
     else:
         today = R.read(R.TEMPLATE)
+        before = getattr(P114, "before_2_4_0", None)   # 2.4.0, P132: its paragraph and pointer out first
+        if before is None:
+            problems.append("P114 has no before_2_4_0(): P132's paragraph «**Tests by level**» is not taken out")
+        else:
+            today = before(today)
         old = re.sub(r"^\| How it is reviewed \|.*$", lambda m: old_row, today, flags=re.M)
         old = re.sub(r"^\| Delicado \|.*\n", "", old, flags=re.M)
         if hashlib.sha256(today.encode("utf-8")).hexdigest() == SHA_2_3_1:

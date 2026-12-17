@@ -85,3 +85,12 @@ Lo que el proyecto no puede verificar y acepta por un tiempo (decisionbits-produ
 | # | Hueco | Qué lo cubre | Vence | Lo aceptó |
 |---|---|---|---|---|
 | [H1] | [qué no se puede verificar] | [qué lo cubre mientras tanto] | [AAAA-MM-DD] | [Nombre Apellido, o la decisión] |
+
+## Pruebas
+Cuánto pueden costar las pruebas y con qué cautela llega algo a Prod (kit 2.4, decisionbits-product/plugin#2026-12-16). Las tres filas llevan su valor por defecto; el proyecto lo cambia con una decisión. «Etapa» es `construcción` mientras no haya usuarios en Prod, y `producción` desde entonces: en las dos etapas solo se despliega un commit de main en verde, y en producción, además, con una prueba de humo después de desplegar, y cada incidente deja una prueba esencial que lo habría detectado. «Presupuesto de pruebas» es lo que la auditoría de la configuración compara con lo que midió en GitHub Actions: los minutos de cada corrida en borrador, la espera desde que el pull request se marca listo hasta que todos sus workflows están en verde en su último commit, y los minutos estimados de cada pull request unido; la corrida de main de su commit de unión se mide aparte y no cuenta en esos 60. Pasarse no bloquea nada: la auditoría lo avisa y, si se repite, propone qué cambiar. «Modo de pruebas» es `normal`, y cambia solo con una decisión que lo diga.
+
+| | |
+|---|---|
+| Etapa | construcción |
+| Presupuesto de pruebas | borrador 4 min por corrida; de listo a verde 10 min; 60 min por pull request unido |
+| Modo de pruebas | normal |

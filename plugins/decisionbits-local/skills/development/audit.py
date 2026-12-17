@@ -29,7 +29,7 @@ import argparse, json, pathlib, re, sys
 
 sys.path.append(str(pathlib.Path(__file__).resolve().parent))   # follow_up.py and collect_github.py, beside it
 import follow_up as S  # noqa: E402  (the same reading of the memory)
-from collect_github import (control, is_kit, in_acceptance, harness, pieces_in_title, piece, reverted,  # noqa: E402
+from collect_github import (CONTROL, control, is_kit, in_acceptance, harness, pieces_in_title, piece, reverted,  # noqa: E402
                             ID)
 
 MEETS, FAILS, UNCHECKED = "cumple", "no cumple", "sin comprobar"
@@ -459,9 +459,12 @@ def minutes(secs):
     return int(-(-secs // 60))
 
 
-def budget(repo, d):
-    """(lines, json) of the time each sampled pull request's GitHub Actions checks took, by suite."""
-    head = f"Presupuesto de la CI de {repo} (diez minutos por tanda de checks)"
+def budget(repo, d, limit=BUDGET, by_wait=frozenset()):
+    """(lines, json) of the time each sampled pull request's GitHub Actions checks took, by suite. Since 2.4.0 (P134)
+    it is the fallback: a pull request whose wait from ready to green is known (by_wait) is warned about there, against
+    the row «Presupuesto de pruebas» (limit, in seconds), and not here."""
+    head = (f"Presupuesto de la CI de {repo} (diez minutos por tanda de checks)" if limit == BUDGET else
+            f"Presupuesto de la CI de {repo} ({minutes(limit)} minutos por tanda de checks, de «Presupuesto de pruebas»)")
     if d is None or not d.get("acceso"):
         why = "no se recogió" if d is None else (d.get("motivo") or "sin acceso")
         return [f"{head}: sin comprobar ({why})."], {"estado": UNCHECKED, "motivo": why}
@@ -478,7 +481,11 @@ def budget(repo, d):
         return L, j
     sampled = [p for p in merged if p.get("checks_motivo") != "fuera de la muestra"]
     j["miro"] = len(sampled)
-    L.append(f"{head}: miré {len(sampled)} de {len(merged)} pull requests unidos, los más recientes.")
+    waited = [p for p in sampled if p.get("number") in by_wait]
+    L.append(f"{head}: miré {len(sampled)} de {len(merged)} pull requests unidos, los más recientes"
+             + (f"; {len(waited)} se miden por su espera de listo a verde, en «Minutos de pruebas»." if waited else "."))
+    j["por_espera"] = [p.get("number") for p in waited]
+    sampled = [p for p in sampled if p.get("number") not in by_wait]
     slowest = None
     for p in sorted(sampled, key=lambda x: x.get("merged_at") or "", reverse=True):
         n = p.get("number")
@@ -509,7 +516,7 @@ def budget(repo, d):
                 worst = (took, name)
         if slowest is None or worst[0] > slowest[1]:
             slowest = (n, worst[0], worst[1])
-        if worst[0] > BUDGET:
+        if worst[0] > limit:
             L.append(f"- #{n}: sus checks tardaron {minutes(worst[0])} min; el más lento, «{worst[1]}». "
                      "Pasa del presupuesto: es un aviso, no cambia ninguna fila.")
             j["avisos"].append({"pr": n, "minutos": minutes(worst[0]), "check": worst[1]})
@@ -517,8 +524,192 @@ def budget(repo, d):
         j["mas_lento"] = {"pr": slowest[0], "minutos": minutes(slowest[1]), "check": slowest[2]}
     if slowest and not j["avisos"]:
         L.append(f"- Dentro del presupuesto: el más lento, #{slowest[0]}, {minutes(slowest[1])} min.")
-    j["estado"] = "avisa" if j["avisos"] else ("dentro del presupuesto" if slowest else "sin checks que medir")
+    j["estado"] = "avisa" if j["avisos"] else ("dentro del presupuesto" if slowest else
+                                               "medido por la espera" if waited else "sin checks que medir")
     return L, j
+
+
+# ---------- what the tests cost (2.4.0, P134) ----------
+# Against the row «Presupuesto de pruebas» of the configuration, or the template's values. A warning and a proposal,
+# never a block, and nothing is written.
+LIMITS = {"borrador": 4, "listo": 10, "unido": 60}
+LIMIT_TERMS = {"borrador": r"borrador\D{0,40}?(\d+)\s*min", "listo": r"listo a verde\D{0,40}?(\d+)\s*min",
+               "unido": r"(\d+)\s*min\w*\s+por\s+pull request unido"}
+WINDOW_DAYS, AT_LEAST = 14, 5
+
+
+def limits(texts):
+    """({borrador, listo, unido} in minutes, where they come from): the configuration's row, or the template's."""
+    for rel, text in texts.items():
+        for l in text.split("\n"):
+            c = cells(l) if l.strip().startswith("|") else []
+            if len(c) >= 2 and S.fold(c[0]) == "presupuesto de pruebas":
+                got, unread = {}, []
+                for k, rx in LIMIT_TERMS.items():
+                    m = re.search(rx, S.fold(c[1]))
+                    got[k] = int(m.group(1)) if m else LIMITS[k]
+                    if not m:
+                        unread.append(k)
+                return got, f"la fila «Presupuesto de pruebas» de {rel}" + (
+                    f" (sin leer en ella, de la plantilla: {', '.join(unread)})" if unread else "")
+    return dict(LIMITS), "la plantilla del kit (la configuración no tiene la fila «Presupuesto de pruebas»)"
+
+
+def job_minutes(j):
+    """A job's minutes as GitHub bills a standard Linux runner: rounded up to the minute; a self-hosted one, zero. None
+    without its times."""
+    if j.get("propio"):
+        return 0
+    a, b = seconds(j.get("started_at")), seconds(j.get("completed_at"))
+    return None if a is None or b is None else minutes(max(0, b - a))
+
+
+def run_minutes(r):
+    """(minutes, jobs without time) of a run, every attempt's jobs added."""
+    ms = [job_minutes(j) for j in r.get("trabajos") or [] if isinstance(j, dict)]
+    return sum(m for m in ms if m is not None), sum(1 for m in ms if m is None)
+
+
+def wait_of(p):
+    """(minutes, workflows left out) from the last «ready» until every workflow is green on the merged commit: per
+    workflow, its first green run at or after «ready», and the wait is the latest of them (a re-run after it, as an
+    edit of the description makes, does not stretch it). None if the control has no green after «ready»; a workflow
+    with no green after it is left out and named."""
+    ready = seconds(p.get("listo_en"))
+    if ready is None:
+        return None, []
+    runs = [r for r in p.get("corridas") or [] if isinstance(r, dict) and r.get("head_sha") == p.get("head_sha")]
+    first, seen = {}, set()
+    for r in runs:
+        seen.add(r.get("workflow"))
+        t = seconds(r.get("actualizada"))
+        if r.get("conclusion") == "success" and t is not None and t >= ready:
+            first[r.get("workflow")] = min(t, first.get(r.get("workflow"), t))
+    if CONTROL not in first:
+        return None, []
+    return minutes(max(first.values()) - ready), sorted(w for w in seen if w and w not in first)
+
+
+def median(xs):
+    xs = sorted(xs)
+    if not xs:
+        return None
+    k = len(xs) // 2
+    return xs[k] if len(xs) % 2 else (xs[k - 1] + xs[k]) / 2
+
+
+def show(x):
+    return "—" if x is None else (str(int(x)) if float(x).is_integer() else f"{x:.1f}")
+
+
+def measured(d):
+    """(measured pull requests with their measure, unchecked [(number, why)]) of a repository's data."""
+    ok, unchecked = [], []
+    for p in sorted([p for p in d.get("prs") or [] if isinstance(p, dict) and p.get("merged_at") and "corridas" in p],
+                    key=lambda x: x.get("merged_at") or "", reverse=True):
+        why = p.get("corridas_motivo") or ""
+        if why == "fuera de la muestra":
+            continue
+        if p.get("corridas") is None:
+            unchecked.append((p.get("number"), why or "sin corridas"))
+            continue
+        if not p.get("corridas_completo"):
+            unchecked.append((p.get("number"), "su lista de corridas no se leyó entera" + (f" ({why})" if why else "")))
+            continue
+        runs = [r for r in p["corridas"] if isinstance(r, dict)]
+        total, untimed = 0, 0
+        for r in runs:
+            m, u = run_minutes(r)
+            total, untimed = total + m, untimed + u
+        drafts = [run_minutes(r)[0] for r in runs if r.get("nivel") == "borrador"]
+        ok.append({"pr": p.get("number"), "unido": p.get("merged_at"), "minutos": total, "sin_tiempo": untimed,
+                   "borrador": drafts, "espera": wait_of(p)[0], "fuera": wait_of(p)[1], "trivial": bool(p.get("trivial")),
+                   "con_nivel": any(r.get("nivel") for r in runs), "main": p.get("main"),
+                   "main_motivo": p.get("main_motivo") or ""})
+    return ok, unchecked
+
+
+def tests_minutes(repo, d, lim, source, today):
+    """(lines, json, numbers of the pull requests whose wait is known) of what the tests cost (P134)."""
+    head = f"Minutos de pruebas de {repo}"
+    if d is None or not d.get("acceso"):
+        return [], {"estado": UNCHECKED}, set()
+    ok, unchecked = measured(d)
+    if not ok and not unchecked:
+        return [], {"estado": "sin datos de corridas"}, set()
+    L = ["", f"{head} (estimados como los cobra GitHub: cada trabajo redondeado al minuto, uno propio a cero):"]
+    L.append(f"- Presupuesto, de {source}: borrador {lim['borrador']} min por corrida; de listo a verde {lim['listo']} min; "
+             f"{lim['unido']} min por pull request unido, sin la corrida de main de su unión, que se mide aparte.")
+    levels = any(x["con_nivel"] for x in ok)
+    j = {"presupuesto": lim, "fuente": source, "prs": [], "sin_comprobar": {str(n): w for n, w in unchecked},
+         "avisos": [], "propuestas": [], "triviales": {}, "con_nivel": levels}
+    for x in ok:
+        parts = [f"{x['minutos']} min estimados"]
+        if x["borrador"]:
+            parts.append(f"borrador {show(median(x['borrador']))} min por corrida (mediana de {len(x['borrador'])})")
+        parts.append((f"de listo a verde {x['espera']} min" + (f" (sin verde tras «listo», fuera: {', '.join(x['fuera'])})"
+                                                                  if x["fuera"] else ""))
+                     if x["espera"] is not None
+                     else "de listo a verde sin medir (no se sabe cuándo se marcó listo o no hay verde del control)")
+        if isinstance(x["main"], dict) and x["main"].get("sin_corrida"):
+            parts.append(f"main sin corrida propia: {x['main']['sin_corrida']}")
+        elif isinstance(x["main"], dict):
+            parts.append(f"main {x['main'].get('conclusion') or 'sin terminar'}")
+        if x["sin_tiempo"]:
+            parts.append(f"{x['sin_tiempo']} trabajos sin tiempo, a cero")
+        L.append(f"- #{x['pr']}: " + "; ".join(parts) + ".")
+        j["prs"].append({k: x[k] for k in ("pr", "minutos", "borrador", "espera", "trivial")})
+    for n, why in unchecked:
+        L.append(f"- #{n}: sin comprobar ({why}); no cuenta en las medianas.")
+    meds = {"unido": median([x["minutos"] for x in ok]), "borrador": median([m for x in ok for m in x["borrador"]]),
+            "listo": median([x["espera"] for x in ok if x["espera"] is not None])}
+    j["medianas"] = meds
+    if ok:
+        L.append(f"- Medianas de {len(ok)} pull requests: {show(meds['unido'])} min por pull request unido; "
+                 + (f"borrador {show(meds['borrador'])} min por corrida; " if levels else "")
+                 + f"de listo a verde {show(meds['listo'])} min.")
+    if ok and not levels:
+        L.append("- Las corridas de borrador no se pueden separar: sus corridas no traen el nivel (un control anterior al "
+                 "kit 2.4); los minutos y la espera se miden igual.")
+    for x in ok:
+        if x["espera"] is not None and x["espera"] > lim["listo"]:
+            L.append(f"- #{x['pr']}: de listo a verde tardó {x['espera']} min y pasa del presupuesto de {lim['listo']} min. "
+                     "Es un aviso, no cambia ninguna fila.")
+            j["avisos"].append({"pr": x["pr"], "espera": x["espera"]})
+    triv = [x for x in ok if x["trivial"]]
+    if triv:
+        tm = sum(x["minutos"] for x in triv)
+        L.append(f"- Pull requests triviales (solo Markdown, o solo la versión): {len(triv)}, con {tm} min. Cuentan como "
+                 "los demás: no se les exime de nada.")
+        j["triviales"] = {"cuantos": len(triv), "minutos": tm}
+    # The last two weeks: with at least five measured, a median over its budget asks for a change, in order.
+    since = today_minus(today, WINDOW_DAYS)
+    window = [x for x in ok if (x["unido"] or "")[:10] >= since]
+    if len(window) >= AT_LEAST:
+        wm = {"unido": median([x["minutos"] for x in window]),
+              "borrador": median([m for x in window for m in x["borrador"]]),
+              "listo": median([x["espera"] for x in window if x["espera"] is not None])}
+        names = {"unido": "por pull request unido", "borrador": "por corrida en borrador", "listo": "de listo a verde"}
+        over = [f"{names[k]}: mediana {show(wm[k])} min, presupuesto {lim[k]}" for k in ("unido", "borrador", "listo")
+                if wm[k] is not None and wm[k] > lim[k]]
+        if over:
+            measure = "; ".join(over)
+            L.append(f"- En las dos últimas semanas ({len(window)} pull requests unidos) pasa del presupuesto: {measure}. "
+                     "Se propone, en este orden, cada uno solo si el anterior no basta:")
+            L.append(f"  1. Una pieza técnica que abarate las pruebas (fixtures, caché, lo que más tarda), con su medida: {measure}.")
+            L.append("  2. Repartir las pruebas en fragmentos en paralelo, si la espera sigue alta.")
+            L.append("  3. Solo entonces, el modo escala, con una decisión que cambie «Modo de pruebas».")
+            j["propuestas"] = ["pieza técnica", "fragmentos", "modo escala"]
+            j["medida"] = measure
+    return L, j, {x["pr"] for x in ok if x["espera"] is not None}
+
+
+def today_minus(today, days):
+    import datetime
+    try:
+        return (datetime.date.fromisoformat(today) - datetime.timedelta(days=days)).isoformat()
+    except (TypeError, ValueError):
+        return ""
 
 
 def step5(texts):
@@ -734,15 +925,18 @@ def by_hand(sec, texts, repos):
     return L, j
 
 
-def blocking(sec, texts, data, repos):
-    """(lines, {"presupuesto", "claude_ship", "a_mano"}) of P107."""
+def blocking(sec, texts, data, repos, today=""):
+    """(lines, {"presupuesto", "minutos_de_pruebas", "claude_ship", "a_mano"}) of P107 and P134."""
     by_repo = {str(d.get("repo") or "").lower(): d for d in data}
     declared, why_not = step5(texts)
     L, j = ["", "Lo que bloquea, además de las filas (no se escribe en la configuración):"], \
-        {"presupuesto": {}, "claude_ship": {}, "a_mano": {}}
+        {"presupuesto": {}, "minutos_de_pruebas": {}, "claude_ship": {}, "a_mano": {}}
+    lim, source = limits(texts)
     for repo in repos:
-        lines, j["presupuesto"][repo] = budget(repo, by_repo.get(str(repo).lower()))
-        L += lines
+        d = by_repo.get(str(repo).lower())
+        more, j["minutos_de_pruebas"][repo], waited = tests_minutes(repo, d, lim, source, today)
+        lines, j["presupuesto"][repo] = budget(repo, d, lim["listo"] * 60, waited)
+        L += lines + more
     for repo in repos:
         lines, j["claude_ship"][repo] = claude_ship(repo, by_repo.get(str(repo).lower()), declared, why_not)
         L += lines
@@ -795,7 +989,7 @@ def main(argv=None):
         where, reason = locate(sec, texts, rows, repos)
         written = write(root, rows, where, S.today(root)) if a.escribir else []
         missing_keys = without_api(texts, PLATFORM_ROWS + REPOSITORY_ROWS)
-        new_lines, new_json = blocking(sec, texts, data, repos)
+        new_lines, new_json = blocking(sec, texts, data, repos, S.today(root))
     except S.Failure as e:
         sys.stderr.write(f"audit.py: {e}\n")
         return 2

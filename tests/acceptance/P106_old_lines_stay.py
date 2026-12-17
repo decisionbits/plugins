@@ -19,6 +19,12 @@ scenario foresaw («hasta P110, que la cambia con su propio escenario»): the co
 back as the old one, once, and the sentence of «Verificación» counts as there in either form. Before: the template had to
 start with 2.2.9's bytes as it was, and the sentence had to say «arriba de «Protecciones del repositorio»». Everything
 else is checked as before, byte for byte.
+
+Changed in 2.4.0 by P134 (its scenario 1, decisionbits-product/plugin#2026-12-16, approved by Juanjo Jiménez-Alfaro on
+2026-12-16; this narrowing, shown in the version's pull request): the section «## Pruebas» that P134 appends at the end, as this scenario asks of anything new, is taken out
+once before comparing (`P134_rows_and_notice.without`), and P134's own test checks it. Before: the only headings after
+«Verificación» had to be «## Cómo se trabaja» and «## Huecos aceptados», with nothing after them. Everything else is
+checked as before.
 This file also holds what the other P106_* files share: where the templates are, and how a section and its table are
 read as text.
 Usage, from the repository root: python3 -I tests/acceptance/P106_old_lines_stay.py (0 passes, 1 fails, 2 could not be
@@ -30,6 +36,7 @@ sys.dont_write_bytecode = True   # leaves no __pycache__ in the folder
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import flow  # noqa: E402  (Informe, principal and Montaje)
+import P134_rows_and_notice as P134  # noqa: E402
 
 REPO = HERE.parents[1]
 TEMPLATES = REPO / "plugins" / "decisionbits-local" / "skills" / "development" / "templates"
@@ -109,6 +116,7 @@ def scenarios(rep):
         raise flow.Montaje(f"there is no {CONFIGURATION.relative_to(REPO)}")
     if new.decode("utf-8").count(P110_NEW) == 1:   # P110's approved change, undone once
         new = new.decode("utf-8").replace(P110_NEW, P110_OLD).encode("utf-8")
+    new = P134.without(new.decode("utf-8")).encode("utf-8")   # P134's approved append, taken out once
     old_lines, new_lines = old.decode("utf-8").split("\n"), new.decode("utf-8").split("\n")
     if old_lines and old_lines[-1] == "":
         old_lines = old_lines[:-1]
