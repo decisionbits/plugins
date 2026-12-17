@@ -548,6 +548,9 @@ jobs:
     # este workflow, sin llamar a nada del repositorio, y es el único trabajo que escribe issues; solo cuenta el issue
     # que abrió este mismo trabajo (github-actions[bot]), con su título exacto. Una corrida sustituida mientras esperaba
     # no tiene trabajos, y no llega aquí. Con los issues desactivados, deja un aviso en la corrida y no falla.
+    # El título del issue es un contrato (el CLAUDE.md y el seguimiento lo nombran): si cambia, el trabajo reconoce los
+    # dos durante una versión. Quitar este trabajo es un cambio a una compuerta: se anota en «Huecos aceptados» de la
+    # configuración, y con él se va la línea del CLAUDE.md sobre main en rojo.
     name: aviso de main
     needs: aparte
     if: always() && github.event_name == 'push'

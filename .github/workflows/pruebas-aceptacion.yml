@@ -3,7 +3,7 @@
 # tests/acceptance/run.py, que corre cada script de prueba y responde por el contrato de abajo. Los evals no entran
 # en este control: cuestan tokens y no siempre dan lo mismo, y corren con la etiqueta «evals» antes del sí
 # (shared-memory/plugin-memoria#2026-11-22-3). Decisiones tecnologia/metodologia-desarrollo#2026-11-19-7 y
-# shared-memory/plugin-memoria#2026-11-25-5. Plantilla: 89efe4429769
+# shared-memory/plugin-memoria#2026-11-25-5. Plantilla: 6889abfc14ee
 #
 # - El corredor lo declara el proyecto en CORREDOR, y las reglas son las mismas con cualquiera:
 #   · pytest: los archivos de una pieza se llaman «<pieza>_<nombre>.py».
@@ -549,6 +549,9 @@ jobs:
     # este workflow, sin llamar a nada del repositorio, y es el único trabajo que escribe issues; solo cuenta el issue
     # que abrió este mismo trabajo (github-actions[bot]), con su título exacto. Una corrida sustituida mientras esperaba
     # no tiene trabajos, y no llega aquí. Con los issues desactivados, deja un aviso en la corrida y no falla.
+    # El título del issue es un contrato (el CLAUDE.md y el seguimiento lo nombran): si cambia, el trabajo reconoce los
+    # dos durante una versión. Quitar este trabajo es un cambio a una compuerta: se anota en «Huecos aceptados» de la
+    # configuración, y con él se va la línea del CLAUDE.md sobre main en rojo.
     name: aviso de main
     needs: aparte
     if: always() && github.event_name == 'push'

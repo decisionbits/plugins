@@ -571,17 +571,23 @@ def run_minutes(r):
 
 
 def wait_of(p):
-    """Minutes from the last «ready» to the control's first green on the merged commit; None if unknown."""
+    """(minutes, workflows left out) from the last «ready» until every workflow is green on the merged commit: per
+    workflow, its first green run at or after «ready», and the wait is the latest of them (a re-run after it, as an
+    edit of the description makes, does not stretch it). None if the control has no green after «ready»; a workflow
+    with no green after it is left out and named."""
     ready = seconds(p.get("listo_en"))
     if ready is None:
-        return None
-    greens = sorted(t for t in (seconds(r.get("actualizada")) for r in p.get("corridas") or []
-                                if isinstance(r, dict) and r.get("workflow") == CONTROL and r.get("conclusion") == "success"
-                                and r.get("head_sha") == p.get("head_sha")) if t is not None)
-    if not greens:
-        return None
-    after = [t for t in greens if t >= ready]
-    return minutes(after[0] - ready) if after else None
+        return None, []
+    runs = [r for r in p.get("corridas") or [] if isinstance(r, dict) and r.get("head_sha") == p.get("head_sha")]
+    first, seen = {}, set()
+    for r in runs:
+        seen.add(r.get("workflow"))
+        t = seconds(r.get("actualizada"))
+        if r.get("conclusion") == "success" and t is not None and t >= ready:
+            first[r.get("workflow")] = min(t, first.get(r.get("workflow"), t))
+    if CONTROL not in first:
+        return None, []
+    return minutes(max(first.values()) - ready), sorted(w for w in seen if w and w not in first)
 
 
 def median(xs):
@@ -617,7 +623,7 @@ def measured(d):
             total, untimed = total + m, untimed + u
         drafts = [run_minutes(r)[0] for r in runs if r.get("nivel") == "borrador"]
         ok.append({"pr": p.get("number"), "unido": p.get("merged_at"), "minutos": total, "sin_tiempo": untimed,
-                   "borrador": drafts, "espera": wait_of(p), "trivial": bool(p.get("trivial")),
+                   "borrador": drafts, "espera": wait_of(p)[0], "fuera": wait_of(p)[1], "trivial": bool(p.get("trivial")),
                    "con_nivel": any(r.get("nivel") for r in runs), "main": p.get("main"),
                    "main_motivo": p.get("main_motivo") or ""})
     return ok, unchecked
@@ -641,7 +647,9 @@ def tests_minutes(repo, d, lim, source, today):
         parts = [f"{x['minutos']} min estimados"]
         if x["borrador"]:
             parts.append(f"borrador {show(median(x['borrador']))} min por corrida (mediana de {len(x['borrador'])})")
-        parts.append(f"de listo a verde {x['espera']} min" if x["espera"] is not None
+        parts.append((f"de listo a verde {x['espera']} min" + (f" (sin verde tras «listo», fuera: {', '.join(x['fuera'])})"
+                                                                  if x["fuera"] else ""))
+                     if x["espera"] is not None
                      else "de listo a verde sin medir (no se sabe cuándo se marcó listo o no hay verde del control)")
         if isinstance(x["main"], dict) and x["main"].get("sin_corrida"):
             parts.append(f"main sin corrida propia: {x['main']['sin_corrida']}")

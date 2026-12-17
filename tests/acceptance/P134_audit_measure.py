@@ -141,6 +141,15 @@ def scenarios(inf):
     if txt:
         if not lines(txt, "presupuesto", H.number(3), H.number(8), H.number(20)):
             p.append(f"with the row, no line gives its budget (3, 8 and 20): {H.show(txt, 6)}")
+    # changed in the version's review (proposed to Juanjo Jiménez-Alfaro on 2026-12-17, his yes pending in the pull
+    # request): the wait lasts until every workflow is green on the head commit, not only the control
+    ready = datetime.datetime(2026, 11, 2, 10, 0, 0)
+    longer = measured_52(head52)
+    longer["corridas"] = longer["corridas"] + [corrida(None, [840], head=head52, workflow=".github/workflows/ci.yml",
+                                                       start=ready, updated=iso(ready + datetime.timedelta(minutes=15)))]
+    txt = text(p, C.with_measure(one, {52: longer}))
+    if txt and not lines(txt, H.number(52), "listo", H.number(15)):
+        p.append(f"with ci.yml green 15 min after «ready», #52's wait is not 15 min (every workflow green): {H.show(txt, 6)}")
     inf.escenario("4 · The audit measures minutes, draft runs and the wait (esencial)", p)
 
     # 5 · one warning, on the wait
