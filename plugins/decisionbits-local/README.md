@@ -24,11 +24,11 @@ If you installed it under its former name, `memoria`, install Decisionbits Local
 Four hooks, all shell scripts in `hooks/`, that read and never send anything:
 
 - **When a session starts** (`start.sh`): if a connected folder has `guia.md` and `metodo.md` at its first level, it adds the method's instructions to Claude's context, so nobody has to paste them into the project.
-- **When an answer ends** (`control.sh`): if a memory folder is connected and the session was not opened, it reminds Claude once per conversation.
-- **Before Claude writes a file** (`outputs.sh`): it refuses writing into the memory's «Claude outputs» folder, which the whole team would see, and says where the file goes.
+- **When an answer ends** (`control.sh`): if a memory folder is connected and the session was not opened, it reminds Claude once per conversation. It writes nothing to disk: it knows it already spoke by finding its reminder in the conversation.
+- **Before Claude writes a file** (`guard.sh`): it refuses writing into the memory's «Claude outputs» folder, which the whole team would see, and says where the file goes.
 - **After a command** (`outputs.sh`): if something new appeared in «Claude outputs», it asks Claude to move it to its project.
 
-The two last hooks keep a small stamp per conversation outside your folder (in the plugin's data folder, or the system's temporary folder), so they speak only once. The skills run Python scripts of the plugin over your folder, or over a copy of it in Claude's workspace; they write only in your folder and in the board's artifact on your Claude account.
+`outputs.sh` keeps a small stamp per conversation outside your folder (in the plugin's data folder, or the system's temporary folder), so it speaks only once. The skills run Python scripts of the plugin over your folder, or over a copy of it in Claude's workspace; they write only in your folder and in the board's artifact on your Claude account.
 
 ## Usage counter
 
