@@ -1211,7 +1211,8 @@ def essentials_of_summary(text, active, salvo):
         if _CONTROL_CASE.match(first) or not re.search(r"\(esencial\)$", first.rstrip("*` .")):
             continue
         title = re.sub(r"[*`]", "", cells[0]).strip()
-        for pid in cur:
+        m = _LEADING_IDS.match(title)   # a row that starts with its pieces («P01 · …», under a phase) is theirs
+        for pid in (list(dict.fromkeys(re.findall(ID, m.group(1)))) if m else cur):
             if fold(pid) in act and fold(pid) not in named:
                 out.setdefault(pid, []).append(title)
     if not rows:
@@ -1226,7 +1227,7 @@ def active_pieces(text):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
-    if "--resumen" in argv:   # 2.5.0 (P135): a served project's essentials, from the repository's summary alone
+    if any(x == "--resumen" or x.startswith("--resumen=") for x in argv):   # 2.5.0 (P135): a served project's essentials, from the repository's summary alone
         return summary_main(argv)
     ap = argparse.ArgumentParser(description="The short follow-up of a development project, from GitHub.")
     ap.add_argument("raiz")
@@ -1289,7 +1290,7 @@ def summary_main(argv):
     texts = []
     for p in (a.resumen, a.activas):
         try:
-            with open(p, encoding="utf-8") as f:
+            with open(p, encoding="utf-8-sig") as f:
                 texts.append(f.read())
         except OSError as e:
             sys.stderr.write(f"follow_up.py: no se pudo leer {p}: {e.strerror or e}\n")

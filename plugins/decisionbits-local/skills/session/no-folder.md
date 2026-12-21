@@ -8,7 +8,7 @@ Annex of the `session` skill (and of `ask`). Read when the conversation has no f
 
 When the session has no folder connected (from the phone, from the web) and has the Google Drive connector, a session can be opened and consulted by reading the root in Drive. Nothing is written in it.
 
-**Without the connector, or without the root in Drive**, the method does not go on and the answer starts like this:
+**Without the Google Drive connector, or without the root in Drive**, the method does not go on and the answer starts like this:
 - Without the Google Drive connector: «Memoria no conectada: esta conversación no tiene la carpeta de la organización, y desde aquí no tengo cómo buscarla en Google Drive. Abre Claude en la computadora donde está la carpeta, o añádela con «+».»
 - With the connector, if the root is not in Drive: «Memoria no conectada: esta conversación no tiene la carpeta de la organización, y no la encuentro en Google Drive (puede estar en iCloud, en otra nube o en otra cuenta). Abre Claude en la computadora donde está la carpeta, o añádela con «+».»
 

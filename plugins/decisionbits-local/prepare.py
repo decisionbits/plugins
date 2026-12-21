@@ -96,9 +96,10 @@ def main(argv):
     if package:
         # P58: the script imports context_core, which lives only once in the plugin's lib/; it is brought whole to
         # context_core/ beside the script, each file with its hash, and the script finds it there (packages/context-core/inline.py)
-        # every file of the package but __pycache__: its modules and, since 2.5.0 (P136), the drawings' template
+        # every file of the package but __pycache__: its modules and, since 2.5.0 (P136), the drawings' template; hidden
+        # files and an editor's leftovers are not the package's, and fetched from the tag they would fail every download
         for n in sorted(os.listdir(os.path.join(plugin, "lib", "context_core"))):
-            if n != "__pycache__" and os.path.isfile(os.path.join(plugin, "lib", "context_core", n)):
+            if n != "__pycache__" and not n.startswith(".") and not n.endswith(("~", ".pyc", ".swp")) and os.path.isfile(os.path.join(plugin, "lib", "context_core", n)):
                 with open(os.path.join(plugin, "lib", "context_core", n), "rb") as f:
                     digests.append((f"context_core/{n}", f"lib/context_core/{n}", hashlib.sha256(f.read()).hexdigest()))
     names = [n for n, _, _ in digests]

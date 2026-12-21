@@ -7,7 +7,7 @@ description: The development kit of a project that builds software (with the «D
 
 The kit makes sure that what reaches Prod passed the scenarios whoever accepts approved, and that each change can be traced to a piece of the plan (tecnologia/metodologia-desarrollo#2026-11-19-3), with as little ceremony as that needs: one pull request per version, a review sized to the risk (`review` skill), one verification, and merging is the yes (the light path, tecnologia/metodologia-desarrollo#2026-12-01). Whoever accepts need not be technical: what they are asked (approve, decide at a checkpoint, merge) is said briefly and in plain words.
 
-A development project is one with the `## Desarrollo` section in its `proyecto.md`: five keys, «Repositorios», «Diseño», «Prototipos», «Acepta» and «Construye», and the optional «Audita» and «Recibe» (`templates/development-section.md`). Without it, this skill only offers it: shown in a quote, filled with what is known (`por crear` in what is missing), and written with the yes by `close.py` with one replacement of `proyecto` after «Quién participa». The project's session is opened first (skill `session`), and `writing.md` is loaded before writing in the folder. The templates are in `templates/`, next to this file.
+A development project is one with the `## Desarrollo` section in its `proyecto.md`: five keys, «Repositorios», «Diseño», «Prototipos», «Acepta» and «Construye», and the optional «Audita» and «Recibe» (`templates/development-section.md`). Without it, this skill only offers it: shown in a quote, filled with what is known (`por crear` in what is missing), and written with the yes by `close.py` with one replacement of `proyecto` after «Quién participa». The project's session is opened first (skill `session`), and `writing.md` is loaded before writing in the folder. A project served by the Decisionbits connector, with no folder or with a folder its organization left, is worked as «A served project» says, below: there the steps that name a `<root>` or a script over it do not run. The templates are in `templates/`, next to this file.
 
 ## The documents
 
@@ -89,7 +89,7 @@ In a served project `follow_up.py`, `open.py`, `mirror.py` and `close.py` are no
 
 The device tools are not used for that either: there is no folder to stage or commit.
 
-When `lookup(development=true)` answers that it is not a development project (`not_development`), the kit goes to what scenario 14 of P135 says: the section «Desarrollo» is shown in the conversation (below).
+When `lookup(development=true)` answers that it is not a development project (`not_development`), the kit works it as a project without «Desarrollo» (below): the section is shown in the conversation, and nothing is written.
 
 **A server without the section.** If the server's `lookup` has no `development` in its schema, or its answer brings no section, the kit says the server does not give it yet and stops what needs it (the repositories, the gaps, a verification with a gap), without reading it from anywhere else.
 
@@ -133,7 +133,7 @@ No subagent calls the connector: the session reads and the brief carries.
 
 **The verifier's brief.** It carries copied the rows «Dónde corre», «Tipo de producto», «Cuentas de prueba» and «Datos de prueba» of the configuration read with `lookup`.
 
-It carries the other pieces' essential scenarios, which the session takes from the `SUMMARY.md` of the default branch of each repository of «Repositorios» with `follow_up.py --resumen <SUMMARY.md> --activas <.github/active-pieces.txt> --esenciales-salvo <pieces>` (scenario 9 of P135), which reads neither a root nor GitHub.
+It carries the other pieces' essential scenarios, which the session takes from the `SUMMARY.md` of the default branch of each repository of «Repositorios» with `follow_up.py --resumen <SUMMARY.md> --activas <the list of active pieces the repository's CLAUDE.md names> --esenciales-salvo <pieces>` (scenario 9 of P135), which reads neither a root nor GitHub; its `{}` means no essentials, and is said as such in the brief.
 
 If the piece cites a gap, the brief carries its validity as `lookup(development=true)` gave it the same day of the launch; one from another day is asked again.
 
