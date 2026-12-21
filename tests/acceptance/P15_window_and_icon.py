@@ -26,7 +26,7 @@ VIEW = REPO / "plugins" / "decisionbits-local" / "skills" / "board" / "view.html
 # 2.0.0 (P61, decisionbits-product/plugin#2026-12-01-6): on the board a piece no longer opens a window (it is a mark with
 # its state); the detail window stays in the data model and architecture pages, for their boxes, and scenarios 1 to 3
 # look for it there. The icon (4) stays on the board.
-DRAWING = REPO / "plugins" / "decisionbits-local" / "skills" / "development" / "drawing.html"
+DRAWING = REPO / "plugins" / "decisionbits-local" / "lib" / "context_core" / "drawing.html"
 WINDOW, MARK, NOTHING = "<dialog", 'aria-label="Proyecto de desarrollo"', "Sin detalle"
 
 

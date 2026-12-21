@@ -50,8 +50,9 @@ CAMBIOS = [
      "las pruebas (p. ej. pip install -r requirements.txt; con\n          # vitest, npm ci)\n          true\n",
      "      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0\n"
      "        with:\n          python-version: '3.12'\n"
-     "      - name: Prepara el entorno\n        run: |\n          # pytest para P01–P03, P30 y P39; node, que trae la imagen, para P19–P21, P25, P27, P28, P30, P39 y P41\n"
-     "          python3 -I -m pip install -q pytest==8.3.5\n"),
+     "      - name: Prepara el entorno\n        run: |\n          # pytest para P01–P03, P30 y P39; setuptools para la rueda de context-core (P136); node, que trae la imagen,\n"
+     "          # para P19–P21, P25, P27, P28, P30, P39 y P41\n"
+     "          python3 -I -m pip install -q pytest==8.3.5 setuptools==84.2.1\n"),
 ]
 
 

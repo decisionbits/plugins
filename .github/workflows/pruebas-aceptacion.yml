@@ -325,8 +325,9 @@ jobs:
           python-version: '3.12'
       - name: Prepara el entorno
         run: |
-          # pytest para P01–P03, P30 y P39; node, que trae la imagen, para P19–P21, P25, P27, P28, P30, P39 y P41
-          python3 -I -m pip install -q pytest==8.3.5
+          # pytest para P01–P03, P30 y P39; setuptools para la rueda de context-core (P136); node, que trae la imagen,
+          # para P19–P21, P25, P27, P28, P30, P39 y P41
+          python3 -I -m pip install -q pytest==8.3.5 setuptools==84.2.1
       - name: Pasan las pruebas de las piezas activas, y fallan las de un pull request de escenarios
         env:
           EVENTO: ${{ github.event_name }}

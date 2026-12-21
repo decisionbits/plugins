@@ -9,7 +9,7 @@ design from before 2.0.0 carries them itself), and writes beside the architectur
 - `modelo-de-datos.html`, the data model: entities by groups or as a path, with their relations;
 - `arquitectura.html`, the system, or the components and the infrastructure when «Infraestructura» has no «Tipo».
 
-Each page is one self-contained file made from `drawing.html`, beside this script: the drawing code and its data go
+Each page is one self-contained file made from `drawing.html`, which lives in `context_core` since 2.5.0 (P136): the drawing code and its data go
 inside, nothing is loaded from outside, and no box carries the state of a piece. The board links them like a prototype
 when they exist. Python 3.9, no dependencies.
 
@@ -38,10 +38,9 @@ if "context_core" not in _cc_sys.modules:
 del _cc_os, _cc_sys
 # --- end of context_core ---
 from context_core.development import development_section, ARCHITECTURE  # noqa: E402
-from context_core.dev_view import drawings_view, drawing_pages  # noqa: E402
+from context_core.dev_view import drawings_view, drawing_pages, drawing_template  # noqa: E402
 from context_core.archive import resolver  # noqa: E402
 
-TEMPLATE = pathlib.Path(__file__).resolve().parent / "drawing.html"
 DATA_PARTS = ("entidades", "conceptos", "grupos", "datos_disposicion")
 SYSTEM_PARTS = ("componentes", "infraestructura", "componentes_flujo", "infraestructura_contenedores", "sistema")
 DATA_WARNINGS = ("datos",)
@@ -102,10 +101,10 @@ def _dest(root, project, home, rel):
     return resolver(root, str(pure.parent)) / pure.name
 
 
-def html(data):
+def html(data, template):
     # inside <script type="application/json">: «</» would close the element, so it goes escaped
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    return TEMPLATE.read_text(encoding="utf-8").replace("__DATOS__", blob, 1)
+    return template.replace("__DATOS__", blob, 1)
 
 
 def main(argv=None):
@@ -126,11 +125,16 @@ def main(argv=None):
     if a.datos:
         print(json.dumps({pathlib.PurePosixPath(p).stem: d for p, d in out.items()}, ensure_ascii=False, indent=1))
         return 0
+    try:                       # read before anything is written: without it, no folder and no page (P136)
+        template = drawing_template()
+    except OSError as e:
+        print(f"The pages were not written: {e}.", file=sys.stderr)
+        return 2
     home = resolver(root, f"{project}/proyecto.md").parent
     for p, d in out.items():
         dest = _dest(root, project, home, p)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(html(d), encoding="utf-8")
+        dest.write_text(html(d, template), encoding="utf-8")
         print(p)
     return 0
 
