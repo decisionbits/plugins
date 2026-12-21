@@ -1170,7 +1170,64 @@ def save(root, r, project=""):
     r["guardada"] = True
 
 
+def essentials_of_summary(text, active, salvo):
+    """The essential scenarios a verification checks besides the named pieces (2.5.0, P135), read from a repository's
+    acceptance summary alone, for a project served by the Decisionbits connector, with no root: {piece: [titles]} for
+    each active piece (`active`) that `salvo` does not name, with the titles of its rows ending in «(esencial)». A row
+    belongs to the nearest heading that starts with identifiers, as in count_scenarios; a heading of several pieces
+    («P53 + P57») gives its rows to each of them that is active and not named; control cases («Añadido:») never count.
+    Raises ValueError("resumen sin la forma del kit") when no row is in the kit's form."""
+    act = {fold(x) for x in active}
+    named = {fold(x) for x in salvo}
+    out, rows = {}, 0
+    cur, level, table, fence = None, 0, False, None
+    for line in (text or "").splitlines():
+        f = re.match(r"^\s*(```|~~~)", line)
+        if f or fence:
+            fence = None if fence and f and f.group(1) == fence else (fence or f.group(1))
+            continue
+        h = _HEADING.match(line)
+        if h:
+            table = False
+            lv, title = len(h.group(1)), re.sub(r"[*`]", "", h.group(2)).strip()
+            m = _LEADING_IDS.match(title)
+            if m:
+                cur, level = list(dict.fromkeys(re.findall(ID, m.group(1)))), lv
+            elif cur is not None and lv <= level:
+                cur = None
+            continue
+        s = line.strip()
+        if not s.startswith("|"):
+            table = False
+            continue
+        cells = _row_cells(s)
+        first = fold(cells[0]).strip("*` ") if cells else ""
+        if not table:
+            table = "scen" if first.startswith("title") or first.startswith("titulo") else "other"
+            continue
+        if table != "scen" or re.fullmatch(r"[-:| ]+", s) or cur is None:
+            continue
+        rows += 1
+        if _CONTROL_CASE.match(first) or not re.search(r"\(esencial\)$", first.rstrip("*` .")):
+            continue
+        title = re.sub(r"[*`]", "", cells[0]).strip()
+        for pid in cur:
+            if fold(pid) in act and fold(pid) not in named:
+                out.setdefault(pid, []).append(title)
+    if not rows:
+        raise ValueError("resumen sin la forma del kit")
+    return out
+
+
+def active_pieces(text):
+    """The identifiers of a list of active pieces: one per line, «#» lines and blanks left out."""
+    return [l.split("#")[0].strip() for l in (text or "").splitlines() if l.split("#")[0].strip()]
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if "--resumen" in argv:   # 2.5.0 (P135): a served project's essentials, from the repository's summary alone
+        return summary_main(argv)
     ap = argparse.ArgumentParser(description="The short follow-up of a development project, from GitHub.")
     ap.add_argument("raiz")
     ap.add_argument("proyecto")
@@ -1182,6 +1239,8 @@ def main(argv=None):
     ap.add_argument("--repositorios", action="store_true")
     ap.add_argument("--cuenta", default="")
     ap.add_argument("--hueco", metavar="Hn")
+    ap.add_argument("--resumen", metavar="SUMMARY.md",
+                    help="with --activas and --esenciales-salvo, the essentials to verify of a served project, with no root")
     a = ap.parse_args(argv)
     root, project = pathlib.Path(a.raiz), a.proyecto.strip("/")
     try:
@@ -1217,6 +1276,31 @@ def main(argv=None):
             if r["guardada"]:   # 2.2.2 (P81): the board shows it once it is synced
                 sys.stdout.write("Si tienes tablero, sincronízalo para verlo.\n")
     return 0 if r["completa"] else 3
+
+
+def summary_main(argv):
+    """`--resumen <SUMMARY.md> --activas <file> --esenciales-salvo <P..>` (2.5.0, P135): reads neither a root nor GitHub."""
+    ap = argparse.ArgumentParser(description="The essentials to verify of a served project, from its acceptance summary.")
+    ap.add_argument("--resumen", required=True, metavar="SUMMARY.md")
+    ap.add_argument("--activas", required=True, metavar="FILE")
+    ap.add_argument("--esenciales-salvo", default="", metavar="P..",
+                    help="the pieces the verification names, separated by spaces, commas or «+»")
+    a = ap.parse_args(argv)
+    texts = []
+    for p in (a.resumen, a.activas):
+        try:
+            with open(p, encoding="utf-8") as f:
+                texts.append(f.read())
+        except OSError as e:
+            sys.stderr.write(f"follow_up.py: no se pudo leer {p}: {e.strerror or e}\n")
+            return 2
+    try:
+        r = essentials_of_summary(texts[0], active_pieces(texts[1]), re.findall(ID, a.esenciales_salvo))
+    except ValueError as e:
+        sys.stderr.write(f"follow_up.py: {a.resumen}: {e}\n")
+        return 3
+    sys.stdout.write(json.dumps(r, ensure_ascii=False) + "\n")
+    return 0
 
 
 if __name__ == "__main__":

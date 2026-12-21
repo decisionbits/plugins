@@ -2,6 +2,10 @@
 
 Annex of the `session` skill (and of `ask`). Read when the conversation has no folder connected with `guia.md` and `metodo.md` after looking for it, and they ask for something of the method.
 
+**A served project.** A project the Decisionbits connector opens (its organization lives on the Decisionbits server) does not go through this annex: it is opened with `open_session(project)` of the connector and closed with `close_session`, and the development kit works it as its section «A served project» says (2.5.0, P135).
+
+«Memoria no conectada» is not said for a project the connector opens, nor for its organization: it is served, not missing.
+
 When the session has no folder connected (from the phone, from the web) and has the Google Drive connector, a session can be opened and consulted by reading the root in Drive. Nothing is written in it.
 
 **Without the connector, or without the root in Drive**, the method does not go on and the answer starts like this:
