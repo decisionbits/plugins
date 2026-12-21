@@ -1,13 +1,13 @@
 ---
 name: development
-description: The development kit of a project that builds software (with the «Desarrollo» section in its proyecto.md) - the follow-up from GitHub, each piece's acceptance scenarios, the briefs to build a phase in separate sessions, the verification on another model before merging, and the audit of the configuration. Use it when they say 'seguimiento', 'haz el seguimiento de...', 'escenarios de...', 'verifica la pieza...', 'audita la configuración', 'declara cómo se trabaja en...', 'este proyecto construye software', 'genera la arquitectura de...' (the board's «Diseño técnico» says it when it is missing), or before merging what publishes; '¿cómo va el desarrollo?' and '¿en qué estado está la pieza...?' are status questions, answered on read (from the folder, or by cloning the repository in this session, never on the person's computer), and connect with write only if they ask for «seguimiento» or «auditoría» of the configuration.
+description: The development kit of a project that builds software (with the «Desarrollo» section in its proyecto.md, in a folder or in a project served by the Decisionbits connector) - the follow-up from GitHub, each piece's acceptance scenarios, the briefs to build a phase in separate sessions, the verification on another model before merging, and the audit of the configuration. Use it when they say 'seguimiento', 'haz el seguimiento de...', 'escenarios de...', 'verifica la pieza...', 'audita la configuración', 'declara cómo se trabaja en...', 'este proyecto construye software', 'genera la arquitectura de...' (the board's «Diseño técnico» says it when it is missing), or before merging what publishes; '¿cómo va el desarrollo?' and '¿en qué estado está la pieza...?' are status questions, answered on read (from the folder, or by cloning the repository in this session, never on the person's computer), and connect with write only if they ask for «seguimiento» or «auditoría» of the configuration.
 ---
 
 # Development
 
 The kit makes sure that what reaches Prod passed the scenarios whoever accepts approved, and that each change can be traced to a piece of the plan (tecnologia/metodologia-desarrollo#2026-11-19-3), with as little ceremony as that needs: one pull request per version, a review sized to the risk (`review` skill), one verification, and merging is the yes (the light path, tecnologia/metodologia-desarrollo#2026-12-01). Whoever accepts need not be technical: what they are asked (approve, decide at a checkpoint, merge) is said briefly and in plain words.
 
-A development project is one with the `## Desarrollo` section in its `proyecto.md`: five keys, «Repositorios», «Diseño», «Prototipos», «Acepta» and «Construye», and the optional «Audita» and «Recibe» (`templates/development-section.md`). Without it, this skill only offers it: shown in a quote, filled with what is known (`por crear` in what is missing), and written with the yes by `close.py` with one replacement of `proyecto` after «Quién participa». The project's session is opened first (skill `session`), and `writing.md` is loaded before writing in the folder. The templates are in `templates/`, next to this file.
+A development project is one with the `## Desarrollo` section in its `proyecto.md`: five keys, «Repositorios», «Diseño», «Prototipos», «Acepta» and «Construye», and the optional «Audita» and «Recibe» (`templates/development-section.md`). Without it, this skill only offers it: shown in a quote, filled with what is known (`por crear` in what is missing), and written with the yes by `close.py` with one replacement of `proyecto` after «Quién participa». The project's session is opened first (skill `session`), and `writing.md` is loaded before writing in the folder. A project served by the Decisionbits connector, with no folder or with a folder its organization left, is worked as «A served project» says, below: there the steps that name a `<root>` or a script over it do not run. The templates are in `templates/`, next to this file.
 
 ## The documents
 
@@ -68,6 +68,82 @@ When the row «Al unir» of the configuration says that deploying is a step apar
 ## Before the yes, in the version that resolves a phase
 
 A phase is done when every piece the plan lists for it is delivered, deduced from the follow-up, with no mark by hand and no «Estado» column; a piece withdrawn by a decision leaves the plan (decisionbits-product/method#2026-12-07). In the pull request of the version that resolves a phase's last piece, before the yes: whoever accepts uses what the phase delivered for real tasks and notes there what the scenarios missed, and the next phase can be built meanwhile; what the phase's «Listo cuando» asks that is not a piece is checked there; and the review's objective lens sets each line of the project's scope as delivered, planned for a named later phase, or withdrawn by a decision (#2026-12-07-3). Beside the plan's estimate goes Claude's time on the phase, read from the tool's timestamps, never the session's own account, blank where they give none; tokens are a gap accepted while the tool does not give them, and the time of whoever accepts is not measured (#2026-12-07-2). Both go in the plan's block of the phase (`templates/plan.md`).
+
+## A served project
+
+Since 2.5.0 (P135) the kit also works a project served by the Decisionbits connector: one of an organization that lives on the Decisionbits server, which the connector opens with `open_session(project)`. It is the same skill; nothing it does on a folder changes. Where the kit works is decided first:
+
+- With a root connected and no connector, or with the connector and an organization that is not on the server, the kit works the folder as today.
+- With no root and the connector that opens the project, the kit works the served project.
+- With a root connected and the connector opening the same `area/project` of the same organization (the organization already moved, as Familia did on 2026-12-13), the kit works the server, writes nothing in the folder, and says so in one line.
+- If the connector fails with anything other than «not there» (an expired session, an error, `choose_organization`), the kit stops and says so; it never falls back to the folder because of that failure.
+- With an account in several organizations, `organization` goes in every call: the one the person named or confirmed. The kit never picks it.
+- A served organization whose project is not in the record: the kit says so and does not work.
+- With neither root nor connector, the kit says in one line that it cannot open the memory, asks to connect one of the two, and does not work.
+
+**The session.** A served project is opened with `open_session(project)` and closed with `close_session`, never through `session/no-folder.md`. The follow-up the close runs today (P100, P119) does not run at the close, because the server writes it.
+
+**What it reads.** The section, its repositories, its paths with state and date, its warnings and, for whoever has a role, its gaps with their validity come from `lookup(project, development=true)` (P70 of platform); each document's text from `lookup(project, deliverable=<name>)`. A split answer (P52 and P70-13 of platform) is followed by its `next` to the end before concluding anything from it.
+
+In a served project `follow_up.py`, `open.py`, `mirror.py` and `close.py` are not run, since they read or write a `<root>`: the connector does what they did.
+
+The device tools are not used for that either: there is no folder to stage or commit.
+
+When `lookup(development=true)` answers that it is not a development project (`not_development`), the kit works it as a project without «Desarrollo» (below): the section is shown in the conversation, and nothing is written.
+
+**A server without the section.** If the server's `lookup` has no `development` in its schema, or its answer brings no section, the kit says the server does not give it yet and stops what needs it (the repositories, the gaps, a verification with a gap), without reading it from anywhere else.
+
+**Without «Desarrollo».** A served project without the section «Desarrollo»: the section is shown whole in the conversation, filled with what is known, and the kit says the connector does not write it yet; nothing is written elsewhere.
+
+**Who writes and who builds.** Whoever has the role `responsible` or `collaborator` in `open_session` writes. Who builds, accepts or audits is taken by comparing the person's name the server gives with «Construye», «Acepta» and «Audita»; when it does not match, the kit asks once.
+
+A `reader` does not write: what would change is prepared in the conversation for whoever builds.
+
+A `member` without a role does not read the configuration nor `taller/`: the kit says so and stops.
+
+**Saving through the connector.** A document (a scenarios proposal or a brief in `taller/`, `arquitectura.md`, the configuration, also the one of «declara cómo se trabaja», which is one single write) is saved with `save` in two steps: the preview is shown as it will be written, and it is written with the yes, with its `preview_digest`.
+
+- A draft is rewritten with `save`.
+- A document in force is rewritten with `save` only by whoever answers for the project or the area, and it stays in force.
+- Anyone else saves the change as a note of `taller/` with `tie` to the document's name.
+- A new note of `taller/` always carries `tie`: the piece, the decision or the document it serves.
+- Publishing a draft goes with `record` (`document publish`, P53 of platform), only by whoever answers for it, and with its yes.
+- A decision goes with `record` (`decision take`) and its yes.
+- `allow_shrink` goes only with the yes to a rewrite that removes more than half.
+- If `save` or `record` refuses, the kit says why and does not keep it elsewhere: not in a folder, not in «Claude outputs», not in the Claude project's files.
+
+**No `.html`.** «Genera la arquitectura de…» saves `arquitectura.md` with `save` and does not run `drawings.py`.
+
+The two drawings will be a view of the board (P71 of platform); until then they are pending, and the kit says so.
+
+No `.html` is written in a served project.
+
+**The follow-up.** «Seguimiento» does not run `follow_up.py --save`: the server writes the follow-up from each repository's `seguimiento.yml` (P65 of platform).
+
+- The kit gives the newest entry, read with `lookup(project, deliverable=<the path «Seguimiento» that development=true gives>)`, with its date, and not as today's state when it is from another day.
+- A follow-up not in the record is said as such: the server writes none until a person creates it.
+- A repository of «Repositorios» without `.github/workflows/seguimiento.yml`, seen by cloning it to read, is said, and adding it is proposed in the next kit pull request, with the two repository variables `DECISIONBITS_ORGANIZACION` and `DECISIONBITS_PROYECTO` that a person sets, not the pull request.
+- A status question («¿cómo va el desarrollo?») is answered the same, or by cloning the repository to read, as today.
+
+**Scenarios and reviews.** A piece's scenarios still go to the consultation reviewer (the consultation model the kit pins) before they are shown, with their lines «Diseño:» and «Revisión:», and the proposal is saved as a note of `taller/`.
+
+The briefs (the consultation reviewer's, field 5 of the `escenarios` agent's and those of the `review` skill) carry the text they need copied, read with `lookup`, never a folder path. If it is missing, the subagent stops and says so, as today.
+
+No subagent calls the connector: the session reads and the brief carries.
+
+**The verifier's brief.** It carries copied the rows «Dónde corre», «Tipo de producto», «Cuentas de prueba» and «Datos de prueba» of the configuration read with `lookup`.
+
+It carries the other pieces' essential scenarios, which the session takes from the `SUMMARY.md` of the default branch of each repository of «Repositorios» with `follow_up.py --resumen <SUMMARY.md> --activas <the list of active pieces the repository's CLAUDE.md names> --esenciales-salvo <pieces>` (scenario 9 of P135), which reads neither a root nor GitHub; its `{}` means no essentials, and is said as such in the brief.
+
+If the piece cites a gap, the brief carries its validity as `lookup(development=true)` gave it the same day of the launch; one from another day is asked again.
+
+**A gap covers only if it is valid today.** A «no se pudo verificar · H2» is covered only by «vale hasta <fecha>» of `lookup(development=true)`, read whole (its `next` to the end). «Vencido el…», «su «Vence» no es una fecha», «la configuración no está en el registro», «huecos: solo para quien tiene papel en el proyecto», or an H not in the whole list (said as «no está en la configuración») make it a failure of the moment, and the piece is not merged.
+
+**The audit.** «Audita la configuración» does not run `audit.py`: the audit on the server comes with F5 of platform.
+
+The kit gives the date of the last audit the configuration's rows carry, or «sin auditar».
+
+A change of the configuration is proposed by hand with `save`, as above.
 
 ## What I never do
 

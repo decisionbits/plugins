@@ -28,7 +28,7 @@ import atexit, json, re, shutil, subprocess, tempfile  # noqa: E402
 VISTA = REPO / "plugins" / "decisionbits-local" / "skills" / "board" / "view.html"
 # 2.0.0 (P61, decisionbits-product/plugin#2026-12-01-6): the drawing left the board for the development skill's drawings
 # page (drawing.html), and these tests read it there; the other blocks stay in the board's page
-DIBUJO = REPO / "plugins" / "decisionbits-local" / "skills" / "development" / "drawing.html"
+DIBUJO = REPO / "plugins" / "decisionbits-local" / "lib" / "context_core" / "drawing.html"
 INICIO, FIN = "// >>> trazado", "// <<< trazado"
 VISTAS = ("datos", "componentes", "infraestructura")
 TOL = 0.5   # px: what is forgiven when touching an edge

@@ -34,4 +34,8 @@ The report ends with one single line, and nothing after it:
 - `Verificación: no pasa · <escenarios>`, the numbers of the scenarios that failed;
 - `Verificación: no se pudo verificar · <motivo>`.
 
-A gap the project accepted is cited by its identifier in «Huecos aceptados» of the configuration (`Verificación: no se pudo verificar · H2`): check it first with `follow_up.py <root> <area/project> --hueco H2`. Only «vale hasta …» lets the citation cover what you could not verify; «vencido el …» or «no está en la configuración» make it a failure of the moment, said at the top. After two rounds that fail, the session does not launch a third: it stops and asks whoever accepts.
+In a served project (one the Decisionbits connector opens, with no folder; 2.5.0, P135), you do not run `follow_up.py` nor call the connector: the brief brings, copied, the configuration's rows, the other pieces' essentials and, if a gap is cited, its validity as the session read it that day. You still run `collect_github.py --verificacion` as today, with the repository and the number. Essentials given as none («{}») count as carried. If the brief lacks any of that, the result is «no se pudo verificar · falta en el encargo: <qué>».
+
+In a folder, `--essentials` and `--hueco` stay as today.
+
+A gap the project accepted is cited by its identifier in «Huecos aceptados» of the configuration (`Verificación: no se pudo verificar · H2`): check it first with `follow_up.py <root> <area/project> --hueco H2` (in a served project, the validity the brief carries). Only «vale hasta …» lets the citation cover what you could not verify; «vencido el …» or «no está en la configuración» make it a failure of the moment, said at the top. After two rounds that fail, the session does not launch a third: it stops and asks whoever accepts.

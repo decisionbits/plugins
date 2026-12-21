@@ -43,6 +43,8 @@ First read the yardstick, not the material:
 - **A development or the plugin:** its design, its plan and the project that maintains it; in a repository, also its tests.
 - **The whole folder:** `guia.md` and the «Proyectos» block of each `area.md`.
 
+**A project served by the Decisionbits connector** (2.5.0, P135): the session reads the yardstick and the material with `lookup` (`development=true` for the section, its paths and gaps; `deliverable=<name>` for each document, each split answer to its end) and copies the text each reviewer needs into its brief, never a folder path; no reviewer calls the connector. If a text cannot be read, the review says so and does not measure against it.
+
 Write in three or four lines what would have to be true if the objective is met, with this line always: «the basics to meet it, without getting in the way». Something that could be more complete or more general is not a finding if the objective does not ask for it, and each reviewer asks **what is left over before what is missing**.
 
 ## Step 3 · Review

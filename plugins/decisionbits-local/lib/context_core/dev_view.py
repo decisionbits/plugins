@@ -12,7 +12,7 @@ from typing import Callable
 from .development import (key, _sections, _nfc, _clean, SEPARATOR, DevSection, DESIGN, PLAN, FOLLOW_UP, TO_BUILD, BUILDS, ACCEPTS,
                           ARCHITECTURE, URL, ADMINISTERS)
 
-__all__ = ["read_design", "read_proposal", "drawing_pages", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
+__all__ = ["read_design", "read_proposal", "drawing_pages", "drawing_template", "DRAWING_PAGES", "read_plan", "read_follow_up", "design_detail_path", "development_view", "vista_desarrollo",
            "drawings_view", "follow_up_pulls", "follow_up_versions", "follow_up_rules", "follow_up_scenarios", "configuration_states", "CONFIGURATION_ROWS", "configuration_verification", "datos_por_grupos", "el_sistema", "scenarios_to_verify", "escenarios_a_verificar", "essential_title", "read_outside_design", "point4_pending",
            "phase_notes", "step_five_evals", "follow_up_evals", "follow_up_bots"]
 
@@ -202,6 +202,18 @@ _PROPOSAL_PARTS = (("Alcance", "alcance", ("Scope",)),
                    ("Lo que está abierto", "abierto", ("Open", "Open questions", "What is open")))
 _OUT_OF_SCOPE = re.compile(r"^\s*\**\s*(?:No entra|Out of scope)\s*\**\s*:\s*\**\s*(.+?)\s*$", re.M)
 _ITEM = re.compile(r"^\s*(?:\d+[.)]|[-*])\s+(.+)$", re.M)
+
+
+def drawing_template() -> str:
+    """The page both drawings are made from (2.5.0, P136): `drawing.html`, beside this module and shipped with the
+    package as its data, so the plugin's `drawings.py` and the server's board view (P71 of platform) fill the same
+    template. Read when called, never at import; FileNotFoundError names the file when it is missing."""
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "drawing.html")
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"the drawings' template is missing: {path}")
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
 
 def drawing_pages(architecture_path: str) -> list:
